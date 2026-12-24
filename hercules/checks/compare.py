@@ -10,6 +10,52 @@ import sys
 from time import monotonic
 
 
+UUID = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
+UUID_FRAGMENT = re.compile(r"\b[0-9a-fA-F][0-9a-fA-F-]{3,}\.\.\.[0-9a-fA-F][0-9a-fA-F-]{1,}\b")
+ADDRESS = re.compile(r"\b0x[0-9a-fA-F]+\b")
+TIMING = re.compile(r"\b\d+(?:\.\d+)?\s?(?:ms|µs|us|ns|s)\b")
+
+
+def escape_key(key):
+    return key.replace("\\", "\\\\").replace("#", "\\#")
+
+
+def parse_known(line):
+    raw = []
+    escaped = False
+    for char in line:
+        if escaped:
+            raw.extend(("\\", char))
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        elif char == "#":
+            break
+        else:
+            raw.append(char)
+    if escaped:
+        raw.append("\\")
+    key = "".join(raw).strip()
+    result = []
+    index = 0
+    while index < len(key):
+        if key[index] == "\\" and index + 1 < len(key) and key[index + 1] in "\\#":
+            result.append(key[index + 1])
+            index += 2
+        else:
+            result.append(key[index])
+            index += 1
+    return "".join(result)
+
+
+def normalize(text):
+    text = UUID.sub("<uuid>", text)
+    text = UUID_FRAGMENT.sub("<uuid>", text)
+    text = ADDRESS.sub("<addr>", text)
+    text = TIMING.sub("<time>", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def api(logs):
     log = (logs / "api.log").read_text()
     summary = re.search(r"^api-tests-1\s+\| =+ (?:(\d+) failed, )?(\d+) passed\b([^\n]*)", log, re.M)
@@ -21,7 +67,53 @@ def api(logs):
     ids = re.findall(r"^api-tests-1\s+\| FAILED (\S+)", log, re.M)
     if len(ids) != failed:
         raise ValueError("pytest failure count does not match its node IDs")
-    return ["api " + node for node in ids], f"passed={passed} failed={failed} egress=loopback internal=false"
+    lines = []
+    for raw in log.splitlines():
+        match = re.match(r"^api-tests-1\s+\|\s?(.*)$", raw)
+        if match:
+            lines.append(match.group(1).rstrip())
+    try:
+        start = next(i for i, line in enumerate(lines) if re.match(r"^=+ FAILURES =+$", line))
+    except StopIteration:
+        raise ValueError("missing pytest failures section") from None
+    end = len(lines)
+    for i in range(start + 1, len(lines)):
+        if re.match(r"^=+ (?:warnings summary|short test summary info) =+$", lines[i]):
+            end = i
+            break
+    blocks = []
+    for line in lines[start + 1:end]:
+        header = re.match(r"^_+ (.+?) _+$", line)
+        if header:
+            blocks.append((header.group(1).strip(), []))
+        elif blocks:
+            blocks[-1][1].append(line)
+    keys = []
+    for node in ids:
+        names = node.split("::")[1:]
+        labels = {".".join(names[i:]) for i in range(len(names))} | {names[-1]}
+        matches = [block for block in blocks if block[0] in labels]
+        if len(matches) != 1:
+            raise ValueError(f"missing failure details for {node}")
+        blines = matches[0][1]
+        exception = None
+        for line in blines:
+            location = re.match(r"^[^:]+\.py:\d+: (\w+)$", line)
+            if location:
+                exception = location.group(1)
+        text_lines = []
+        for line in blines:
+            if re.match(r"^E(?:\s|$)", line):
+                content = line[1:].strip()
+                if content and not content.startswith("+"):
+                    text_lines.append(normalize(content))
+        if not exception or not text_lines:
+            raise ValueError(f"missing failure signature for {node}")
+        signature = " ".join(text_lines)
+        if not signature.startswith(exception):
+            signature = f"{exception}: {signature}"
+        keys.append(f"api {node} | {normalize(signature)}")
+    return keys, f"passed={passed} failed={failed} egress=loopback internal=false"
 
 
 def trivy(logs):
@@ -109,7 +201,7 @@ def main():
     }
     known = Counter()
     for line in known_file.read_text().splitlines():
-        key = line.partition("#")[0].strip()
+        key = parse_known(line)
         if key:
             if key.split()[0] not in parsers:
                 raise ValueError(f"unknown check in known failures: {key}")
@@ -135,18 +227,21 @@ def main():
                 expected = Counter({key: count for key, count in known.items() if key.startswith(name + " ")})
                 new, fixed = actual - expected, expected - actual
                 for label, counts in (("NEW", new), ("FIXED", fixed)):
-                    differences.extend(f"{label} {key}" for key in sorted(counts.elements()))
+                    differences.extend(f"{label} {escape_key(key)}" for key in sorted(counts.elements()))
+                if new:
+                    differences.append("new failure: fix it, or add its key to hercules/checks/known-failures.txt only if the failure is deliberate and reviewed")
                 if fixed:
-                    differences.append("known failure no longer occurs: remove this line from hercules/checks/known-failures.txt in the same commit")
+                    differences.append("known failure no longer occurs: remove its line from hercules/checks/known-failures.txt in the same commit")
                 if new or fixed:
                     verdict = "FAIL"
                 details += f" known={sum((actual & expected).values())} new={sum(new.values())} fixed={sum(fixed.values())}"
         if name in {"format", "lint", "types", "unit", "build"} and verdict != "PENDING":
-            details = turbo_details(logs, name)
+            computed = turbo_details(logs, name)
+            details = f"{computed} {details.strip()}".strip()
         verdicts.append(verdict)
         print(f"check {name} {verdict} {duration} {versions.strip()} | {details.strip()}")
 
-    (logs / "actual-failures.txt").write_text("".join(f"{key}\n" for key in sorted(all_keys)))
+    (logs / "actual-failures.txt").write_text("".join(f"{escape_key(key)}\n" for key in sorted(all_keys)))
     for difference in differences:
         print(difference)
     verdict = "FAIL" if "FAIL" in verdicts else "PENDING" if "PENDING" in verdicts else "PASS"

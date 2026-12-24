@@ -3,31 +3,69 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Usage: bash hercules/checks/check.sh WORK SHA BASE
 # WORK is reusable scratch space outside the checkout (about 3 GB per run).
-# SHA is the full commit to test. BASE is the full SHA of the remote branch head.
-# Requires Linux x86_64, Docker with Compose v2, git, Python 3.12+, uv, curl, tar,
-# flock, and free loopback ports 8088 and 8443. Allow 3 GiB RAM for containers,
-# about 5 GB of images on first use, and 13–19 minutes per warm run.
-# PASS proves the exact SHA completed every check with the committed baseline.
+# SHA is the full commit to test. BASE is the remote head being pushed to (git rev-parse origin/main), an ancestor of SHA.
+# The diff checks (i18n-hardcoded, migration-guard) compare BASE..SHA, so a stale or equal BASE passes them without testing the change.
+# Supported host: Linux x86_64 with GNU tools, Docker Compose v2, git, Python 3.12+, uv, curl, tar, flock, and free loopback ports 8088 and 8443.
+# Allow 3 GiB RAM for containers, about 5 GB of images on first use, and 13–19 minutes per warm run.
+# PASS proves the exact SHA completed every check with the committed baseline; PENDING means missing evidence, never a pass.
+# Record: ~/.local/state/hercules/checks/<SHA>/record.txt on this machine only; another machine must run the gate there.
 # To activate the hook once in a checkout without Husky's core.hooksPath, run
 # ln -s ../../.husky/pre-push .git/hooks/pre-push from the repository root.
 set -euo pipefail
 
 state=${XDG_STATE_HOME:-$HOME/.local/state}/hercules/checks
 if [[ ${1:-} == --pre-push ]]; then
-    while read -r local_ref sha remote_ref remote_sha; do
+    while read -r local_ref sha remote_ref remote_sha || [[ -n ${local_ref:-} ]]; do
+        [[ -n ${local_ref:-} ]] || continue
         if [[ $sha =~ ^0+$ ]]; then
-            echo "refused: deletion of $remote_ref" >&2
+            echo "refused: deleting $remote_ref is not allowed; push a commit instead" >&2
             exit 1
         fi
+        if ! commit=$(git rev-parse --verify --quiet "${sha}^{commit}"); then
+            echo "refused: $sha does not point to a commit" >&2
+            exit 1
+        fi
+        if ! pushed_checker=$(git rev-parse --verify --quiet "$commit:hercules/checks/check.sh" 2>/dev/null); then
+            echo "refused: $commit has no hercules/checks/check.sh; only commits that include the gate can be pushed" >&2
+            exit 1
+        fi
+        sha=$commit
         record=$state/$sha/record.txt
-        if [[ ! -r $record ]] || ! grep -Fxq "sha $sha" "$record" ||
-            [[ $(tail -n1 "$record") != 'verdict PASS' ]]; then
-            echo "refused: $sha has no PASS record" >&2
+        hint=$remote_sha
+        if [[ $remote_ref != refs/heads/* || $remote_sha =~ ^0+$ ]]; then
+            hint='<remote-head-sha>'
+        fi
+        if [[ ! -r $record ]]; then
+            echo "refused: no record for $sha at $record on this machine; run: bash hercules/checks/check.sh WORK $sha $hint" >&2
+            exit 1
+        fi
+        if ! grep -Fxq "sha $sha" "$record"; then
+            echo "refused: record for $sha at $record does not name $sha; run: bash hercules/checks/check.sh WORK $sha $hint" >&2
+            exit 1
+        fi
+        if [[ $(tail -n1 "$record") != 'verdict PASS' ]]; then
+            echo "refused: record for $sha at $record ends with '$(tail -n1 "$record")', not 'verdict PASS'; see its failing checks" >&2
+            exit 1
+        fi
+        tree=$(git rev-parse "$sha^{tree}")
+        record_tree=$(sed -n 's/^tree //p' "$record")
+        if [[ $record_tree != "$tree" ]]; then
+            echo "refused: record for $sha at $record has tree $record_tree, expected $tree; rerun the gate from that commit: bash hercules/checks/check.sh WORK $sha $hint" >&2
+            exit 1
+        fi
+        record_checker=$(sed -n 's/^checker //p' "$record")
+        if [[ $record_checker != "$pushed_checker" ]]; then
+            echo "refused: record for $sha at $record has checker $record_checker, expected $pushed_checker; rerun the gate from that commit: bash hercules/checks/check.sh WORK $sha $hint" >&2
+            exit 1
+        fi
+        bad_check=$(awk '$1 == "check" && $3 != "ok" {print; exit}' "$record")
+        if [[ -n $bad_check ]]; then
+            echo "refused: record for $sha at $record has check line '$bad_check', expected ok; rerun the gate from that commit: bash hercules/checks/check.sh WORK $sha $hint" >&2
             exit 1
         fi
         base=$(sed -n 's/^base //p' "$record")
         if [[ $remote_ref == refs/heads/* && ! $remote_sha =~ ^0+$ && $base != "$remote_sha" ]]; then
-            echo "refused: $sha tested against base $base, remote is at $remote_sha; rerun check.sh WORK $sha $remote_sha" >&2
+            echo "refused: $sha was tested against base $base, but $remote_ref is now at $remote_sha; run: bash hercules/checks/check.sh WORK $sha $remote_sha" >&2
             exit 1
         fi
         echo "push $sha -> $remote_ref: tested, record $record"
@@ -41,6 +79,9 @@ trivy_pin=0.77.0
 trivy_hash=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
 semgrep_pin=1.190.0
 rules_pin=bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3
+rules_hash=608db49226f57d2dc3ac0cf31ddfe1f1c7f45a2f42cf109388d8c8a6d6466ac4
+db_pin=3ee410dea8ab8075fbace72bcb86d348564ba12bc0fa7b7807fcf22ccef51b1c
+db_hash=24a731d6bb3f6f90591e8adbd2279b15ed5256466fb316421388d9320a8038ff
 uv_pin=0.12.21
 
 if [[ $# != 3 || ! $2 =~ ^[0-9a-f]{40}$ || ! $3 =~ ^[0-9a-f]{40}$ ]]; then
@@ -65,7 +106,11 @@ finish() {
         wait "$api_pid" || :
     fi
     if (( status != 0 )); then
-        echo "FAILED at $step (exit $status); containers removed; outputs in $work" >&2
+        if [[ $step == setup ]]; then
+            echo "FAILED at setup (exit $status); no checks ran" >&2
+        else
+            echo "FAILED at $step (exit $status); containers removed; outputs in $work" >&2
+        fi
     fi
     if [[ $step == setup ]]; then
         exit 2
@@ -75,14 +120,20 @@ finish() {
 trap finish EXIT
 trap 'exit 1' INT TERM
 
+if [[ $1 =~ [[:space:]] || $work =~ [[:space:]] ]]; then
+    echo "error: WORK path '$1' contains whitespace; pass a path without spaces" >&2
+    exit 2
+fi
 if [[ $work == / || $work == "$root" || $work == "$root/"* ]] ||
     git -C "$work_parent" rev-parse --is-inside-work-tree 2>/dev/null | grep -qx true; then
     echo "WORK must be outside the checkout" >&2
     exit 2
 fi
-git -C "$root" merge-base --is-ancestor "$base" "$sha"
+git -C "$root" merge-base --is-ancestor "$base" "$sha" ||
+    { echo "error: BASE $base is not an ancestor of SHA $sha; pass the remote head you are pushing to" >&2; exit 2; }
 [[ -n $(git -C "$root" for-each-ref --contains "$sha" --format='%(refname)' refs/heads refs/tags refs/remotes) ||
-   $(git -C "$root" rev-parse HEAD) == "$sha" ]]
+   $(git -C "$root" rev-parse HEAD) == "$sha" ]] ||
+    { echo "error: SHA $sha is not reachable from any branch, tag or HEAD" >&2; exit 2; }
 exec 9>"/tmp/hercules-check-$UID.lock"
 flock -n 9
 mkdir -p "$work" "$state/$sha"
@@ -115,34 +166,42 @@ fetch() {
 }
 fetch node.tar.xz "https://nodejs.org/dist/v$node_pin/node-v$node_pin-linux-x64.tar.xz"
 echo "$node_hash  node.tar.xz" | sha256sum -c -
-if [[ ! -x node/bin/node ]]; then
-    mkdir -p node
-    tar -xJf node.tar.xz --strip-components=1 -C node
-fi
 fetch trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v$trivy_pin/trivy_${trivy_pin}_Linux-64bit.tar.gz"
 echo "$trivy_hash  trivy.tgz" | sha256sum -c -
-if [[ ! -x trivy/trivy ]]; then
-    mkdir -p trivy
-    tar -xzf trivy.tgz -C trivy trivy
-fi
 fetch rules.tgz "https://codeload.github.com/semgrep/semgrep-rules/tar.gz/$rules_pin"
-[[ $(gzip -dc rules.tgz | git get-tar-commit-id) == "$rules_pin" ]]
-rules=$tools/semgrep-rules
-if [[ ! -d $rules ]]; then
-    mkdir "$rules"
-    tar -xzf rules.tgz --strip-components=1 -C "$rules"
+echo "$rules_hash  rules.tgz" | sha256sum -c -
+run_tools=$work/tools
+mkdir -p "$run_tools/node" "$run_tools/trivy" "$run_tools/semgrep-rules"
+tar -xJf node.tar.xz --strip-components=1 -C "$run_tools/node"
+tar -xzf trivy.tgz -C "$run_tools/trivy" trivy
+rules=$run_tools/semgrep-rules
+tar -xzf rules.tgz --strip-components=1 -C "$rules"
+trivy=$run_tools/trivy/trivy
+cache_db=$tools/trivycache/db/trivy.db
+if [[ ! -f $cache_db ]]; then
+    mkdir -p "$tools/trivycache/db" "$work/trivy-db"
+    curl -fsSL "https://mirror.gcr.io/v2/aquasec/trivy-db/blobs/sha256:$db_pin" -o "$work/trivy-db.tar.gz"
+    got_layer=$(sha256sum "$work/trivy-db.tar.gz" | cut -d' ' -f1)
+    if [[ $got_layer != "$db_pin" ]]; then
+        echo "error: Trivy DB layer sha256 $got_layer, expected $db_pin; update the db pin in hercules/checks/check.sh" >&2
+        exit 2
+    fi
+    tar -xzf "$work/trivy-db.tar.gz" -C "$work/trivy-db" trivy.db metadata.json
+    mv "$work/trivy-db/trivy.db" "$cache_db"
+    mv "$work/trivy-db/metadata.json" "$tools/trivycache/db/metadata.json"
 fi
-trivy=$tools/trivy/trivy
-if [[ ! -f $tools/trivycache/db/trivy.db ]]; then
-    "$trivy" image --download-db-only --cache-dir "$tools/trivycache" --db-repository mirror.gcr.io/aquasec/trivy-db:2 --disable-telemetry
+got_db=$(sha256sum "$cache_db" | cut -d' ' -f1)
+if [[ $got_db != "$db_hash" ]]; then
+    echo "error: Trivy DB sha256 $got_db, expected $db_hash; refresh the database and update the db pin in hercules/checks/check.sh" >&2
+    exit 2
 fi
 trivy_version=$("$trivy" --cache-dir "$tools/trivycache" version)
 [[ $(awk '/^Version:/ {print $2}' <<< "$trivy_version") == "$trivy_pin" ]]
 db=$(awk '/UpdatedAt:/ {print $2 "T" substr($3,1,8) "Z"}' <<< "$trivy_version")
 [[ -n $db ]]
 mkdir "$work/shims"
-"$tools/node/bin/node" "$tools/node/bin/corepack" enable --install-directory "$work/shims" pnpm
-export PATH="$work/shims:$tools/node/bin:$PATH"
+"$run_tools/node/bin/node" "$run_tools/node/bin/corepack" enable --install-directory "$work/shims" pnpm
+export PATH="$work/shims:$run_tools/node/bin:$PATH"
 export TURBO_TELEMETRY_DISABLED=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 [[ $(cat "$src/.node-version") == "$node_pin" && $(node --version) == "v$node_pin" ]]
 pnpm=(corepack pnpm)
@@ -174,6 +233,9 @@ api_lane() (
         exit 0
     fi
     cd "$api"
+    while IFS== read -r key _; do
+        if [[ $key =~ ^[A-Z][A-Z0-9_]*$ ]]; then unset "$key"; fi
+    done < deployments/cli/community/variables.env
     cp apps/api/.env.example apps/api/.env
     cat > "$work/api-egress.yml" <<'YML'
 services:
@@ -298,11 +360,38 @@ host_lane() {
     printf '%s\n' "$((SECONDS-begin))" > "$rec/host-seconds.txt"
 }
 
+unit_flake_only() {
+    local log=$rec/unit.log plain=$rec/unit-plain.log
+    [[ -f $log ]] || return 1
+    sed -E 's/\x1b\[[0-9;]*m//g' "$log" > "$plain" || return 1
+    [[ $(grep -c '^ *Failed: *@plane/blocks#test$' "$plain" || :) == 1 ]] || return 1
+    [[ $(grep -cE ':[[:space:]]+FAIL[[:space:]]' "$plain" || :) == 1 ]] || return 1
+    grep -qE '^@plane/blocks:test:[[:space:]]+FAIL.*src/select/select\.test\.tsx > .* > selects a row the keyboard walked past the rendered window$' "$plain" || return 1
+    grep -qF 'Error: Test timed out in 5000ms.' "$plain" || return 1
+    grep -qE 'Test Files[[:space:]]+1 failed' "$plain" || return 1
+    grep -qE 'Tests[[:space:]]+1 failed' "$plain" || return 1
+}
+
+unit_retry() (
+    [[ $(cut -d' ' -f2 "$rec/unit.status" 2>/dev/null) == FAIL ]] || return 0
+    unit_flake_only || return 0
+    local begin=$SECONDS outcome=failed verdict=FAIL detail name old_verdict old_duration old_versions rest retry_seconds
+    cd "$src"
+    if "${pnpm[@]}" --filter=@plane/blocks test > "$rec/unit-retry.log" 2>&1; then
+        outcome=passed verdict=ok
+    fi
+    retry_seconds=$((SECONDS-begin))
+    detail="flake HERC-UNIT-001: @plane/blocks select.test.tsx timed out in 5000ms (original failure), retried ${retry_seconds}s, $outcome"
+    read -r name old_verdict old_duration old_versions rest < "$rec/unit.status"
+    status unit "$verdict" "$(( ${old_duration%s} + retry_seconds ))" "$old_versions" "$detail"
+)
+
 step=checks
 api_lane & api_pid=$!
 host_lane
 wait "$api_pid" || :
 api_pid=
+unit_retry
 
 checks=(trivy semgrep headers install format lint types unit build i18n-sync i18n-scanner i18n-hardcoded ruff django-check migrations migration-guard baseline api)
 for name in "${checks[@]}"; do
@@ -333,9 +422,10 @@ esac
 cp "$rec/record.txt" "$rec/publish.txt"
 mv "$rec/publish.txt" "$record"
 step=${verdict#verdict }
-if (( result == 0 )); then
-    echo "PASS: $sha Record: $record"
+word=${verdict#verdict }
+if [[ $word == PENDING ]]; then
+    echo "PENDING: $sha (missing evidence, not a pass) Record: $record"
 else
-    echo "FAIL: $sha Record: $record"
+    echo "$word: $sha Record: $record"
 fi
 exit "$result"

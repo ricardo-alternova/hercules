@@ -1,9 +1,12 @@
-api plane/tests/contract/api/test_generic_asset_patch_scope.py::TestGenericAssetPatchScope::test_uploader_can_confirm_own_upload # HERC-API-001
-api plane/tests/contract/api/test_generic_asset_patch_scope.py::TestGenericAssetPatchScope::test_patch_does_not_unset_is_uploaded # HERC-API-002
-api plane/tests/contract/api/test_module_reorder.py::TestModuleReorderAPI::test_update_sort_order_changes_manual_list_order # HERC-API-003
-api plane/tests/contract/app/test_static_asset_disposition_app.py::test_spaces_asset_disposition_follows_allow_list[image/png-inline-image/png] # HERC-API-004
-api plane/tests/contract/app/test_static_asset_disposition_app.py::test_spaces_asset_disposition_follows_allow_list[image/svg+xml-attachment-None] # HERC-API-005
-api plane/tests/contract/app/test_undecorated_action_authz_app.py::TestWorkItemByIdentifierGuestScope::test_non_member_is_refused # HERC-API-006
+# Known baseline failures. One key per line, copied verbatim from the text after NEW; # starts a comment; duplicate lines count. A literal # in a key is written \#.
+# API keys include the normalised failure signature, so a known test id failing a new way is NEW.
+# Add a line only for a deliberate, reviewed failure; remove a line when its FIXED entry appears, in the same commit.
+api plane/tests/contract/api/test_generic_asset_patch_scope.py::TestGenericAssetPatchScope::test_uploader_can_confirm_own_upload | AssertionError: {'error': "You don't have access to this asset."} assert 403 == 204 # HERC-API-001
+api plane/tests/contract/api/test_generic_asset_patch_scope.py::TestGenericAssetPatchScope::test_patch_does_not_unset_is_uploaded | AssertionError: {'error': "You don't have access to this asset."} assert 403 == 204 # HERC-API-002
+api plane/tests/contract/api/test_module_reorder.py::TestModuleReorderAPI::test_update_sort_order_changes_manual_list_order | AssertionError: assert [UUID('<uuid>')] == ['<uuid>'] At index 0 diff: UUID('<uuid>') != '<uuid>' Full diff: [ - '<uuid>', ...Full output truncated (5 lines hidden), use '-vv' to show # HERC-API-003
+api plane/tests/contract/app/test_static_asset_disposition_app.py::test_spaces_asset_disposition_follows_allow_list[image/png-inline-image/png] | AssertionError: assert 404 == 302 # HERC-API-004
+api plane/tests/contract/app/test_static_asset_disposition_app.py::test_spaces_asset_disposition_follows_allow_list[image/svg+xml-attachment-None] | AssertionError: assert 404 == 302 # HERC-API-005
+api plane/tests/contract/app/test_undecorated_action_authz_app.py::TestWorkItemByIdentifierGuestScope::test_non_member_is_refused | AssertionError: Got 404: {'error': 'The required object does not exist.'} assert 404 == 403 # HERC-API-006
 # upstream v1.5.3 baseline, recorded not triaged (ruling 4 (2))
 headers missing apps/web/components/inbox/modals/create-modal/create-root.tsx
 headers missing apps/web/components/issues/issue-modal/form.tsx

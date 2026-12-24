@@ -1,4 +1,31 @@
 #!/bin/sh
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-exec bash hercules/checks/check.sh --pre-push "$@"
+# Run the checker from the pushed commit, not from the current worktree.
+tmp=
+cleanup() { [ -z "$tmp" ] || rm -f "$tmp"; }
+trap cleanup 0
+while IFS=' ' read -r local_ref sha remote_ref remote_sha || [ -n "$local_ref" ]; do
+    [ -n "$local_ref" ] || continue
+    case $sha in
+        *[!0]*) ;;
+        *) echo "refused: deleting $remote_ref is not allowed; push a commit instead" >&2; exit 1 ;;
+    esac
+    if ! commit=$(git rev-parse --verify --quiet "${sha}^{commit}"); then
+        echo "refused: $sha does not point to a commit" >&2
+        exit 1
+    fi
+    if ! git cat-file -e "$commit:hercules/checks/check.sh" 2>/dev/null; then
+        echo "refused: $commit has no hercules/checks/check.sh; only commits that include the gate can be pushed" >&2
+        exit 1
+    fi
+    tmp=$(mktemp "${TMPDIR:-/tmp}/hercules-pre-push.XXXXXX") || exit 1
+    if ! git show "$commit:hercules/checks/check.sh" > "$tmp"; then
+        rm -f "$tmp"; tmp=; exit 1
+    fi
+    if ! printf '%s %s %s %s\n' "$local_ref" "$commit" "$remote_ref" "$remote_sha" | bash "$tmp" --pre-push; then
+        rm -f "$tmp"; tmp=; exit 1
+    fi
+    rm -f "$tmp"; tmp=
+done
+exit 0
