@@ -2,7 +2,7 @@
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
 """W1 baseline fixture: admin, workspace, project, work item, page, module, cycle, view, image, export.
-stdlib only. Usage: fixture.py BASE_URL RUN_TAG   (same tag => same names; prints a stable summary)."""
+stdlib only. Usage: BASELINE_PASSWORD=<password> fixture.py BASE_URL RUN_TAG   (set by run.sh; same tag => same names; prints IDS, TIMINGS and SUMMARY)."""
 import hashlib
 import http.cookiejar
 import io
@@ -37,9 +37,8 @@ def csrf():
     return json.load(r)["csrf_token"]
 
 
-def req(method, path, data=None, form=None, raw=None, headers=None, base=BASE):
+def req(method, path, data=None, form=None):
     h = {"Referer": BASE + "/", "Origin": BASE}
-    h.update(headers or {})
     body = None
     if form is not None:
         body = urllib.parse.urlencode(form).encode()
@@ -47,13 +46,10 @@ def req(method, path, data=None, form=None, raw=None, headers=None, base=BASE):
     elif data is not None:
         body = json.dumps(data).encode()
         h["Content-Type"] = "application/json"
-    elif raw is not None:
-        body = raw[1]
-        h["Content-Type"] = raw[0]
     for c in jar:
         if c.name == "csrftoken":
             h["X-CSRFToken"] = c.value
-    q = urllib.request.Request(base + path, data=body, method=method, headers=h)
+    q = urllib.request.Request(BASE + path, data=body, method=method, headers=h)
     try:
         r = op.open(q, timeout=10)
         code, b, loc = r.status, r.read(), r.headers.get("Location")
@@ -99,7 +95,7 @@ def mark(step):
 tok = csrf()
 c, j, b, loc = req("POST", "/api/instances/admins/sign-up/", form=dict(
     email=EMAIL, password=PW, first_name="Hercules", last_name="Admin", company_name="W1",
-    is_telemetry_enabled="false", csrfmiddlewaretoken=tok), base=BASE)
+    is_telemetry_enabled="false", csrfmiddlewaretoken=tok))
 ok("admin sign-up", c, 302)
 if urllib.parse.urlsplit(loc or "").path != "/god-mode/general/":
     sys.exit("FAIL at admin sign-up redirect")
@@ -194,7 +190,7 @@ for _ in range(30):
     time.sleep(2)
     c, lst, bl, _ = req("GET", f"/api/workspaces/{slug}/export-issues/?per_page=10&cursor=10:0:0")
     ok("export list", c, 200)
-    rows = (lst or {}).get("results", lst) if isinstance(lst, (dict, list)) else []
+    rows = (lst or {}).get("results", [])
     if rows and rows[0].get("status") == "completed":
         url = rows[0].get("url")
         break

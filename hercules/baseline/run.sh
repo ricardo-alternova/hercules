@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-# Usage: run.sh WORK [RUNS=2]. Use a clean checkout and a dedicated WORK outside it.
+# Usage: run.sh WORK [RUNS=2]. WORK is created if missing, outside a clean checkout, and may be reused.
+# Needs Linux (ss, flock, GNU realpath), Docker Compose, Node 22, python3, openssl, curl; ~4.7 GB images, ~2.1 GiB RAM.
+# Each run takes about 3 minutes once images are pulled. A pass means every compare matched (fixture summary and rendered image) and egress was blocked.
 set -euo pipefail
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
+step=setup
 
-[[ $# -ge 1 && $# -le 2 && ${2:-2} =~ ^[1-9][0-9]*$ ]] || fail "Usage: run.sh WORK [RUNS=2]"
+[[ $# -ge 1 && $# -le 2 && ${2:-2} =~ ^[1-9][0-9]*$ ]] || fail "Usage: run.sh WORK [RUNS=2]; see the header comment"
 runs=${2:-2}
 baseline=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 root=$(git -C "$baseline" rev-parse --show-toplevel)
@@ -59,6 +62,7 @@ cleanup() {
     stop_sampler || status=1
     if [[ -n "$boot_started" ]]; then dc down -v --remove-orphans || status=1; fi
     if [[ -f "$env_file" ]]; then rm -- "$env_file" || status=1; fi
+    if [[ $status -ne 0 ]]; then printf 'FAILED at %s (exit %s); stack and plane.env removed; outputs in %s\n' "$step" "$status" "$work" >&2; fi
     exit "$status"
 }
 trap cleanup EXIT
@@ -71,18 +75,32 @@ aws_access_key_id=$(openssl rand -hex 8)
 aws_secret_access_key=$(openssl rand -hex 24)
 postgres_password=$(openssl rand -hex 16)
 rabbitmq_password=$(openssl rand -hex 16)
-sed -e "s|^APP_RELEASE=.*|APP_RELEASE=$release|" \
-    -e 's/^LISTEN_HTTP_PORT=.*/LISTEN_HTTP_PORT=8088/' \
-    -e 's/^LISTEN_HTTPS_PORT=.*/LISTEN_HTTPS_PORT=8443/' \
-    -e "s|^WEB_URL=.*|WEB_URL=$base|" \
-    -e "s|^CORS_ALLOWED_ORIGINS=.*|CORS_ALLOWED_ORIGINS=$base|" \
-    -e "s/^SECRET_KEY=.*/SECRET_KEY=${secret_key}/" \
-    -e "s/^LIVE_SERVER_SECRET_KEY=.*/LIVE_SERVER_SECRET_KEY=${live_server_secret_key}/" \
-    -e "s/^AWS_ACCESS_KEY_ID=.*/AWS_ACCESS_KEY_ID=${aws_access_key_id}/" \
-    -e "s/^AWS_SECRET_ACCESS_KEY=.*/AWS_SECRET_ACCESS_KEY=${aws_secret_access_key}/" \
-    -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=${postgres_password}/" \
-    -e "s/^RABBITMQ_PASSWORD=.*/RABBITMQ_PASSWORD=${rabbitmq_password}/" \
-    "$stack/variables.env" > "$env_file"
+SECRET_KEY=$secret_key LIVE_SERVER_SECRET_KEY=$live_server_secret_key \
+AWS_ACCESS_KEY_ID=$aws_access_key_id AWS_SECRET_ACCESS_KEY=$aws_secret_access_key \
+POSTGRES_PASSWORD=$postgres_password RABBITMQ_PASSWORD=$rabbitmq_password \
+python3 -I - "$release" "$base" "$stack/variables.env" "$env_file" <<'PY'
+import os
+import sys
+
+release, base, src, dst = sys.argv[1:]
+overrides = {
+    "APP_RELEASE": release,
+    "LISTEN_HTTP_PORT": "8088",
+    "LISTEN_HTTPS_PORT": "8443",
+    "WEB_URL": base,
+    "CORS_ALLOWED_ORIGINS": base,
+    "SECRET_KEY": os.environ["SECRET_KEY"],
+    "LIVE_SERVER_SECRET_KEY": os.environ["LIVE_SERVER_SECRET_KEY"],
+    "AWS_ACCESS_KEY_ID": os.environ["AWS_ACCESS_KEY_ID"],
+    "AWS_SECRET_ACCESS_KEY": os.environ["AWS_SECRET_ACCESS_KEY"],
+    "POSTGRES_PASSWORD": os.environ["POSTGRES_PASSWORD"],
+    "RABBITMQ_PASSWORD": os.environ["RABBITMQ_PASSWORD"],
+}
+with open(src) as template, open(dst, "w") as out:
+    for line in template:
+        key = line.partition("=")[0]
+        out.write(f"{key}={overrides[key]}\n" if key in overrides else line)
+PY
 
 export PLAYWRIGHT_BROWSERS_PATH="$work/browsers"
 (cd "$browser" && npm ci && npx playwright-core install --only-shell chromium)
@@ -120,6 +138,7 @@ for ((n=1; n<=runs; n++)); do
     out=$work/run-$n
     mkdir -p -- "$out"
     rm -f -- "$out/sampler.stop"
+    step="run $n: boot"
     dc down -v --remove-orphans
     t0=$SECONDS
     dc up -d
@@ -139,6 +158,7 @@ for ((n=1; n<=runs; n++)); do
         done
     ) > "$out/mem.txt" &
     sampler=$!
+    step="run $n: fixture"
     python3 -I "$baseline/fixture.py" "$base" "$tag" > "$out/fixture.txt"
     python3 -I - "$out/fixture.txt" <<'PY' > "$out/render-args.txt"
 import json
@@ -149,15 +169,23 @@ for key in ("workspace", "project", "page", "asset"):
     print(ids[key])
 PY
     mapfile -t render_args < "$out/render-args.txt"
+    step="run $n: render"
     node "$browser/render.mjs" "$base" "${render_args[@]}" > "$out/render.txt"
 
-    for host in telemetry.plane.so api.github.com; do
-        resolved=$(dc exec -T api getent hosts "$host" | awk '{print $1}' | sort -u)
-        [[ "$resolved" == 127.0.0.1 ]] || fail "Run $n: $host did not resolve exclusively to loopback"
+    step="run $n: egress check"
+    for svc in web space admin live proxy api worker beat-worker; do
+        for host in telemetry.plane.so api.github.com; do
+            resolved=$(dc exec -T "$svc" getent hosts "$host" | awk '{print $1}' | sort -u)
+            [[ "$resolved" == 127.0.0.1 ]] || fail "Run $n: $svc $host resolved to '${resolved:-none}', expected 127.0.0.1 only"
+        done
     done
+    migrator=$(dc ps -a -q migrator)
+    extra_hosts=$(docker inspect --format '{{range .HostConfig.ExtraHosts}}{{println .}}{{end}}' "$migrator" | grep -v '^$' | sort | paste -sd ' ')
+    [[ "$extra_hosts" == "api.github.com:127.0.0.1 telemetry.plane.so:127.0.0.1" ]] || fail "Run $n: migrator extra_hosts were '${extra_hosts:-none}', expected both vendor hosts at 127.0.0.1"
     dc logs --no-color worker > "$out/worker.txt"
+    # "Successfully pushed" is logged even when refused; only the ipv4: destinations below are evidence.
     addresses=$(grep -oE 'ipv4:[0-9.]+' "$out/worker.txt" | sort -u)
-    [[ "$addresses" == ipv4:127.0.0.1 ]] || fail "Run $n: worker log did not prove loopback-only export"
+    [[ "$addresses" == ipv4:127.0.0.1 ]] || fail "Run $n: worker export addresses were '${addresses:-none}', expected ipv4:127.0.0.1 only"
     telemetry=$(dc exec -T plane-db psql -h /var/run/postgresql -w -U plane -d plane -tA -c 'SELECT is_telemetry_enabled FROM instances')
     [[ "$telemetry" == f ]] || fail "Run $n: telemetry is not disabled"
     printf 'egress_run%s: blocked (127.0.0.1 only)\n' "$n" >> "$record"
@@ -212,9 +240,11 @@ compare() {
     [[ "$outcome" == identical ]]
 }
 
+step=comparison
 matched=1
 for ((n=2; n<=runs; n++)); do
     compare "run-$n" "$work/run-$n/result.txt" || matched=0
 done
 compare expected "$baseline/expected.txt" || matched=0
-(( matched ))
+(( matched )) || fail "Comparison failed; see the DIFFERENT line above"
+printf 'PASS: runs matched each other and expected.txt (fixture summary and rendered image). Record: %s\n' "$record"

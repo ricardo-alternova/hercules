@@ -1,6 +1,6 @@
 // Copyright (c) 2026 the Hercules contributors
 // SPDX-License-Identifier: AGPL-3.0-only
-// Usage: node render.mjs BASE_URL SLUG PROJECT_ID PAGE_ID ASSET_ID
+// Usage: BASELINE_PASSWORD=<password> node render.mjs BASE_URL SLUG PROJECT_ID PAGE_ID ASSET_ID   (set by run.sh)
 import { chromium } from "playwright-core";
 const [BASE, SLUG, PID, PAGE, AID] = process.argv.slice(2);
 const browser = await chromium.launch();
