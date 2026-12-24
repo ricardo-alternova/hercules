@@ -1,0 +1,9 @@
+{
+  "name": "hercules-baseline",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "playwright-core": "1.65.0"
+  }
+}

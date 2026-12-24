@@ -1,0 +1,2 @@
+SUMMARY {"comment_listed": true, "counts": {"cycle": true, "item": true, "module": true, "page": true, "page_embeds_image": true, "view": true}, "export_has_item": true, "image_match": true, "image_roundtrip_sha256": "0785a2c47d273ca87674eebd924a53b52664d5e919729126fd59b3211e38690b", "image_sha256": "0785a2c47d273ca87674eebd924a53b52664d5e919729126fd59b3211e38690b", "slug": "w1-r1"}
+RENDER {"failed_requests": 0, "natural": "64x64", "rendered": true, "rendered_sha256": "0785a2c47d273ca87674eebd924a53b52664d5e919729126fd59b3211e38690b", "src_has_asset": true}
