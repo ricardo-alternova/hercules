@@ -5,7 +5,7 @@
 # WORK is reusable scratch space outside the checkout (about 3 GB per run).
 # SHA is the full commit to test. BASE is the remote head being pushed to (git rev-parse origin/main), an ancestor of SHA.
 # The diff checks (i18n-hardcoded, migration-guard) compare BASE..SHA, so a stale or equal BASE passes them without testing the change.
-# Supported host: Linux x86_64 with GNU tools, Docker Compose v2, git, Python 3.12+, uv, curl, tar, flock, and free loopback ports 8088 and 8443.
+# Supported host: Linux x86_64 with GNU tools, Docker Compose v2, git, Python 3.12+, uv, curl, tar, flock, ss, openssl, and free loopback ports 8088 and 8443.
 # Allow 3 GiB RAM for containers, about 5 GB of images on first use, and 13–19 minutes per warm run.
 # PASS proves the exact SHA completed every check with the committed baseline; PENDING means missing evidence, never a pass.
 # Record: ~/.local/state/hercules/checks/<SHA>/record.txt on this machine only; another machine must run the gate there.
@@ -126,7 +126,7 @@ if [[ $1 =~ [[:space:]] || $work =~ [[:space:]] ]]; then
 fi
 if [[ $work == / || $work == "$root" || $work == "$root/"* ]] ||
     git -C "$work_parent" rev-parse --is-inside-work-tree 2>/dev/null | grep -qx true; then
-    echo "WORK must be outside the checkout" >&2
+    echo "error: WORK $1 must be outside the checkout $root" >&2
     exit 2
 fi
 git -C "$root" merge-base --is-ancestor "$base" "$sha" ||
@@ -134,6 +134,8 @@ git -C "$root" merge-base --is-ancestor "$base" "$sha" ||
 [[ -n $(git -C "$root" for-each-ref --contains "$sha" --format='%(refname)' refs/heads refs/tags refs/remotes) ||
    $(git -C "$root" rev-parse HEAD) == "$sha" ]] ||
     { echo "error: SHA $sha is not reachable from any branch, tag or HEAD" >&2; exit 2; }
+git -C "$root" show "$sha:hercules/checks/check.sh" 2>/dev/null | cmp -s "$0" - ||
+    { echo "error: this check.sh differs from $sha; run hercules/checks/check.sh from that commit" >&2; exit 2; }
 exec 9>"/tmp/hercules-check-$UID.lock"
 flock -n 9
 mkdir -p "$work" "$state/$sha"
@@ -147,7 +149,6 @@ api=$work/api
 git clone -q --no-local --no-checkout "$root" "$src"
 git -C "$src" -c advice.detachedHead=false checkout -q --detach "$sha"
 [[ $(git -C "$src" rev-parse HEAD) == "$sha" && -z $(git -C "$src" status --porcelain --ignored) ]]
-cmp -s "$0" "$src/hercules/checks/check.sh" || { echo "run check.sh from the commit under test" >&2; exit 2; }
 mkdir "$scan" "$api"
 git -C "$root" archive "$sha" > "$work/tree.tar"
 [[ $(git get-tar-commit-id < "$work/tree.tar") == "$sha" ]]
@@ -304,7 +305,7 @@ host_lane() {
     cd "$scan"
     run trivy "trivy=$trivy_pin db=$db" "" "$trivy" fs --cache-dir "$tools/trivycache" --skip-db-update \
         --offline-scan --skip-version-check --disable-telemetry --scanners vuln,secret,license \
-        --severity HIGH,CRITICAL --ignorefile .trivyignore --format json --output "$rec/trivy.json" .
+        --ignorefile .trivyignore --format json --output "$rec/trivy.json" .
     if semgrep_version=$("${semgrep[@]}" --version 2>"$rec/semgrep-version.log") && [[ $semgrep_version == "$semgrep_pin" ]]; then
         run semgrep "semgrep=$semgrep_version rules=$rules_pin" "" "${semgrep[@]}" scan --metrics=off --disable-version-check \
             --severity ERROR --severity WARNING --exclude pnpm-lock.yaml --config "$rules/python" \
@@ -317,6 +318,7 @@ host_lane() {
     done
     status headers ok 0 "python=${host_python#Python }"
     cd "$src"
+    run tests "python=${host_python#Python } git=$(git version | cut -d' ' -f3)" "" bash hercules/checks/test.sh
     run install "node=$node_pin pnpm=$pnpm_version" "" "${pnpm[@]}" install --frozen-lockfile
     if [[ $(cut -d' ' -f2 "$rec/install.status") == ok ]]; then
         turbo_version=$("${pnpm[@]}" turbo --version)
@@ -361,10 +363,15 @@ host_lane() {
 }
 
 unit_flake_only() {
-    local log=$rec/unit.log plain=$rec/unit-plain.log
+    local log=$rec/unit.log plain=$rec/unit-plain.log tasks
     [[ -f $log ]] || return 1
     sed -E 's/\x1b\[[0-9;]*m//g' "$log" > "$plain" || return 1
+    tasks=$(grep -E '^[[:space:]]*Tasks:[[:space:]]+[0-9]+ successful, [0-9]+ total$' "$plain" || :)
+    [[ $(grep -c '^[[:space:]]*Tasks:' "$plain" || :) == 1 ]] || return 1
+    [[ $tasks =~ ^[[:space:]]*Tasks:[[:space:]]+([0-9]+)\ successful,\ ([0-9]+)\ total$ ]] || return 1
+    (( BASH_REMATCH[2] == BASH_REMATCH[1] + 1 )) || return 1
     [[ $(grep -c '^ *Failed: *@plane/blocks#test$' "$plain" || :) == 1 ]] || return 1
+    [[ $(grep '^ *Failed:' "$plain" | grep -vcE '^ *Failed: *@plane/blocks#test$' || :) == 0 ]] || return 1
     [[ $(grep -cE ':[[:space:]]+FAIL[[:space:]]' "$plain" || :) == 1 ]] || return 1
     grep -qE '^@plane/blocks:test:[[:space:]]+FAIL.*src/select/select\.test\.tsx > .* > selects a row the keyboard walked past the rendered window$' "$plain" || return 1
     grep -qF 'Error: Test timed out in 5000ms.' "$plain" || return 1
@@ -393,7 +400,7 @@ wait "$api_pid" || :
 api_pid=
 unit_retry
 
-checks=(trivy semgrep headers install format lint types unit build i18n-sync i18n-scanner i18n-hardcoded ruff django-check migrations migration-guard baseline api)
+checks=(trivy semgrep headers tests install format lint types unit build i18n-sync i18n-scanner i18n-hardcoded ruff django-check migrations migration-guard baseline api)
 for name in "${checks[@]}"; do
     if [[ ! -s $rec/$name.status ]]; then
         status "$name" PENDING 0 "version=unavailable" "check did not finish"

@@ -123,6 +123,8 @@ def trivy(logs):
     for result in data["Results"]:
         target = result["Target"]
         for vuln in result.get("Vulnerabilities") or []:
+            if vuln["Severity"] not in ("HIGH", "CRITICAL"):
+                continue
             keys.append(f"trivy {vuln['VulnerabilityID']} {vuln['PkgName']}@{vuln['InstalledVersion']} {target}")
             counts[vuln["Severity"].lower()] += 1
         for secret in result.get("Secrets") or []:

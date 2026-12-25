@@ -1,0 +1,542 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 the Hercules contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+# Usage: bash hercules/checks/test.sh
+# Runs the gate's own tests: compare.py fixtures, setup and hook refusals, and the unit retry predicate.
+set -uo pipefail
+# The gate holds fd 9 for its flock; close the inherited copy so nested checker runs can lock.
+exec 9>&- 2>/dev/null || true
+here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+root=$(git -C "$here" rev-parse --show-toplevel)
+checker=$here/check.sh
+compare=$here/compare.py
+known=$here/known-failures.txt
+prepush=$root/.husky/pre-push
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/hercules-checks-tests.XXXXXX")
+cleanup() {
+    rm -rf -- "$tmp"
+}
+trap cleanup EXIT
+result=0
+pass() { echo "PASS $1"; }
+fail() { echo "FAIL $1"; result=1; }
+
+python3 - "$compare" "$known" "$tmp/compare" <<'PY'
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+COMPARE, KNOWN, SCRATCH = map(Path, sys.argv[1:4])
+SCRATCH.mkdir(parents=True, exist_ok=True)
+failures = 0
+
+
+def check(name, condition, output=""):
+    global failures
+    print(f"{'PASS' if condition else 'FAIL'} {name}")
+    if not condition:
+        failures += 1
+        if output:
+            print("\n".join(str(output).splitlines()[:12]))
+
+
+def run(name, checks, files=None, known_text="", tree_files=None, rules="/r/rules"):
+    case = SCRATCH / name
+    if case.exists():
+        shutil.rmtree(case)
+    logs = case / "logs"
+    tree = case / "tree"
+    logs.mkdir(parents=True)
+    tree.mkdir()
+    (logs / "checks.txt").write_text("".join(checks) if isinstance(checks, list) else checks)
+    for rel, content in (files or {}).items():
+        path = logs / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    tracked = []
+    for rel, content in (tree_files or {}).items():
+        path = tree / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+        tracked.append(rel)
+    (logs / "tracked.txt").write_text("".join(f"{rel}\0" for rel in tracked))
+    known_file = case / "known.txt"
+    known_file.write_text(known_text)
+    proc = subprocess.run(
+        [sys.executable, str(COMPARE), str(logs), str(tree), rules, str(known_file)],
+        capture_output=True, text=True, timeout=60,
+    )
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def api_log(node="tests/test_x.py::TestA::test_a", failed=1, passed=10, errors="",
+            text="assert 1 == 2", blocks=1, extra_ids=(), extra_block_lines=None):
+    lines = ["api-tests-1 | =========================== FAILURES ============================"]
+    for _ in range(blocks):
+        lines += [
+            "api-tests-1 | _ test_a _",
+            "api-tests-1 | test_x.py:10: AssertionError",
+            f"api-tests-1 | E   {text}",
+        ]
+        if extra_block_lines:
+            lines += [f"api-tests-1 | {line}" for line in extra_block_lines]
+    lines.append("api-tests-1 | ================== short test summary info ==================")
+    for item in (node,) + tuple(extra_ids):
+        lines.append(f"api-tests-1 | FAILED {item}")
+    lines.append(f"api-tests-1 | ============ {failed} failed, {passed} passed{errors} in 1.00s ============")
+    return "\n".join(lines) + "\n"
+
+
+def line(name, verdict="ok", detail=""):
+    return f"{name} {verdict} 1s tool=1 | {detail}\n"
+
+
+def check_case(output, text):
+    return text in output
+
+
+def trivy_case(name, results):
+    return run(name, [line("trivy")], {"trivy.json": json.dumps({"Results": results})})
+
+
+# API parsing and record differences
+node = "tests/test_x.py::TestA::test_a"
+key = "api tests/test_x.py::TestA::test_a | AssertionError: assert 1 == 2"
+rc, out = run("api-unchanged", [line("api")], {"api.log": api_log()}, f"{key} # HERC-TEST\n")
+check("API known failure passes", rc == 0 and "verdict PASS" in out and "known=1 new=0 fixed=0" in out, out)
+
+rc, out = run("api-new", [line("api")], {"api.log": api_log()})
+check("API new failure fails with action line",
+      rc == 1 and "NEW api " in out and "verdict FAIL" in out
+      and "new failure: fix it, or add its key to hercules/checks/known-failures.txt only if the failure is deliberate and reviewed" in out, out)
+
+rc, out = run("api-changed", [line("api")], {"api.log": api_log(text="assert 3 == 4")}, f"{key} # HERC-TEST\n")
+check("changed assertion on known id is NEW and FAIL",
+      rc == 1 and "NEW api " in out and "assert 3 == 4" in out and "verdict FAIL" in out, out)
+
+rc, out = run("api-fixed", [line("api")], {"api.log": api_log()},
+              f"{key} # one\napi tests/absent.py::test_absent | AssertionError: absent # two\n")
+check("FIXED uses the action wording",
+      rc == 1 and "FIXED api " in out
+      and "known failure no longer occurs: remove its line from hercules/checks/known-failures.txt in the same commit" in out, out)
+
+rc, out = run("api-hash-backslash", [line("api")], {"api.log": api_log(text=r"path C:\tmp\x #tag")})
+new_lines = [item[4:] for item in out.splitlines() if item.startswith("NEW api ") and "tag" in item]
+check("escaped hash and backslash in NEW", rc == 1 and len(new_lines) == 1 and r"\#" in new_lines[0] and r"\\tmp\\x" in new_lines[0], out)
+if len(new_lines) == 1:
+    rc2, out2 = run("api-hash-roundtrip", [line("api")], {"api.log": api_log(text=r"path C:\tmp\x #tag")},
+                    f"{new_lines[0]} # review\n")
+    check("escaped hash and backslash round-trip", rc2 == 0 and "verdict PASS" in out2, out2)
+else:
+    check("escaped hash and backslash round-trip", False, out)
+
+trailing_key = "api tests/test_x.py::TestA::test_a | AssertionError: trailing \\"
+rc, out = run("api-trailing-backslash", [line("api")], {"api.log": api_log(text="trailing \\")},
+              "api tests/test_x.py::TestA::test_a | AssertionError: trailing \\")
+check("trailing backslash known key passes", rc == 0 and "verdict PASS" in out, out)
+
+rc, out = run("api-normalize", [line("api")], {
+    "api.log": api_log(text="uuid 123e4567-e89b-12d3-a456-426614174000 frag abcd...1234 at 0xdeadbeef after 12ms spaced   text")
+}, "api tests/test_x.py::TestA::test_a | AssertionError: uuid <uuid> frag <uuid> at <addr> after <time> spaced text # norm\n")
+check("UUID address timing and whitespace normalize",
+      rc == 0 and "verdict PASS" in out and "known=1 new=0 fixed=0" in out, out)
+
+rc, out = run("api-not-passed", [line("api")], {"api.log": api_log(failed=1, passed=0)})
+check("zero passed pytest is PENDING", rc == 1 and "check api PENDING " in out and "pytest did not complete without runner errors" in out, out)
+
+rc, out = run("api-runner-error", [line("api")], {"api.log": api_log(errors=", 1 error")})
+check("pytest runner errors are PENDING", rc == 1 and "check api PENDING " in out and "pytest did not complete without runner errors" in out, out)
+
+rc, out = run("api-id-count", [line("api")], {"api.log": api_log(failed=2, passed=10)})
+check("pytest failed count mismatch is PENDING", rc == 1 and "check api PENDING " in out and "failure count does not match" in out, out)
+
+rc, out = run("api-duplicate-block", [line("api")], {"api.log": api_log(blocks=2)})
+check("pytest duplicate failure blocks is PENDING", rc == 1 and "check api PENDING " in out and "missing failure details" in out, out)
+
+rc, out = run("api-unknown-prefix", [], {}, "bogus key # test\n")
+check("unknown known-failure prefix is rejected", rc != 0 and "unknown check in known failures" in out, out)
+
+# Semgrep parsing
+rules = "/r/rules"
+semgrep_ok = {"paths": {"scanned": ["file.py"]}, "errors": [], "results": [
+    {"check_id": "r.rules.python.rule", "path": "file.py", "extra": {"severity": "WARNING"}}
+]}
+rc, out = run("semgrep-pass", [line("semgrep")], {"semgrep.json": json.dumps(semgrep_ok)},
+              "semgrep python.rule file.py # test\n", rules=rules)
+check("Semgrep key strips rules prefix and counts",
+      rc == 0 and "verdict PASS" in out and "error=0 warning=1 targets=1" in out, out)
+
+semgrep_error = dict(semgrep_ok, errors=["parse failure"])
+rc, out = run("semgrep-error", [line("semgrep")], {"semgrep.json": json.dumps(semgrep_error)}, rules=rules)
+check("Semgrep errors are PENDING", rc == 1 and "check semgrep PENDING " in out and "Semgrep did not scan cleanly" in out, out)
+
+# Trivy parsing: all severities for secrets and licences, vulnerabilities filtered to HIGH and CRITICAL
+rc, out = trivy_case("trivy-secret", [{"Target": "fake.txt", "Secrets": [{"RuleID": "sendgrid-api-token", "Severity": "MEDIUM"}]}])
+check("Trivy secret key is emitted and fails",
+      rc == 1 and "NEW trivy secret:sendgrid-api-token fake.txt" in out and "secret=1" in out and "verdict FAIL" in out, out)
+
+rc, out = trivy_case("trivy-license", [{"Target": "pkg/package-lock.json", "Licenses": [{"Name": "MPL-2.0", "PkgName": "pkg", "Severity": "MEDIUM"}]}])
+check("Trivy licence key is emitted and fails",
+      rc == 1 and "NEW trivy license:MPL-2.0 pkg pkg/package-lock.json" in out and "license=1" in out and "verdict FAIL" in out, out)
+
+trivy_vulns = [{"Target": "lock.yaml", "Vulnerabilities": [
+    {"VulnerabilityID": "CVE-LOW", "PkgName": "low", "InstalledVersion": "1", "Severity": "MEDIUM"},
+    {"VulnerabilityID": "CVE-HIGH", "PkgName": "high", "InstalledVersion": "2", "Severity": "HIGH"},
+    {"VulnerabilityID": "CVE-CRIT", "PkgName": "crit", "InstalledVersion": "3", "Severity": "CRITICAL"},
+]}]
+rc, out = trivy_case("trivy-vulns", trivy_vulns)
+check("Trivy keeps only HIGH and CRITICAL vulnerabilities and counts them",
+      rc == 1 and "NEW trivy CVE-HIGH high@2 lock.yaml" in out and "NEW trivy CVE-CRIT crit@3 lock.yaml" in out
+      and "CVE-LOW" not in out and "high=1 critical=1 secret=0 license=0" in out, out)
+
+# Headers
+header_ok = "# Copyright (c) 2026 the Hercules contributors\n# SPDX-License-Identifier: AGPL-3.0-only\n"
+rc, out = run("headers-missing-line", [line("headers")], tree_files={"hercules/missing.sh": "# Copyright (c) 2026 the Hercules contributors\n"})
+check("header needs every required line", rc == 1 and "NEW headers missing hercules/missing.sh" in out and "verdict FAIL" in out, out)
+
+rc, out = run("headers-ok", [line("headers")], tree_files={"hercules/ok.sh": header_ok})
+check("complete Hercules header passes", rc == 0 and "verdict PASS" in out, out)
+
+rc, out = run("headers-exempt-data", [line("headers")], tree_files={"hercules/data.json": "{}\n", "hercules/note.txt": "text\n"})
+check("json and txt under hercules are exempt", rc == 0 and "verdict PASS" in out, out)
+
+rc, out = run("headers-husky", [line("headers")], tree_files={".husky/pre-push": "#!/bin/sh\n"})
+check("husky pre-push needs the Hercules header", rc == 1 and "NEW headers missing .husky/pre-push" in out, out)
+
+rc, out = run("headers-exempt-upstream", [line("headers")], tree_files={
+    "apps/api/apps/x/migrations/0001.py": "x = 1\n",
+    "apps/web/next.config.ts": "export default {};\n",
+})
+check("migrations and config ts are exempt", rc == 0 and "verdict PASS" in out, out)
+
+# Turbo detail formatting and verdict precedence
+unit_file = {
+    "unit.log": " Tasks:    16 successful, 17 total\n@plane/blocks:test:       Tests  10 passed | 1 failed | 3 skipped (14)\n",
+    "format.log": " Tasks:    15 successful, 15 total\n",
+}
+rc, out = run("turbo-details", [line("unit"), line("format", "FAIL"), line("install", "PENDING")], unit_file)
+check("turbo details show tasks and unit counts",
+      rc == 1 and "tasks=16/17 passed=10 failed=1 skipped=3" in out and "verdict FAIL" in out, out)
+
+rc, out = run("pending-check-line", [line("ruff"), line("install", "PENDING")])
+check("non-ok check line stays non-ok", rc == 1 and "check install PENDING " in out, out)
+
+rc, out = run("failed-parser-stays", [line("api", "FAIL", "original")], {"api.log": api_log()})
+check("failed parsed check keeps its line", rc == 1 and "check api FAIL " in out and "| original" in out, out)
+
+sys.exit(1 if failures else 0)
+PY
+[[ $? == 0 ]] || result=1
+
+# Checker source invariants
+trivy_cmd=$(sed -n '/run trivy /,/--output "\$rec\/trivy.json" .$/p' "$checker")
+if [[ -n $trivy_cmd ]] && ! grep -q -- '--severity' <<< "$trivy_cmd"; then pass "check.sh scans Trivy at every severity"; else fail "check.sh scans Trivy at every severity"; fi
+if grep -q -- '--scanners vuln,secret,license' "$checker"; then pass "check.sh scans vuln, secret and license"; else fail "check.sh scans vuln, secret and license"; fi
+if grep -q 'ss, openssl, and free loopback ports' "$checker"; then pass "supported host line names ss and openssl"; else fail "supported host line names ss and openssl"; fi
+
+# Synthetic repository for checker setup errors and hook tests.
+hook_tmp=$tmp/hook
+mkdir -p "$hook_tmp"
+repo=$hook_tmp/repo
+git init -q -b main "$repo" 2>/dev/null || { git init -q "$repo"; git -C "$repo" symbolic-ref HEAD refs/heads/main; }
+git -C "$repo" config user.name test
+git -C "$repo" config user.email test@hercules.test
+printf 'base\n' > "$repo/README"
+git -C "$repo" add README
+git -C "$repo" commit -q -m base
+A=$(git -C "$repo" rev-parse HEAD)
+mkdir -p "$repo/hercules/checks" "$repo/.husky"
+cp "$checker" "$repo/hercules/checks/check.sh"
+cp "$prepush" "$repo/.husky/pre-push"
+chmod +x "$repo/hercules/checks/check.sh" "$repo/.husky/pre-push"
+git -C "$repo" add hercules/checks/check.sh .husky/pre-push
+git -C "$repo" commit -q -m gate
+B=$(git -C "$repo" rev-parse HEAD)
+printf 'head\n' >> "$repo/README"
+git -C "$repo" add README
+git -C "$repo" commit -q -m head
+C=$(git -C "$repo" rev-parse HEAD)
+ln -sf ../../.husky/pre-push "$repo/.git/hooks/pre-push"
+zero=0000000000000000000000000000000000000000
+
+git -C "$repo" worktree add -q --detach "$hook_tmp/alt" "$C"
+printf '#!/usr/bin/env bash\necho "pushed-checker marker" >&2\nexit 0\n' > "$hook_tmp/alt/hercules/checks/check.sh"
+chmod +x "$hook_tmp/alt/hercules/checks/check.sh"
+git -C "$hook_tmp/alt" add hercules/checks/check.sh
+git -C "$hook_tmp/alt" commit -q -m alt-checker
+ALT=$(git -C "$hook_tmp/alt" rev-parse HEAD)
+git -C "$repo" update-ref refs/heads/alt "$ALT"
+
+# Setup errors and messages.
+{
+    cd "$repo" || exit 1
+    XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-space x" "$C" "$B" > "$hook_tmp/space.out" 2>&1; rc_space=$?
+    XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$repo/inside" "$C" "$B" > "$hook_tmp/inside.out" 2>&1; rc_inside=$?
+    XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-bad-base" "$B" "$C" > "$hook_tmp/bad-base.out" 2>&1; rc_base=$?
+    unreachable=$(git -C "$repo" commit-tree "${B}^{tree}" -p "$B" -m unreachable)
+    XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-unreach" "$unreachable" "$B" > "$hook_tmp/unreach.out" 2>&1; rc_unreach=$?
+    XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-diff" "$ALT" "$C" > "$hook_tmp/diff.out" 2>&1; rc_diff=$?
+}
+grep -q "error: WORK path '$hook_tmp/work-space x' contains whitespace; pass a path without spaces" "$hook_tmp/space.out" && [[ $rc_space == 2 ]] && grep -q 'FAILED at setup (exit 2); no checks ran' "$hook_tmp/space.out" && pass "WORK whitespace error" || fail "WORK whitespace error"
+grep -qF "error: WORK $repo/inside must be outside the checkout $repo" "$hook_tmp/inside.out" && [[ $rc_inside == 2 ]] && pass "WORK inside checkout error" || fail "WORK inside checkout error"
+grep -q "error: BASE $C is not an ancestor of SHA $B; pass the remote head you are pushing to" "$hook_tmp/bad-base.out" && [[ $rc_base == 2 ]] && pass "bad BASE error" || fail "bad BASE error"
+grep -q "error: SHA $unreachable is not reachable from any branch, tag or HEAD" "$hook_tmp/unreach.out" && [[ $rc_unreach == 2 ]] && pass "unreachable SHA error" || fail "unreachable SHA error"
+grep -qF "error: this check.sh differs from $ALT; run hercules/checks/check.sh from that commit" "$hook_tmp/diff.out" && [[ $rc_diff == 2 ]] && pass "differing check.sh error" || fail "differing check.sh error"
+
+# Hook record and refusal tests.
+make_state() {
+    local name=$1 sha=$2 base=$3 tree=$4 checker_blob=$5 verdict=$6 check_line=$7
+    local dir=$hook_tmp/state-$name/hercules/checks/$sha
+    mkdir -p "$dir"
+    {
+        printf 'sha %s\nbase %s\ntree %s\nchecker %s\n' "$sha" "$base" "$tree" "$checker_blob"
+        printf 'started 2026-12-24T00:00:00Z finished 2026-12-24T00:00:01Z host cores=1 mem=1MiB elapsed=1s\n'
+        printf 'logs %s\n' "$dir"
+        printf '%s\n%s\n' "$check_line" "$verdict"
+    } > "$dir/record.txt"
+}
+tree_C=$(git -C "$repo" rev-parse "$C^{tree}")
+checker_C=$(git -C "$repo" rev-parse "$C:hercules/checks/check.sh")
+tree_ALT=$(git -C "$repo" rev-parse "$ALT^{tree}")
+checker_ALT=$(git -C "$repo" rev-parse "$ALT:hercules/checks/check.sh")
+ok_line="check unit ok 45s turbo=2.10.11 |"
+make_state valid "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
+make_state wrong_checker "$C" "$B" "$tree_C" "$zero" "verdict PASS" "$ok_line"
+make_state wrong_tree "$C" "$B" "$zero" "$checker_C" "verdict PASS" "$ok_line"
+make_state fail_check "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "check unit FAIL 45s turbo=2.10.11 |"
+make_state pending_check "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "check unit PENDING 0s version= | Docker unavailable"
+make_state verdict_fail "$C" "$B" "$tree_C" "$checker_C" "verdict FAIL" "$ok_line"
+make_state verdict_pending "$C" "$B" "$tree_C" "$checker_C" "verdict PENDING" "$ok_line"
+make_state missing "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
+sed -i "s/^sha $C$/sha ${C}extra/" "$hook_tmp/state-missing/hercules/checks/$C/record.txt"
+make_state alt "$ALT" "$C" "$tree_ALT" "$checker_ALT" "verdict PASS" "$ok_line"
+make_state unreadable "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
+chmod 000 "$hook_tmp/state-unreadable/hercules/checks/$C/record.txt"
+
+mkdir -p "$hook_tmp/remotes" "$hook_tmp/tmppush"
+for name in valid tags wrong_checker wrong_tree fail_check pending_check verdict_fail verdict_pending no_record missing missing_checker stale existing delete alt; do
+    git init -q --bare "$hook_tmp/remotes/$name.git"
+done
+seed_objects() {
+    local remote=$1
+    git -C "$hook_tmp/remotes/$remote.git" fetch -q "$repo" refs/heads/main:refs/heads/seed
+    git -C "$hook_tmp/remotes/$remote.git" update-ref -d refs/heads/seed
+}
+for name in stale existing delete; do seed_objects "$name"; done
+git -C "$hook_tmp/remotes/stale.git" update-ref refs/heads/main "$A"
+git -C "$hook_tmp/remotes/existing.git" update-ref refs/heads/main "$A"
+git -C "$hook_tmp/remotes/delete.git" update-ref refs/heads/victim "$C"
+git -C "$repo" tag -f hook-annot -m hook "$C" >/dev/null
+git -C "$repo" tag -f hook-light "$C" >/dev/null
+git -C "$repo" tag -f alt-tag -m alt "$ALT" >/dev/null
+
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-valid" \
+    git -C "$repo" push "$hook_tmp/remotes/valid.git" "${C}:refs/heads/main" > "$hook_tmp/valid.out" 2>&1; r_valid=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-valid" \
+    git -C "$repo" push "$hook_tmp/remotes/tags.git" refs/tags/hook-annot refs/tags/hook-light > "$hook_tmp/tags.out" 2>&1; r_tags=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-wrong_checker" \
+    git -C "$repo" push "$hook_tmp/remotes/wrong_checker.git" "${C}:refs/heads/main" > "$hook_tmp/wrong_checker.out" 2>&1; r_wc=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-wrong_tree" \
+    git -C "$repo" push "$hook_tmp/remotes/wrong_tree.git" "${C}:refs/heads/main" > "$hook_tmp/wrong_tree.out" 2>&1; r_wt=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-fail_check" \
+    git -C "$repo" push "$hook_tmp/remotes/fail_check.git" "${C}:refs/heads/main" > "$hook_tmp/fail_check.out" 2>&1; r_fc=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-pending_check" \
+    git -C "$repo" push "$hook_tmp/remotes/pending_check.git" "${C}:refs/heads/main" > "$hook_tmp/pending_check.out" 2>&1; r_pc=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-verdict_fail" \
+    git -C "$repo" push "$hook_tmp/remotes/verdict_fail.git" "${C}:refs/heads/main" > "$hook_tmp/verdict_fail.out" 2>&1; r_vf=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-verdict_pending" \
+    git -C "$repo" push "$hook_tmp/remotes/verdict_pending.git" "${C}:refs/heads/main" > "$hook_tmp/verdict_pending.out" 2>&1; r_vp=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-empty" \
+    git -C "$repo" push "$hook_tmp/remotes/no_record.git" "${C}:refs/heads/main" > "$hook_tmp/no_record.out" 2>&1; r_nr=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-empty" \
+    git -C "$repo" push "$hook_tmp/remotes/existing.git" "${C}:refs/heads/main" > "$hook_tmp/existing.out" 2>&1; r_ex=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-empty" \
+    git -C "$repo" push "$hook_tmp/remotes/missing_checker.git" "${A}:refs/heads/old" > "$hook_tmp/missing_checker.out" 2>&1; r_mc=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-valid" \
+    git -C "$repo" push "$hook_tmp/remotes/stale.git" "${C}:refs/heads/main" > "$hook_tmp/stale.out" 2>&1; r_st=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-empty" \
+    git -C "$repo" push "$hook_tmp/remotes/delete.git" ":refs/heads/victim" > "$hook_tmp/delete.out" 2>&1; r_del=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-alt" \
+    git -C "$repo" push "$hook_tmp/remotes/alt.git" "${ALT}:refs/heads/alt" > "$hook_tmp/alt.out" 2>&1; r_alt=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-missing" \
+    git -C "$repo" push "$hook_tmp/remotes/missing.git" "${C}:refs/heads/main" > "$hook_tmp/missing.out" 2>&1; r_mis=$?
+TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-unreadable" \
+    git -C "$repo" push "$hook_tmp/remotes/existing.git" "${C}:refs/heads/main" > "$hook_tmp/unreadable.out" 2>&1; r_unr=$?
+
+[[ $r_valid == 0 ]] && grep -qF "push $C -> refs/heads/main: tested, record" "$hook_tmp/valid.out" && pass "valid push accepted through pushed checker" || fail "valid push accepted through pushed checker"
+[[ $r_tags == 0 ]] && grep -q 'refs/tags/hook-annot' "$hook_tmp/tags.out" && grep -q 'refs/tags/hook-light' "$hook_tmp/tags.out" && pass "annotated and lightweight tags allowed" || fail "annotated and lightweight tags allowed"
+[[ $r_wc != 0 ]] && grep -q 'has checker 0000.*, expected .*; rerun the gate from that commit: bash hercules/checks/check.sh WORK' "$hook_tmp/wrong_checker.out" && pass "wrong checker refused" || fail "wrong checker refused"
+[[ $r_wt != 0 ]] && grep -q 'has tree 0000.*, expected .*; rerun the gate from that commit: bash hercules/checks/check.sh WORK' "$hook_tmp/wrong_tree.out" && pass "wrong tree refused" || fail "wrong tree refused"
+[[ $r_fc != 0 ]] && grep -q "has check line 'check unit FAIL .*', expected ok" "$hook_tmp/fail_check.out" && pass "FAIL check line refused" || fail "FAIL check line refused"
+[[ $r_pc != 0 ]] && grep -q "has check line 'check unit PENDING .*', expected ok" "$hook_tmp/pending_check.out" && pass "PENDING check line refused" || fail "PENDING check line refused"
+[[ $r_vf != 0 ]] && grep -q "ends with 'verdict FAIL', not 'verdict PASS'" "$hook_tmp/verdict_fail.out" && pass "FAIL verdict refused" || fail "FAIL verdict refused"
+[[ $r_vp != 0 ]] && grep -q "ends with 'verdict PENDING', not 'verdict PASS'" "$hook_tmp/verdict_pending.out" && pass "PENDING verdict refused" || fail "PENDING verdict refused"
+[[ $r_nr != 0 ]] && grep -qF "refused: no record for $C at $hook_tmp/state-empty/hercules/checks/$C/record.txt on this machine; run: bash hercules/checks/check.sh WORK $C <remote-head-sha>" "$hook_tmp/no_record.out" && pass "missing record names path and command" || fail "missing record names path and command"
+[[ $r_ex != 0 ]] && grep -qF "refused: no record for $C at $hook_tmp/state-empty/hercules/checks/$C/record.txt on this machine; run: bash hercules/checks/check.sh WORK $C $A" "$hook_tmp/existing.out" && pass "existing branch hint uses remote head" || fail "existing branch hint uses remote head"
+[[ $r_mc != 0 ]] && grep -q 'has no hercules/checks/check.sh; only commits that include the gate can be pushed' "$hook_tmp/missing_checker.out" && pass "missing checker refused without exit 127" || fail "missing checker refused without exit 127"
+[[ $r_st != 0 ]] && grep -qF "was tested against base $B, but refs/heads/main is now at $A; run: bash hercules/checks/check.sh WORK $C $A" "$hook_tmp/stale.out" && pass "stale base names record and command" || fail "stale base names record and command"
+[[ $r_del != 0 ]] && grep -q 'refused: deleting refs/heads/victim is not allowed; push a commit instead' "$hook_tmp/delete.out" && pass "deleting a ref refused" || fail "deleting a ref refused"
+[[ $r_alt == 0 ]] && grep -q 'pushed-checker marker' "$hook_tmp/alt.out" && pass "non-HEAD push uses pushed tree and checker" || fail "non-HEAD push uses pushed tree and checker"
+[[ $r_mis != 0 ]] && grep -qF "does not name $C" "$hook_tmp/missing.out" && pass "record sha line is matched exactly" || fail "record sha line is matched exactly"
+[[ $r_unr != 0 ]] && grep -qF "refused: no record for $C" "$hook_tmp/unreadable.out" && pass "unreadable record is refused" || fail "unreadable record is refused"
+if find "$hook_tmp/tmppush" -name 'hercules-pre-push.*' | grep -q .; then fail "pre-push cleans its temporary checker"; else pass "pre-push cleans its temporary checker"; fi
+
+# Direct checker --pre-push cases: deletion, tag peeling, non-branch base, no trailing newline.
+(
+    cd "$repo" || exit 1
+    printf 'refs/heads/victim %s refs/heads/victim %s\n' "$zero" "$C" |
+        XDG_STATE_HOME="$hook_tmp/state-empty" bash "$checker" --pre-push > "$hook_tmp/direct-delete.out" 2>&1
+    printf 'refs/heads/main %s refs/heads/main %s' "$C" "$zero" |
+        XDG_STATE_HOME="$hook_tmp/state-valid" bash "$checker" --pre-push > "$hook_tmp/direct-no-newline.out" 2>&1
+    tag_obj=$(git -C "$repo" rev-parse refs/tags/hook-annot)
+    printf 'refs/tags/hook-annot %s refs/tags/hook-annot %s\n' "$tag_obj" "$zero" |
+        XDG_STATE_HOME="$hook_tmp/state-valid" bash "$checker" --pre-push > "$hook_tmp/direct-tag.out" 2>&1
+    printf 'refs/tags/alt-tag %s refs/tags/alt-tag %s\n' "$ALT" "$A" |
+        XDG_STATE_HOME="$hook_tmp/state-alt" bash "$checker" --pre-push > "$hook_tmp/direct-tag-base.out" 2>&1
+)
+grep -q 'refused: deleting refs/heads/victim is not allowed; push a commit instead' "$hook_tmp/direct-delete.out" && pass "direct checker refuses deletion" || fail "direct checker refuses deletion"
+grep -qF "push $C -> refs/heads/main: tested, record" "$hook_tmp/direct-no-newline.out" && pass "direct checker handles a last line without newline" || fail "direct checker handles a last line without newline"
+grep -qF "push $C -> refs/tags/hook-annot: tested, record" "$hook_tmp/direct-tag.out" && pass "direct checker peels annotated tags" || fail "direct checker peels annotated tags"
+grep -qF "push $ALT -> refs/tags/alt-tag: tested, record" "$hook_tmp/direct-tag-base.out" && pass "tag updates ignore branch base" || fail "tag updates ignore branch base"
+
+# Unit retry predicate and guards.
+unit_tmp=$tmp/unit
+mkdir -p "$unit_tmp/run" "$unit_tmp/src"
+awk '/^unit_flake_only\(\) \{/{capture=1} capture{print} capture && /^step=checks$/{exit}' "$checker" | sed '$d' > "$unit_tmp/functions.sh"
+cat > "$unit_tmp/status.sh" <<'EOF'
+status() {
+    printf '%s %s %ss %s | %s\n' "$1" "$2" "$3" "$4" "${5:-}" > "$rec/$1.status"
+}
+EOF
+cat > "$unit_tmp/pnpm" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$SCRATCH_ARGS"
+printf '%s\n' "$PWD" >> "$SCRATCH_CWD"
+if [[ ${SCRATCH_SLEEP:-0} == 1 ]]; then sleep 1; fi
+exit "${SCRATCH_RC:-0}"
+EOF
+chmod +x "$unit_tmp/pnpm"
+if ! grep -q '^unit_retry() (' "$unit_tmp/functions.sh"; then
+    fail "unit retry logic extracted"
+else
+    pass "unit retry logic extracted"
+fi
+cat > "$unit_tmp/timeout.log" <<'EOF'
+@plane/blocks:test:        FAIL  dom  src/select/select.test.tsx > Select on Propel combobox > selects a row the keyboard walked past the rendered window
+@plane/blocks:test: Error: Test timed out in 5000ms.
+@plane/blocks:test:  Test Files  1 failed | 35 passed (36)
+@plane/blocks:test:       Tests  1 failed | 387 passed (388)
+@plane/blocks#test:  ERROR  command (packages/blocks) pnpm run test exited (1)
+
+ Tasks:    16 successful, 17 total
+Cached:    10 cached, 17 total
+  Time:    41.728s
+Failed:    @plane/blocks#test
+
+ ERROR  run failed: command  exited (1)
+EOF
+cat > "$unit_tmp/normal.log" <<'EOF'
+@plane/blocks:test:  Test Files  36 passed (36)
+@plane/blocks:test:       Tests  388 passed (388)
+
+ Tasks:    17 successful, 17 total
+Cached:    11 cached, 17 total
+  Time:    42.949s
+EOF
+cat > "$unit_tmp/other-task.log" <<'EOF'
+@plane/blocks:test:        FAIL  dom  src/select/select.test.tsx > Select on Propel combobox > selects a row the keyboard walked past the rendered window
+@plane/blocks:test: Error: Test timed out in 5000ms.
+@plane/blocks:test:  Test Files  1 failed | 35 passed (36)
+@plane/blocks:test:       Tests  1 failed | 387 passed (388)
+@plane/logger:test: No test files found, exiting with code 1
+
+ Tasks:    15 successful, 17 total
+Failed:    @plane/logger#test
+Failed:    @plane/blocks#test
+EOF
+cat > "$unit_tmp/duplicate.log" <<'EOF'
+@plane/blocks:test:        FAIL  dom  src/select/select.test.tsx > Select on Propel combobox > selects a row the keyboard walked past the rendered window
+@plane/blocks:test: Error: Test timed out in 5000ms.
+@plane/blocks:test:  Test Files  1 failed | 35 passed (36)
+@plane/blocks:test:       Tests  1 failed | 387 passed (388)
+
+ Tasks:    16 successful, 17 total
+Failed:    @plane/blocks#test
+Failed:    @plane/blocks#test
+EOF
+cat > "$unit_tmp/extra-fail.log" <<'EOF'
+@plane/blocks:test:  FAIL  dom  src/other.test.tsx > suite > other test
+@plane/blocks:test:        FAIL  dom  src/select/select.test.tsx > Select on Propel combobox > selects a row the keyboard walked past the rendered window
+@plane/blocks:test: Error: Test timed out in 5000ms.
+@plane/blocks:test:  Test Files  1 failed | 35 passed (36)
+@plane/blocks:test:       Tests  1 failed | 387 passed (388)
+
+ Tasks:    16 successful, 17 total
+Failed:    @plane/blocks#test
+EOF
+cat > "$unit_tmp/no-tests.log" <<'EOF'
+@plane/blocks:test: No test files found, exiting with code 1
+@plane/blocks#test:  ERROR  command (packages/blocks) pnpm run test exited (1)
+
+ Tasks:    16 successful, 17 total
+Failed:    @plane/blocks#test
+EOF
+sed 's/Test Files  1 failed/Test Files  2 failed/' "$unit_tmp/timeout.log" > "$unit_tmp/files-2.log"
+sed 's/Tests  1 failed/Tests  2 failed/' "$unit_tmp/timeout.log" > "$unit_tmp/tests-2.log"
+sed 's/Test timed out in 5000ms\./Test timed out in 6000ms./' "$unit_tmp/timeout.log" > "$unit_tmp/msg.log"
+sed 's/keyboard walked past the rendered window/keyboard walked past the rendered window2/' "$unit_tmp/timeout.log" > "$unit_tmp/name.log"
+
+unit_case() {
+    local name=$1 log=$2 rc=$3 sleep=${4:-0}
+    (
+        cd "$unit_tmp/run" || exit 1
+        rec=$unit_tmp/rec-$name
+        src=$unit_tmp/src
+        mkdir -p "$rec"
+        : > "$unit_tmp/args-$name"
+        : > "$unit_tmp/cwd-$name"
+        export SCRATCH_ARGS="$unit_tmp/args-$name" SCRATCH_CWD="$unit_tmp/cwd-$name" SCRATCH_RC=$rc SCRATCH_SLEEP=$sleep
+        pnpm=( "$unit_tmp/pnpm" )
+        source "$unit_tmp/status.sh"
+        source "$unit_tmp/functions.sh"
+        cp "$log" "$rec/unit.log"
+        printf 'unit FAIL 45s turbo=2.10.11 | \n' > "$rec/unit.status"
+        unit_retry
+        cat "$rec/unit.status"
+    )
+}
+retried() { [[ -s $unit_tmp/args-$1 ]]; }
+
+line=$(unit_case pass "$unit_tmp/timeout.log" 0 1)
+if [[ $line =~ ^unit\ ok\ ([0-9]+)s\ .*flake\ HERC-UNIT-001:\ @plane/blocks\ select\.test\.tsx\ timed\ out\ in\ 5000ms\ \(original\ failure\),\ retried\ ([0-9]+)s,\ passed$ ]] &&
+    [[ ${BASH_REMATCH[1]} == $((45 + BASH_REMATCH[2])) ]] &&
+    [[ $(cat "$unit_tmp/args-pass") == "--filter=@plane/blocks test" ]] &&
+    [[ $(cat "$unit_tmp/cwd-pass") == "$unit_tmp/src" ]]; then
+    pass "retry passes once in the source tree with retry duration added"
+else
+    fail "retry passes once in the source tree with retry duration added"
+fi
+
+line=$(unit_case failed "$unit_tmp/timeout.log" 1 1)
+if [[ $line =~ ^unit\ FAIL\ ([0-9]+)s\ .*retried\ ([0-9]+)s,\ failed$ ]] && [[ ${BASH_REMATCH[1]} == $((45 + BASH_REMATCH[2])) ]]; then
+    pass "failed retry fails the gate with retry duration"
+else
+    fail "failed retry fails the gate with retry duration"
+fi
+
+for case_name in normal other-task duplicate extra-fail no-tests files-2 tests-2 msg name; do
+    line=$(unit_case "$case_name" "$unit_tmp/$case_name.log" 0)
+    if [[ $line == "unit FAIL 45s turbo=2.10.11 | " ]] && ! retried "$case_name"; then
+        pass "no retry for $case_name"
+    else
+        fail "no retry for $case_name"
+    fi
+done
+
+wait_line=$(grep -n '^wait "\$api_pid"' "$checker" | cut -d: -f1)
+retry_line=$(grep -n '^unit_retry$' "$checker" | cut -d: -f1)
+if [[ -n $wait_line && -n $retry_line && $wait_line -lt $retry_line ]]; then pass "unit_retry runs after the API lane finishes"; else fail "unit_retry runs after the API lane finishes"; fi
+
+exit $result

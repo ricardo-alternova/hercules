@@ -2529,3 +2529,4 @@ trivy CVE-2026-145164 domutils@3.2.2 pnpm-lock.yaml # fix by W4.4 or W7.4
 trivy CVE-2026-145164 domutils@4.0.2 pnpm-lock.yaml # fix by W4.4 or W7.4
 trivy CVE-2026-145165 domutils@3.2.2 pnpm-lock.yaml # fix by W4.4 or W7.4
 trivy CVE-2026-145165 domutils@4.0.2 pnpm-lock.yaml # fix by W4.4 or W7.4
+trivy license:Apache-2.0 playwright-core hercules/baseline/package-lock.json # reviewed: Apache-2.0 notice for the pinned Playwright client

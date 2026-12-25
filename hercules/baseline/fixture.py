@@ -76,8 +76,51 @@ def png():
     return b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0)) + ch(b"IDAT", zlib.compress(raw)) + ch(b"IEND", b"")
 
 
+def png_pixels(data):
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG image")
+    pos, idat, width, height = 8, bytearray(), None, None
+    while pos < len(data):
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
+        kind, chunk = data[pos + 4:pos + 8], data[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if kind == b"IHDR":
+            width, height, depth, color, *_ = struct.unpack(">IIBBBBB", chunk)
+            if depth != 8 or color != 2:
+                raise ValueError("unsupported PNG format")
+        elif kind == b"IDAT":
+            idat += chunk
+        elif kind == b"IEND":
+            break
+    raw, stride, pixels, prev, pos = zlib.decompress(bytes(idat)), width * 3, bytearray(), bytearray(width * 3), 0
+    for _ in range(height):
+        filt = raw[pos]
+        row = bytearray(raw[pos + 1:pos + 1 + stride])
+        pos += 1 + stride
+        for i in range(stride):
+            left, above, corner = row[i - 3] if i >= 3 else 0, prev[i], prev[i - 3] if i >= 3 else 0
+            if filt == 1:
+                predict = left
+            elif filt == 2:
+                predict = above
+            elif filt == 3:
+                predict = (left + above) >> 1
+            elif filt == 4:
+                p = left + above - corner
+                pa, pb, pc = abs(p - left), abs(p - above), abs(p - corner)
+                predict = left if pa <= pb and pa <= pc else above if pb <= pc else corner
+            elif filt == 0:
+                predict = 0
+            else:
+                raise ValueError("unsupported PNG filter")
+            row[i] = (row[i] + predict) & 255
+        pixels += row
+        prev = row
+    return bytes(pixels)
+
+
 IMG = png()
-IMG_SHA = hashlib.sha256(IMG).hexdigest()
+IMG_SHA = hashlib.sha256(png_pixels(IMG)).hexdigest()
 out = {"image_sha256": IMG_SHA}
 
 timings = {}
@@ -176,7 +219,7 @@ c, _, body, loc = req("GET", f"/api/assets/v2/workspaces/{slug}/projects/{pid}/{
 ok("asset download redirect", c, 302)
 with urllib.request.urlopen(urllib.parse.urljoin(BASE, loc), timeout=10) as response:
     ok("asset download", response.status, 200)
-    out["image_roundtrip_sha256"] = hashlib.sha256(response.read()).hexdigest()
+    out["image_roundtrip_sha256"] = hashlib.sha256(png_pixels(response.read())).hexdigest()
 out["image_match"] = out["image_roundtrip_sha256"] == IMG_SHA
 if not embedded or not out["image_match"]:
     sys.exit("FAIL at image round-trip")

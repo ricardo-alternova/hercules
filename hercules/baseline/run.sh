@@ -7,6 +7,22 @@
 set -euo pipefail
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
+browser_digest() {
+    python3 -I - "$1" <<'PY'
+import hashlib
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+digest = hashlib.sha256()
+for path in sorted(root.rglob("*")):
+    rel = path.relative_to(root)
+    if path.is_file() and ".links" not in rel.parts:
+        digest.update(str(rel).encode() + b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+print(digest.hexdigest())
+PY
+}
 step=setup
 
 [[ $# -ge 1 && $# -le 2 && ${2:-2} =~ ^[1-9][0-9]*$ ]] || fail "Usage: run.sh WORK [RUNS=2]; see the header comment"
@@ -19,12 +35,14 @@ case "$work/" in "$root/"*) fail "WORK must be outside the checkout";; esac
 base=http://localhost:8088
 release=v1.5.3
 tag=r1
+browser_pin=d6871e9f442f34d188aed246ae145e86d6f8f49661e3eb1ffb8a33ceedbab507
 commit=$(git -C "$root" rev-parse HEAD)
 umask 077
 mkdir -p -- "$work"
 # Serialize invocations through setup, both boots, and teardown.
 exec 9>>"/tmp/hercules-baseline-$UID.lock"
 flock -n 9 || fail "A baseline invocation is already running"
+docker compose -p hercules-baseline down -v --remove-orphans >/dev/null 2>&1 || true
 listeners=$(ss -H -ltn '( sport = :8088 or sport = :8443 )')
 [[ -z "$listeners" ]] || fail "Ports 8088 and 8443 must be free"
 
@@ -102,8 +120,20 @@ with open(src) as template, open(dst, "w") as out:
         out.write(f"{key}={overrides[key]}\n" if key in overrides else line)
 PY
 
+(cd "$browser" && npm ci)
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/hercules-check
+browsers=$cache/playwright-browsers
+mkdir -p -- "$cache"
+if [[ ! -d $browsers ]]; then
+    (cd "$browser" && PLAYWRIGHT_BROWSERS_PATH="$browsers" npx playwright-core install --only-shell chromium)
+fi
+got_browser=$(browser_digest "$browsers")
+[[ $got_browser == "$browser_pin" ]] || fail "error: Playwright browser checksum $got_browser, expected $browser_pin; the cached browser under $browsers was altered or incomplete"
+rm -rf -- "$work/browsers"
+cp -a -- "$browsers" "$work/browsers"
+got_browser=$(browser_digest "$work/browsers")
+[[ $got_browser == "$browser_pin" ]] || fail "error: Playwright browser copy checksum $got_browser, expected $browser_pin"
 export PLAYWRIGHT_BROWSERS_PATH="$work/browsers"
-(cd "$browser" && npm ci && npx playwright-core install --only-shell chromium)
 
 record=$work/record.txt
 {
@@ -142,8 +172,11 @@ for ((n=1; n<=runs; n++)); do
     dc down -v --remove-orphans
     t0=$SECONDS
     dc up -d
-    until [[ $(curl -s --max-time 2 -o /dev/null -w '%{http_code}' "$base/api/instances/") == 200 ]]; do
-        (( SECONDS - t0 < 300 )) || fail "Run $n: API readiness timed out"
+    last_code=
+    until [[ ${last_code:-} == 200 ]]; do
+        last_code=$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' "$base/api/instances/" || true)
+        if [[ $last_code == 200 ]]; then break; fi
+        (( SECONDS - t0 < 300 )) || fail "Run $n: API readiness timed out after 300 s at $base/api/instances/ (last HTTP code ${last_code:-none})"
         sleep 5
     done
     printf 'boot_s_run%s: %s\n' "$n" "$((SECONDS - t0))" >> "$record"
@@ -182,13 +215,44 @@ PY
     migrator=$(dc ps -a -q migrator)
     extra_hosts=$(docker inspect --format '{{range .HostConfig.ExtraHosts}}{{println .}}{{end}}' "$migrator" | grep -v '^$' | sort | paste -sd ' ')
     [[ "$extra_hosts" == "api.github.com:127.0.0.1 telemetry.plane.so:127.0.0.1" ]] || fail "Run $n: migrator extra_hosts were '${extra_hosts:-none}', expected both vendor hosts at 127.0.0.1"
-    dc logs --no-color worker > "$out/worker.txt"
-    # "Successfully pushed" is logged even when refused; only the ipv4: destinations below are evidence.
-    addresses=$(grep -oE 'ipv4:[0-9.]+' "$out/worker.txt" | sort -u)
-    [[ "$addresses" == ipv4:127.0.0.1 ]] || fail "Run $n: worker export addresses were '${addresses:-none}', expected ipv4:127.0.0.1 only"
+    # "Successfully pushed" is logged even when refused; only logged IP destinations are evidence.
+    for svc in web space admin live proxy api worker beat-worker migrator; do
+        dc logs --no-color "$svc" > "$out/egress-$svc.txt"
+    done
+    python3 -I - "$out" "$n" <<'PY'
+import ipaddress
+import pathlib
+import re
+import sys
+import urllib.parse
+
+out, run = pathlib.Path(sys.argv[1]), sys.argv[2]
+patterns = (
+    (4, re.compile(r"\bipv4:([0-9.]+)")),
+    (6, re.compile(r"\bipv6:(?:%5B([0-9A-Fa-f:.]+)%5D|\[([0-9A-Fa-f:.]+)\]|([0-9A-Fa-f:]+))")),
+)
+found, bad = set(), []
+for service in ("web", "space", "admin", "live", "proxy", "api", "worker", "beat-worker", "migrator"):
+    text = (out / f"egress-{service}.txt").read_text(errors="replace")
+    for version, pattern in patterns:
+        for match in pattern.finditer(text):
+            raw = next(group for group in match.groups() if group is not None)
+            try:
+                address = ipaddress.ip_address(raw)
+            except ValueError:
+                bad.append(f"{service}:{match.group(0)}")
+                continue
+            if address.version != version or not address.is_loopback:
+                bad.append(f"{service}:{match.group(0)}")
+            found.add(f"ipv{version}:{address}")
+if bad or not found:
+    shown = " ".join(sorted(found | set(bad))) or "none"
+    sys.exit(f"Run {run}: export addresses were '{shown}', expected loopback only")
+print("egress addresses: " + " ".join(sorted(found)))
+PY
     telemetry=$(dc exec -T plane-db psql -h /var/run/postgresql -w -U plane -d plane -tA -c 'SELECT is_telemetry_enabled FROM instances')
     [[ "$telemetry" == f ]] || fail "Run $n: telemetry is not disabled"
-    printf 'egress_run%s: blocked (127.0.0.1 only)\n' "$n" >> "$record"
+    printf 'egress_run%s: blocked (loopback only)\n' "$n" >> "$record"
     stop_sampler
 
     python3 -I - "$out" "$n" "$record" <<'PY'
