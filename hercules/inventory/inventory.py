@@ -2,10 +2,13 @@
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
 """Read-only installation inventory (stdlib only).
-Usage: inventory.py COMPOSE_PROJECT BASE_URL OUT_FILE
-Reads only: docker ps/inspect/image inspect/logs, docker exec of cat/ls/psql, HTTP GET.
-Every SQL statement runs in a server-enforced read-only session (PGOPTIONS default_transaction_read_only=on);
-a probe UPDATE ... WHERE false must be refused before any other query runs."""
+Usage: inventory.py COMPOSE_PROJECT OUT_FILE
+Runs on the installation host (Linux with GNU tools, python3 3.8+) with Docker rights, against COMPOSE_PROJECT, the compose project name of the running stack; OUT_FILE must not exist, is mode 600 and sits outside the checkout.
+Reads only: docker ps/inspect/image inspect/logs/info, docker exec of cat/ls/psql, and df -P; no HTTP requests.
+Every SQL statement runs in a server-enforced read-only session (PGOPTIONS default_transaction_read_only=on); a probe UPDATE ... WHERE false is refused before any other query runs.
+Prints secret and other non-allowlisted env values and encrypted config values only as <set>/<empty>; webhook URLs as host only. It does print container images, ports, volume and host paths, config key names, ENABLE_*/IS_* flags and counts.
+INV-99 re-hashes schema, migration ledger, objects and row counts after all reads and prints unchanged or CHANGED."""
+# Labels: installation = facts only this running host has, mandatory cutover evidence; both = valid on the installation, a restored copy or the fixture; fixture = reported here, judged only on the disposable fixture.
 import hashlib
 import json
 import os
@@ -14,19 +17,17 @@ from pathlib import Path
 import subprocess
 import sys
 import urllib.parse
-import urllib.request
 
-if len(sys.argv) != 4:
-    sys.exit("Usage: inventory.py COMPOSE_PROJECT BASE_URL OUT_FILE")
-PROJECT, BASE, OUT = sys.argv[1], sys.argv[2].rstrip("/"), Path(sys.argv[3]).resolve()
-url = urllib.parse.urlsplit(BASE)
-if url.scheme not in {"http", "https"} or not url.hostname or url.username is not None or url.query or url.fragment:
-    sys.exit("error: BASE_URL must be an HTTP(S) URL without credentials, query or fragment")
+if len(sys.argv) != 3:
+    sys.exit("Usage: inventory.py COMPOSE_PROJECT OUT_FILE")
+PROJECT, OUT = sys.argv[1], Path(sys.argv[2]).resolve()
 for parent in Path(__file__).resolve().parents:
     if (parent / ".git").exists():
         if parent in OUT.parents:
             sys.exit("error: OUT_FILE must be outside the checkout")
         break
+if OUT.exists():
+    sys.exit(f"error: OUT_FILE {OUT} already exists")
 os.umask(0o077)
 lines = []
 SAFE_ENV = {"APP_RELEASE", "WEB_URL", "CORS_ALLOWED_ORIGINS", "USE_MINIO", "AWS_REGION", "AWS_S3_BUCKET_NAME", "AWS_S3_ENDPOINT_URL",
@@ -131,18 +132,11 @@ def fingerprint():
 
 before = fingerprint()
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
-# INV-01 version and edition (HTTP GET, anonymous)
-urllib.request.install_opener(urllib.request.build_opener(NoRedirect))
-with urllib.request.urlopen(BASE + "/api/instances/", timeout=10) as r:
-    inst = json.load(r)
-emit("INV-01", "installation", "instance.current_version", inst["instance"]["current_version"])
-emit("INV-01", "installation", "instance.edition", inst["instance"]["edition"])
-emit("INV-01", "both", "db.instances", " ".join("|".join(r) for r in sql("SELECT current_version, latest_version, edition, is_telemetry_enabled FROM instances")))
+# INV-01 version and edition from the database row
+inst = sql("SELECT current_version, latest_version, edition, is_telemetry_enabled FROM instances")[0]
+emit("INV-01", "both", "instance.current_version", inst[0])
+emit("INV-01", "both", "instance.edition", inst[2])
+emit("INV-01", "both", "db.instances", "|".join(inst))
 
 # INV-02 images and containers
 for cid in run("docker", "ps", "-a", "-q", "--filter", f"label=com.docker.compose.project={PROJECT}").split():
@@ -202,13 +196,13 @@ emit("INV-07", "both", "db.file_assets_uploaded", "|".join(sql("SELECT count(*) 
 
 # INV-08 integrations and webhooks (hosts only, never paths or secrets)
 for t in ("integrations", "workspace_integrations", "github_repositories", "github_repository_syncs", "github_issue_syncs", "github_comment_syncs", "slack_project_syncs", "importers", "social_login_connections"):
-    emit("INV-08", "both", f"table.{t}", sql(f'SELECT count(*) FROM public."{t}"')[0][0])
+    emit("INV-08", "both", f"table.{t}", sql(f'SELECT count(*) FROM public."{t}" WHERE deleted_at IS NULL')[0][0])
 webhooks = Counter((urllib.parse.urlsplit(url).hostname or "<unknown>", active)
-                   for url, active in sql("SELECT url, is_active::text FROM webhooks"))
+                   for url, active in sql("SELECT url, is_active::text FROM webhooks WHERE deleted_at IS NULL"))
 emit("INV-08", "both", "webhooks", " ".join(f"{host}|{active}|{count}"
                                            for (host, active), count in sorted(webhooks.items())) or "none")
-emit("INV-08", "both", "webhook_logs", sql("SELECT count(*) FROM webhook_logs")[0][0])
-emit("INV-08", "both", "api_tokens", "|".join(sql("SELECT count(*), count(*) FILTER (WHERE is_active) FROM api_tokens")[0]))
+emit("INV-08", "both", "webhook_logs", sql("SELECT count(*) FROM webhook_logs WHERE deleted_at IS NULL")[0][0])
+emit("INV-08", "both", "api_tokens", "|".join(sql("SELECT count(*), count(*) FILTER (WHERE is_active) FROM api_tokens WHERE deleted_at IS NULL")[0]))
 
 # INV-09 Intake usage (decision C)
 for st, n in sql("SELECT status, count(*) FROM intake_issues WHERE deleted_at IS NULL GROUP BY 1 ORDER BY 1"):
@@ -217,11 +211,11 @@ emit("INV-09", "both", "intake.projects_enabled", sql("SELECT count(*) FROM proj
 emit("INV-09", "both", "intake.pending", " ".join("|".join(r) for r in sql("""SELECT p.identifier||'-'||i.sequence_id, ii.source FROM intake_issues ii JOIN issues i ON i.id=ii.issue_id
     JOIN projects p ON p.id=ii.project_id WHERE ii.deleted_at IS NULL AND ii.status=-2 ORDER BY 1""")) or "none")
 emit("INV-09", "both", "intake.snoozed_expired", sql("SELECT count(*) FROM intake_issues WHERE status=0 AND snoozed_till <= now() AND deleted_at IS NULL")[0][0])
-emit("INV-09", "both", "intake.attachments", sql("SELECT count(*) FROM file_assets f JOIN intake_issues ii ON ii.issue_id=f.issue_id WHERE ii.deleted_at IS NULL")[0][0])
+emit("INV-09", "both", "intake.attachments", sql("SELECT count(*) FROM file_assets f JOIN intake_issues ii ON ii.issue_id=f.issue_id WHERE ii.deleted_at IS NULL AND f.deleted_at IS NULL AND NOT f.is_deleted")[0][0])
 
 # INV-10 public publishing (decision D)
 emit("INV-10", "both", "deploy_boards", " ".join("|".join(r) for r in sql("""SELECT d.entity_name, coalesce(p.identifier,''), d.anchor, (d.intake_id IS NOT NULL)::text FROM deploy_boards d
-    LEFT JOIN projects p ON p.id=d.project_id ORDER BY 2""")) or "none")
+    LEFT JOIN projects p ON p.id=d.project_id WHERE d.deleted_at IS NULL ORDER BY 2""")) or "none")
 emit("INV-10", "both", "pages.public", sql("SELECT count(*) FROM pages WHERE access=0 AND deleted_at IS NULL")[0][0])
 
 # INV-11 host headroom
@@ -236,7 +230,7 @@ after = fingerprint()
 for k in ("schema", "ledger", "objects"):
     emit("INV-99", "both", f"readonly.{k}", "unchanged" if before[k] == after[k] else f"CHANGED {before[k][:12]} -> {after[k][:12]}")
 changed = sorted(t for t in before["counts"].keys() | after["counts"].keys() if before["counts"].get(t) != after["counts"][t])
-emit("INV-99", "synthetic", "readonly.row_counts", "unchanged" if not changed else "changed: " + " ".join(f"{t}:{before['counts'].get(t)}->{after['counts'][t]}" for t in changed))
+emit("INV-99", "fixture", "readonly.row_counts", "unchanged" if not changed else "changed (expected on a live installation; not judged): " + " ".join(f"{t}:{before['counts'].get(t)}->{after['counts'][t]}" for t in changed))
 with open(OUT, "x", encoding="utf-8") as f:
     f.write("\n".join(lines) + "\n")
 print(f"INVENTORY {len(lines)} lines -> {OUT}")

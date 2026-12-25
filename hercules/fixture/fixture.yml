@@ -5,6 +5,7 @@ x-hook: &hook
     - "telemetry.plane.so:127.0.0.1"
     - "api.github.com:127.0.0.1"
     - "hooks.hercules.test:127.0.0.1"
+    - "docs.hercules.test:127.0.0.1"
 services:
   api: *hook
   worker: *hook

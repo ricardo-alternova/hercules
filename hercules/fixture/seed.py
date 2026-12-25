@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-"""W2 synthetic populated fixture stdlib only.
-Usage: seed.py BASE_URL TAG. fixture.sh supplies SEED_PASSWORD.
-Same TAG gives the same names and counts; a rerun creates nothing (get-by-name before every create)."""
+"""W2 synthetic populated fixture for hercules-fixture (stdlib only).
+Run through fixture.sh STATE seed TAG; it supplies SEED_PASSWORD. Any other BASE_URL is refused.
+Same TAG gives the same names and counts; a rerun creates nothing. CREATED counts writes made this run; SEEN counts get-by-name hits left unchanged."""
 import http.cookiejar
 import json
 import os
@@ -22,6 +22,10 @@ if BASE != "http://localhost:8288":
 PW = os.environ["SEED_PASSWORD"]
 DOMAIN = "hercules.test"
 created, seen = [], []
+
+
+def pause(seconds):
+    time.sleep(seconds)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -158,6 +162,11 @@ for slug, ws in WORKSPACES.items():
     if code != 200:
         owner.ok("POST", "/api/workspaces/", {"name": ws["name"], "slug": slug, "organization_size": "2-10"})
         created.append(f"workspace {slug}")
+    deadline = time.monotonic() + 60
+    while not rows(owner.ok("GET", f"/api/workspaces/{slug}/projects/")):
+        if time.monotonic() >= deadline:
+            sys.exit(f"FAIL workspace {slug}: onboarding project not created within 60 s")
+        pause(1)
     members = {m["member"]["email"] for m in rows(owner.ok("GET", f"/api/workspaces/{slug}/members/"))}
     invites = rows(owner.ok("GET", f"/api/workspaces/{slug}/invitations/"))
     for who, role in list(ws["roles"].items()) + [(e, r) for e, r in ws["pending"]]:
@@ -238,15 +247,27 @@ for who, text in (("owner", "First comment"), ("member", "Reply from member")):
         html = f'<p>{text} <mention-component entity_identifier="{ids["admin"]}" entity_name="user_mention"></mention-component></p>'
         users[who].ok("POST", f"{bp}/issues/{a1}/comments/", {"comment_html": html})
         created.append(f"comment {text}")
+    cl = rows(users[who].ok("GET", f"{bp}/issues/{a1}/comments/"))
+    body = next((c.get("comment_html") or "" for c in cl if text in (c.get("comment_html") or "")), "")
+    if "mention-component" not in body or ids["admin"] not in body:
+        sys.exit(f"FAIL comment {text}: mention missing")
 if not rows(owner.ok("GET", f"{bp}/issues/{a1}/reactions/")):
     owner.ok("POST", f"{bp}/issues/{a1}/reactions/", {"reaction": "128077"})
     created.append("reaction")
 ensure(owner, "link", f"{bp}/issues/{a1}/issue-links/", {"title": "Spec", "url": "https://docs.hercules.test/spec"}, key="title")
 rel = owner.ok("GET", f"{bp}/issues/{a1}/issue-relation/")
-if not (rel or {}).get("blocked_by"):
+created_relations = False
+if a4 not in {x["id"] for x in rel.get("blocked_by", [])}:
     owner.ok("POST", f"{bp}/issues/{a1}/issue-relation/", {"relation_type": "blocked_by", "issues": [a4]})
+    created_relations = True
+if a5 not in {x["id"] for x in rel.get("relates_to", [])}:
     owner.ok("POST", f"{bp}/issues/{a1}/issue-relation/", {"relation_type": "relates_to", "issues": [a5]})
+    created_relations = True
+rel = owner.ok("GET", f"{bp}/issues/{a6}/issue-relation/")
+if a5 not in {x["id"] for x in rel.get("duplicate", [])}:
     owner.ok("POST", f"{bp}/issues/{a6}/issue-relation/", {"relation_type": "duplicate", "issues": [a5]})
+    created_relations = True
+if created_relations:
     created.append("relations")
 if owner.ok("GET", f"{bp}/issues/{a1}/")["priority"] != "urgent":
     owner.ok("PATCH", f"{bp}/issues/{a1}/", {"priority": "urgent", "state_id": state("Atlas", "started")})
@@ -299,6 +320,7 @@ arch = ensure(owner, "page archived", pages[0], {"name": "Old plan", "descriptio
 if not arch.get("archived_at"):
     owner.ok("POST", f"{bp}/pages/{arch['id']}/archive/")
     created.append("page archive")
+aid = None
 if "image-component" not in (owner.ok("GET", f"{bp}/pages/{rich['id']}/").get("description_html") or ""):
     img = png(32, 3)
     aid = upload(owner, f"/api/assets/v2/workspaces/{slug}/projects/{pid}/", {"name": "diagram.png", "entity_type": "PAGE_DESCRIPTION", "entity_identifier": rich["id"]},
@@ -309,6 +331,10 @@ if "image-component" not in (owner.ok("GET", f"{bp}/pages/{rich['id']}/").get("d
             f'<image-component src="{aid}" width="32" height="32"></image-component>')
     owner.ok("PATCH", f"{bp}/pages/{rich['id']}/", {"description_html": html})
     created.append("page rich body")
+page_html = owner.ok("GET", f"{bp}/pages/{rich['id']}/").get("description_html") or ""
+if ("image-component" not in page_html or "mention-component" not in page_html
+        or ids["member"] not in page_html or (aid is not None and aid not in page_html)):
+    sys.exit("FAIL page Handbook: image-component or mention missing")
 
 # publishing (decision D): deploy board with intake
 intake_id = (rows(owner.ok("GET", f"{bp}/intakes/")) or [owner.ok("GET", f"{bp}/intakes/")])[0]
@@ -337,10 +363,12 @@ for who in ("owner", "member"):
 # notifications are produced by the worker from the member assignments and mentions; wait until they exist
 for _ in range(30):
     n = rows(users["member"].ok("GET", f"/api/workspaces/{P['Atlas'][0]}/users/notifications/?type=assigned"))
-    if n:
+    if len(n) == 15:
         break
-    time.sleep(2)
-print("notifications(member,assigned):", len(n))
+    pause(2)
+print(f"notifications(member,assigned): {len(n)} (expected 15)")
+if len(n) != 15:
+    sys.exit(f"FAIL notifications(member,assigned) {len(n)}, expected 15: expected count not reached; worker may be down (docker compose -p hercules-fixture logs worker)")
 print("CREATED", len(created), json.dumps(created))
 print("SEEN", len(seen))
 print(f"SEED_SECONDS {time.monotonic() - t0:.1f}")
