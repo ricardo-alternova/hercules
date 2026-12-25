@@ -3,9 +3,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Record the agent call surface on a disposable fixture copy.
 
-Usage: calls.py run BASE OUT    (password in AGENT_PASSWORD)
+Usage: calls.py run BASE OUT    (BASE http://localhost:<port> or http://127.0.0.1:<port>;
+                                AGENT_PASSWORD and AGENT_STORAGE_KEY required; compat.sh sets both)
        calls.py compare EXPECTED ACTUAL DELTAS
-One output line per fact: <case> <field> <json value>. IDs, timestamps, URLs replaced.
+One output line per fact: <case> <field> <json value>; no comments (expected-w3.txt is all facts).
+Placeholders: <id:n> numbered UUID; <ts> timestamp; <signed> upload field except Content-Type;
+<present> header present; <int> Retry-After seconds; <random> server-picked icon; <bytes> non-JSON body.
+URLs keep scheme, host and path; query values and userinfo are masked, including inside strings.
 """
 import argparse
 import base64
@@ -21,6 +25,7 @@ import uuid
 
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 TS = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?")
+URL = re.compile(r"""(?<![:/\w])(?:https?:)?//(?:[^\\\s"'<>()]|<[A-Za-z][A-Za-z0-9:_-]*>)+""")
 HEADERS = ("Content-Type", "Retry-After", "Location", "ETag", "X-RateLimit-Remaining", "X-RateLimit-Reset")
 
 
@@ -71,22 +76,59 @@ class RecordingError(ValueError):
     pass
 
 
-def reject_secrets(facts, *secrets):
-    if any(secret in facts for secret in ("plane_api_", *secrets) if secret):
-        raise RecordingError("agent recording contains a credential marker")
+def required_env(name):
+    value = os.environ.get(name)
+    if not value:
+        raise KeyError(name)
+    return value
+
+
+def mask_query(query):
+    if not query:
+        return query
+    parts = []
+    for part in query.split("&"):
+        key, sep, _ = part.partition("=")
+        parts.append(f"{key}=<signed>" if sep else part)
+    return "&".join(parts)
+
+
+def reject_secrets(facts, password, storage_key, *tokens):
+    markers = [("copy password", password), ("storage access key", storage_key),
+               ("API token marker", "plane_api_"), *[("API token marker", token) for token in tokens]]
+    for kind, marker in markers:
+        if marker and marker in facts:
+            raise RecordingError(f"agent recording contains the {kind}; nothing written")
+    for match in URL.finditer(facts):
+        if "@" in urllib.parse.urlsplit(match[0]).netloc:
+            raise RecordingError("agent recording contains the URL userinfo; nothing written")
 
 
 class Recorder:
     def __init__(self):
         self.ids, self.lines = {}, []
 
+    def plain(self, text):
+        text = UUID.sub(lambda m: self.ids.setdefault(m[0], f"<id:{len(self.ids) + 1}>"), text)
+        return TS.sub("<ts>", text)
+
+    def url(self, url):
+        parts = urllib.parse.urlsplit(url)
+        netloc = self.plain(parts.netloc)
+        _, at, hostport = netloc.rpartition("@")
+        if at:
+            netloc = f"<userinfo>@{hostport}"
+        return urllib.parse.urlunsplit((parts.scheme, netloc, self.plain(parts.path),
+                                        mask_query(parts.query), self.plain(parts.fragment)))
+
     def norm(self, v):
         if isinstance(v, str):
-            v = UUID.sub(lambda m: self.ids.setdefault(m[0], f"<id:{len(self.ids) + 1}>"), v)
-            v = TS.sub("<ts>", v)
-            if v.startswith(("http://", "https://")):
-                v = "<url>"
-            return v
+            out, pos = [], 0
+            for match in URL.finditer(v):
+                out.extend((self.plain(v[pos:match.start()]), self.url(match[0])))
+                pos = match.end()
+            out.append(self.plain(v[pos:]))
+            return "".join(out)
         return v
 
     def flat(self, case, prefix, v):
@@ -125,7 +167,8 @@ def run(base, out):
         raise RecordingError("agent recording requires http://localhost:<port> or http://127.0.0.1:<port>")
     if not 1 <= urllib.parse.urlsplit(base).port <= 65535:
         raise RecordingError("agent recording requires a port between 1 and 65535")
-    pw = os.environ["AGENT_PASSWORD"]
+    pw = required_env("AGENT_PASSWORD")
+    storage_key = required_env("AGENT_STORAGE_KEY")
     rec = Recorder()
     owner = Client(base)
     owner.login("owner.w2@hercules.test", pw)
@@ -195,7 +238,7 @@ def run(base, out):
     rec.lines.append(f"rateLimit body {json.dumps(j)}")
     rec.lines.append(f"rateLimit header.Retry-After {json.dumps('<int>' if (hdr.get('Retry-After') or '').isdigit() else hdr.get('Retry-After'))}")
     facts = "\n".join(rec.lines) + "\n"
-    reject_secrets(facts, pw, os.environ.get("AGENT_STORAGE_KEY"), k.key, kt.key)
+    reject_secrets(facts, pw, storage_key, k.key, kt.key)
     Path(out).write_text(facts, encoding="utf-8")
     print(f"{len(rec.lines)} lines, {len(rec.ids)} distinct ids")
 
@@ -265,6 +308,8 @@ def compare(expected_path, actual_path, deltas_path):
         print("UNUSED " + unused)
         failed = True
     print(f"AGENT {'FAIL' if failed else 'PASS'} ({len(expected)} facts compared, {len(listed)} listed deltas)")
+    if failed:
+        print("NEW: fix the regression or list it in hercules/agent/deltas.txt with a Task and ruling; UNUSED: remove that line from hercules/agent/deltas.txt")
     return int(failed)
 
 
@@ -288,8 +333,10 @@ def main():
         run(args.base, args.out)
     except RecordingError as error:
         parser.exit(1, f"AGENT FAIL: {error}\n")
-    except (KeyError, OSError, TypeError, AttributeError, ValueError):
-        parser.exit(1, "AGENT FAIL: could not record fixture calls; check the fixture and loopback API\n")
+    except KeyError as error:
+        parser.exit(1, f"AGENT FAIL: {error.args[0]} is not set or empty; compat.sh sets AGENT_PASSWORD and AGENT_STORAGE_KEY from the fixture\n")
+    except (OSError, TypeError, AttributeError, ValueError) as error:
+        parser.exit(1, f"AGENT FAIL: could not record fixture calls ({type(error).__name__}: {error}); check the fixture and loopback API\n")
     return 0
 
 

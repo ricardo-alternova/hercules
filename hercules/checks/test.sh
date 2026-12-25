@@ -1205,26 +1205,26 @@ else
 fi
 sed 's/api@sha256:bbb/api@sha256:ccc/' "$prov_tmp/expected-w2.provenance" > "$prov_tmp/bad-images"
 if output=$(prov_check "$prov_tmp/bad-images" manifest123 matrix456 2>&1) ||
-    [[ $output != *'expected-w2.provenance does not match pinned stock images; re-record: bash hercules/compat/compat.sh WORK plane'* ]]; then
+    [[ $output != *'expected-w2.provenance does not match pinned stock images; only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record'* ]]; then
     fail "provenance image mismatch refused"
 else
     pass "provenance image mismatch refused"
 fi
 if output=$(prov_check "$prov_tmp/expected-w2.provenance" changed manifest456 2>&1) ||
-    [[ $output != *'expected-w2.provenance does not match fixture manifest; re-record: bash hercules/compat/compat.sh WORK plane'* ]]; then
+    [[ $output != *'expected-w2.provenance does not match fixture manifest; only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record'* ]]; then
     fail "provenance fixture mismatch refused"
 else
     pass "provenance fixture mismatch refused"
 fi
 if output=$(prov_check "$prov_tmp/expected-w2.provenance" manifest123 changed 2>&1) ||
-    [[ $output != *'expected-w2.provenance does not match matrix.py hash; re-record: bash hercules/compat/compat.sh WORK plane'* ]]; then
+    [[ $output != *'expected-w2.provenance does not match matrix.py hash; only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record'* ]]; then
     fail "provenance matrix mismatch refused"
 else
     pass "provenance matrix mismatch refused"
 fi
 
 if output=$(prov_check "$prov_tmp/expected-w2.provenance" manifest123 matrix456 changed 2>&1) ||
-    [[ $output != *'expected-w2.provenance does not match agent/calls.py hash'* ]]; then
+    [[ $output != *'expected-w2.provenance does not match agent/calls.py hash; only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record'* ]]; then
     fail "provenance agent mismatch refused"
 else
     pass "provenance agent mismatch refused"
@@ -1240,6 +1240,12 @@ rec = calls["Recorder"]()
 first = "0ea328b8-3c6e-4098-9de5-f3869cae54cf"
 second = "a2e7416b-7d5c-43ef-9491-0cd40c17e2b0"
 assert rec.norm(f"{first} 2026-12-25T14:20:00.000000Z {second} {first}") == "<id:1> <ts> <id:2> <id:1>"
+assert rec.norm(f"http://localhost:8488/uploads/{first}?X-Amz-Signature=deadbeef") == "http://localhost:8488/uploads/<id:1>?X-Amz-Signature=<signed>"
+assert rec.norm("https://bucket.example/key/object") == "https://bucket.example/key/object"
+assert rec.norm("//cdn.example/share?token=abc&sig=def") == "//cdn.example/share?token=<signed>&sig=<signed>"
+assert rec.norm("http://alice:s3cret@example.com/share?token=abc") == "http://<userinfo>@example.com/share?token=<signed>"
+assert rec.norm('<p><a href="http://alice:s3cret@example.com/share?token=abc">click</a> CABINET-CRED-9f3a7c</p>') == '<p><a href="http://<userinfo>@example.com/share?token=<signed>">click</a> CABINET-CRED-9f3a7c</p>'
+assert rec.norm('<p><img src="https://bucket.example/key?X-Amz-Credential=AKIAEXAMPLE&X-Amz-Signature=deadbeef"></p>') == '<p><img src="https://bucket.example/key?X-Amz-Credential=<signed>&X-Amz-Signature=<signed>"></p>'
 rec.flat("case", "body.upload_data.fields", {"key": "object", "x-amz-credential": "access", "Content-Type": "image/png"})
 rec.flat("case", "body.logo_props.icon", {"name": "star", "color": "blue", "shape": "square"})
 assert rec.lines == [
@@ -1254,17 +1260,69 @@ assert calls["binary_body"](b"x" * 256) == {"<bytes>": base64.b64encode(b"x" * 2
 assert calls["binary_body"](b"x" * 257) == {"<bytes>": "257 bytes"}
 guard = calls["reject_secrets"]
 guard("clean facts", "fixture-password", "fixture-access-key")
-for marker in ("fixture-password", "fixture-access-key", "plane_api_synthetic"):
+def refused(facts, kind, *tokens):
     try:
-        guard(f"case body {marker}", "fixture-password", "fixture-access-key")
-    except calls["RecordingError"]:
-        continue
-    raise AssertionError("credential marker was accepted")
+        guard(facts, "fixture-password", "fixture-access-key", *tokens)
+    except calls["RecordingError"] as error:
+        return str(error) == f"agent recording contains the {kind}; nothing written"
+    return False
+assert refused("case body fixture-password", "copy password")
+assert refused("case body fixture-access-key", "storage access key")
+assert refused("case body plane_api_synthetic", "API token marker")
+assert refused("case body fixture-token", "API token marker", "fixture-token")
+assert refused('case body "<p>http://alice:s3cret@example.com/x</p>"', "URL userinfo")
+assert refused('case body "http://<userinfo>@example.com/x"', "URL userinfo")
+assert refused('case body "//<userinfo>@example.com/x"', "URL userinfo")
 PY_AGENT
 then
     pass "agent normalization and credential guard"
 else
     fail "agent normalization and credential guard"
+fi
+
+if grep -q '^image.description.v1 body.upload_data.url "http://localhost:8488/' "$root/hercules/agent/expected-w3.txt" &&
+    grep -q 'AGENT_PASSWORD and AGENT_STORAGE_KEY required; compat.sh sets both' "$root/hercules/agent/calls.py" &&
+    grep -q 'URLs keep scheme, host and path; query values and userinfo are masked, including inside strings.' "$root/hercules/agent/calls.py" &&
+    grep -q '^# <Task> is the task that changed it; <n> is the coordinator ruling that approved it.$' "$root/hercules/agent/deltas.txt" &&
+    grep -q '^# Usage: compat.sh WORK plane|hercules \[--record\] \[SOURCE_PROJECT\]$' "$root/hercules/compat/compat.sh"; then
+    pass "agent oracle origin, header and legend wording"
+else
+    fail "agent oracle origin, header and legend wording"
+fi
+
+agent_missing=$tmp/agent-missing
+mkdir -p "$agent_missing"
+if output=$(env -u AGENT_PASSWORD -u AGENT_STORAGE_KEY python3 -I "$root/hercules/agent/calls.py" run http://127.0.0.1:1 "$agent_missing/out.txt" 2>&1) ||
+    [[ $output != *'AGENT FAIL: AGENT_PASSWORD is not set or empty; compat.sh sets AGENT_PASSWORD and AGENT_STORAGE_KEY from the fixture'* ]] ||
+    [[ -e $agent_missing/out.txt ]]; then
+    fail "calls.py refuses without AGENT_PASSWORD"
+else
+    pass "calls.py refuses without AGENT_PASSWORD"
+fi
+if output=$(AGENT_PASSWORD= AGENT_STORAGE_KEY=key python3 -I "$root/hercules/agent/calls.py" run http://127.0.0.1:1 "$agent_missing/out.txt" 2>&1) ||
+    [[ $output != *'AGENT FAIL: AGENT_PASSWORD is not set or empty'* ]]; then
+    fail "calls.py refuses with empty AGENT_PASSWORD"
+else
+    pass "calls.py refuses with empty AGENT_PASSWORD"
+fi
+if output=$(AGENT_PASSWORD=pw env -u AGENT_STORAGE_KEY python3 -I "$root/hercules/agent/calls.py" run http://127.0.0.1:1 "$agent_missing/out.txt" 2>&1) ||
+    [[ $output != *'AGENT FAIL: AGENT_STORAGE_KEY is not set or empty; compat.sh sets AGENT_PASSWORD and AGENT_STORAGE_KEY from the fixture'* ]]; then
+    fail "calls.py refuses without AGENT_STORAGE_KEY"
+else
+    pass "calls.py refuses without AGENT_STORAGE_KEY"
+fi
+if output=$(AGENT_PASSWORD=pw AGENT_STORAGE_KEY= python3 -I "$root/hercules/agent/calls.py" run http://127.0.0.1:1 "$agent_missing/out.txt" 2>&1) ||
+    [[ $output != *'AGENT FAIL: AGENT_STORAGE_KEY is not set or empty'* ]]; then
+    fail "calls.py refuses with empty AGENT_STORAGE_KEY"
+else
+    pass "calls.py refuses with empty AGENT_STORAGE_KEY"
+fi
+
+if output=$(bash "$root/hercules/compat/compat.sh" "$tmp/compat-record" hercules --record 2>&1) ||
+    [[ $output != *'--record is stock plane only and is refused with Hercules images'* ]]; then
+    fail "compat --record refused with Hercules images"
+else
+    pass "compat --record refused with Hercules images"
 fi
 
 agent_dir=$tmp/agent
@@ -1276,7 +1334,8 @@ printf '%s\n' 'test status 404' 'test body null' > "$agent_dir/expected"
 printf '%s\n' 'test status 502' > "$agent_dir/actual"
 : > "$agent_dir/deltas"
 if output=$(agent_compare) ||
-    [[ $output != *'NEW test status 404 -> 502'* || $output != *'NEW test body null -> <missing>'* ]]; then
+    [[ $output != *'NEW test status 404 -> 502'* || $output != *'NEW test body null -> <missing>'* ||
+       $output != *'NEW: fix the regression or list it in hercules/agent/deltas.txt with a Task and ruling; UNUSED: remove that line from hercules/agent/deltas.txt'* ]]; then
     fail "agent reports new and missing facts"
 else
     pass "agent reports new and missing facts"

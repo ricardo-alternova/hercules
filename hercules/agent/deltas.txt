@@ -1,2 +1,4 @@
 # One approved fact change per line: <case> <field> <old json> -> <new json> # <Task>, ruling <n>
-# Use <missing> for an absent fact. NEW and UNUSED fail; DELTA is an observed approved change.
+# old is expected-w3.txt (stock); new is the current recording. Use <missing> for an absent fact.
+# DELTA: listed and seen. NEW: seen but not listed (fail). UNUSED: listed but not seen (fail).
+# <Task> is the task that changed it; <n> is the coordinator ruling that approved it.

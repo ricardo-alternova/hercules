@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-# Usage: compat.sh WORK plane|hercules [SOURCE_PROJECT]
+# Usage: compat.sh WORK plane|hercules [--record] [SOURCE_PROJECT]
+# --record (plane only): after a deliberate recorder change, write new expected-w3.txt and
+# expected-w2.provenance without comparing; refused with Hercules images. Ordinary plane compares.
 # WORK is outside the checkout and fresh: use one WORK per side (stock and Hercules runs).
 # Needs Linux, Docker Compose v2, git, python3, curl, ss, flock, openssl and free loopback ports
 # 8488/8843. Copies a stopped fixture to disposable volumes in about 2 min per side; build.sh SHA OUT
@@ -31,14 +33,31 @@
 set -euo pipefail
 compat=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 source "$compat/../existing/switch.sh"
-[[ $# == 2 || $# == 3 ]] || die "Usage: compat.sh WORK plane|hercules [SOURCE_PROJECT] (see script header)"
+[[ $# -ge 2 && $# -le 4 ]] || die "Usage: compat.sh WORK plane|hercules [--record] [SOURCE_PROJECT] (see script header)"
 side=$2
 [[ $side == plane || $side == hercules ]] || die "side must be plane (stock v1.5.3) or hercules (built SHA); see the header"
+record=false
+source_project=
+for arg in "${@:3}"; do
+    case $arg in
+        --record)
+            $record && die "--record was given twice; see the script header"
+            record=true ;;
+        --*)
+            die "unknown option $arg; see the script header" ;;
+        *)
+            [[ -z $source_project ]] || die "only one source project may be given; see the script header"
+            source_project=$arg ;;
+    esac
+done
+if $record && [[ $side != plane ]]; then
+    die "--record is stock plane only and is refused with Hercules images; run: bash hercules/compat/compat.sh WORK hercules"
+fi
 root=$(git -C "$compat" rev-parse --show-toplevel)
 work=$(realpath -m -- "$1")
 [[ $work != *[[:space:]]* ]] || die "WORK path '$1' contains whitespace; pass a path without spaces"
 [[ $work != / && $work != "$root" && $work/ != "$root/"* && $root/ != "$work/"* ]] || die "WORK $1 must be outside the checkout $root"
-source_project=${3:-hercules-fixture}
+source_project=${source_project:-hercules-fixture}
 [[ $source_project =~ ^[a-z0-9][a-z0-9_-]*$ ]] || die "invalid compose source project"
 source_project_is_fixture=false
 if [[ $source_project == hercules-fixture ]]; then
@@ -52,6 +71,9 @@ else
     fixture=$COMPAT_SOURCE_STATE
     targets=$work/targets-installation.json
     expected=$work/expected-installation.txt
+fi
+if $record && ! $source_project_is_fixture; then
+    die "--record writes the fixture oracle and is refused with an installation source; omit --record: bash hercules/compat/compat.sh WORK plane $source_project"
 fi
 deltas=$compat/deltas.txt
 agent=$compat/../agent
@@ -193,9 +215,12 @@ fi
 if [[ $side == plane ]]; then
     echo "Recorded stock Plane v1.5.3 matrix at $work/matrix.txt"
     if $source_project_is_fixture; then
-        if [[ -e $agent/expected-w3.txt ]]; then
+        if $record; then
+            cp -- "$work/agent.txt" "$agent/expected-w3.txt"
+            echo "Recorded stock Plane v1.5.3 agent oracle at $agent/expected-w3.txt"
+        elif [[ -e $agent/expected-w3.txt ]]; then
             cmp -s "$agent/expected-w3.txt" "$work/agent.txt" ||
-                die "stock agent recording differs from expected-w3.txt; inspect $work/agent.txt"
+                die "stock agent recording differs from expected-w3.txt; inspect $work/agent.txt; only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record"
         fi
         write_provenance "$pin" "$work/stock-images.txt" "$compat/expected-w2.provenance" "$fixture_manifest_hash" "$matrix_hash" "$agent_hash"
     fi

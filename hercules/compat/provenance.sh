@@ -54,18 +54,18 @@ write_provenance() {
 
 check_provenance() {
     local pin=$1 prov=$2 manifest=$3 matrix=$4 agent=$5 actual expected recorded
-    [[ -r $prov ]] || die "missing $prov; re-record: bash hercules/compat/compat.sh WORK plane"
+    [[ -r $prov ]] || die "missing $prov; only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record"
     actual=$(grep '^image ' "$prov" | LC_ALL=C sort || true)
     expected=$(pin_images "$pin" | LC_ALL=C sort | sed 's/^/image /')
     [[ $actual == "$expected" ]] ||
-        die "expected-w2.provenance does not match pinned stock images; re-record: bash hercules/compat/compat.sh WORK plane"
+        die "expected-w2.provenance does not match pinned stock images; only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record"
     recorded=$(sed -n 's/^fixture_manifest //p' "$prov")
     [[ $recorded == "$manifest" ]] ||
-        die "expected-w2.provenance does not match fixture manifest; re-record: bash hercules/compat/compat.sh WORK plane"
+        die "expected-w2.provenance does not match fixture manifest; only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record"
     recorded=$(sed -n 's/^matrix //p' "$prov")
     [[ $recorded == "$matrix" ]] ||
-        die "expected-w2.provenance does not match matrix.py hash; re-record: bash hercules/compat/compat.sh WORK plane"
+        die "expected-w2.provenance does not match matrix.py hash; only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record"
     recorded=$(sed -n 's/^agent //p' "$prov")
     [[ $recorded == "$agent" ]] ||
-        die "expected-w2.provenance does not match agent/calls.py hash; re-record: bash hercules/compat/compat.sh WORK plane"
+        die "expected-w2.provenance does not match agent/calls.py hash; only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record"
 }
