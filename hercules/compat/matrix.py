@@ -13,9 +13,19 @@ import urllib.parse
 import urllib.request
 
 
-OUTCOME = r"(?:[0-9]{3,4}(?: n=[0-9]+| (?:kept|stripped))?|uncreated|none|missing)"
+OUTCOME = r"(?:[0-9]{3,4}(?: n=[0-9]+| (?:kept|stripped))?|not-created|none|missing|failed)"
 PROBE = r"[RSW] [a-zA-Z0-9_.-]+ [a-zA-Z0-9_:-]+"
 ROW = re.compile(rf"({PROBE}) ({OUTCOME})")
+
+
+class MissingTarget(ValueError):
+    """A seeded target the probe needs is absent from the target dataset."""
+
+
+def require_target(project, kind, value):
+    if value is None:
+        raise MissingTarget(f"missing seeded target {project}.{kind}; reseed the fixture")
+    return value
 
 
 def outcomes(path):
@@ -33,12 +43,17 @@ def outcomes(path):
 def compare(expected_path, actual_path, deltas_path):
     expected, actual = outcomes(expected_path), outcomes(actual_path)
     deltas = set()
-    for line in Path(deltas_path).read_text().splitlines():
+    name = Path(deltas_path).name
+    for number, line in enumerate(Path(deltas_path).read_text().splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
         change, comment, reason = line.partition(" # ")
+        if change.startswith("beat "):
+            continue
         if not comment or not reason.strip() or change in deltas or not re.fullmatch(
             rf"{PROBE} {OUTCOME} -> {OUTCOME}", change
         ):
-            raise ValueError("invalid or duplicate listed delta")
+            raise ValueError(f"{name}: line {number}: expected '<probe> <outcome> -> <outcome> # <Task>, ruling <n>'")
         deltas.add(change)
     failed = False
     observed = set()
@@ -57,6 +72,8 @@ def compare(expected_path, actual_path, deltas_path):
         print(f"UNUSED {unused}")
         failed = True
     print(f"SI-1 {'FAIL' if failed else 'PASS'} ({len(expected)} lines compared, {len(deltas)} listed deltas)")
+    if failed:
+        print("NEW: fix the regression or list it in deltas.txt with a ruling; UNUSED: remove the line from deltas.txt")
     return int(failed)
 
 
@@ -134,10 +151,16 @@ def run(base, targets_path, out):
     # ---- resolve names to ids with the owner session (ids never reach the output) ----
     owner, code, loc = sign_in("owner")
     assert code == 302 and "error_code" not in loc
+
     def get(path):
         code, j, _ = owner.req("GET", path)
         assert code == 200, (path, code)
         return j
+
+    def lookup(path):
+        code, j, _ = owner.req("GET", path)
+        return code, j
+
     projects = {}
     for slug in (NORTH, SOUTH):
         projects[slug] = {p["identifier"]: p["id"] for p in rows(get(f"/api/workspaces/{slug}/projects/"))}
@@ -148,6 +171,16 @@ def run(base, targets_path, out):
         ordered = sorted(records, key=lambda record: (record.get("sequence_id") or 0, record["name"]))
         return next((record["id"] for record in ordered if (record.get("access") == 1) == private), None)
 
+    fixture = any(project.get("fixture_name") for project in PROJECTS.values())
+    analytic_ids, analytic_failure = {}, {}
+    for slug in (NORTH, SOUTH):
+        code, data = lookup(f"/api/workspaces/{slug}/analytic-view/")
+        if code == 200:
+            view = target_id(rows(data), "Analytics overview" if fixture else None)
+            analytic_ids[slug] = require_target(slug, "analytic-view", view)
+        else:
+            analytic_failure[slug] = code
+
     X = {}
     for ident in ("ATL", "BOR", "CIN", "DEL"):
         target = PROJECTS[ident]
@@ -156,19 +189,24 @@ def run(base, targets_path, out):
         bp = f"/api/workspaces/{slug}/projects/{pid}"
         name = target.get("fixture_name")
         pages = rows(get(f"{bp}/pages/"))
-        item = target_id(rows(get(f"{bp}/issues/?per_page=500")), f"{name} item 01" if name else None)
-        if item is None:
-            raise ValueError("missing work item target")
+        item = require_target(ident, "item", target_id(rows(get(f"{bp}/issues/?per_page=500")), f"{name} item 01" if name else None))
+        cycle = require_target(ident, "cycle", target_id(rows(get(f"{bp}/cycles/")), "Sprint 1" if name else None))
+        module = require_target(ident, "module", target_id(rows(get(f"{bp}/modules/")), "Launch" if name else None))
+        page = require_target(ident, "page", target_id(pages, "Handbook" if name else None))
+        private = require_target(ident, "page-private", target_id(pages, "Private notes" if name else None, private=True))
+        att = rows(get(f"{bp}/issues/{item}/issue-attachments/"))
+        asset = require_target(ident, "asset", att[0]["id"] if att else None)
+        comments = rows(get(f"{bp}/issues/{item}/comments/"))
+        comment = require_target(ident, "comment", comments[0]["id"] if comments else None)
+        estimates = rows(get(f"{bp}/estimates/"))
+        estimate = require_target(ident, "estimate", estimates[0]["id"] if estimates else None)
+        states = rows(get(f"{bp}/states/"))
+        completed = require_target(ident, "state", next((row["id"] for row in states if row["group"] == "completed"), None))
         X[ident] = {
-            "slug": slug, "pid": pid, "bp": bp, "item": item,
-            "cycle": target_id(rows(get(f"{bp}/cycles/")), "Sprint 1" if name else None),
-            "module": target_id(rows(get(f"{bp}/modules/")), "Launch" if name else None),
-            "page": target_id(pages, "Handbook" if name else None),
-            "private": target_id(pages, "Private notes" if name else None, private=True),
+            "slug": slug, "pid": pid, "bp": bp, "item": item, "cycle": cycle, "module": module,
+            "page": page, "private": private, "asset": asset, "comment": comment,
+            "estimate": estimate, "completed": completed,
         }
-        if ident == "ATL":
-            att = rows(get(f"{bp}/issues/{X[ident]['item']}/issue-attachments/"))
-            X[ident]["asset"] = att[0]["id"] if att else None
 
     # ---- principals: sessions and API keys (keys are created on the disposable copy) ----
     sessions = {"anon": Client()}
@@ -194,17 +232,13 @@ def run(base, targets_path, out):
              ("archived-issues", f"{bp}/archived-issues/"), ("modules", f"{bp}/modules/"), ("cycles", f"{bp}/cycles/"),
              ("views", f"{bp}/views/"), ("states", f"{bp}/states/"), ("labels", f"{bp}/issue-labels/"),
              ("estimates", f"{bp}/estimates/"), ("members", f"{bp}/members/"), ("pages", f"{bp}/pages/"),
-             ("intake", f"{bp}/intake-issues/?status=-2,-1,0,1,2"), ("deploy-board", f"{bp}/project-deploy-boards/")]
-        if x["cycle"]:
-            r.append(("cycle-issues", f"{bp}/cycles/{x['cycle']}/cycle-issues/"))
-        if x["module"]:
-            r.append(("module-issues", f"{bp}/modules/{x['module']}/issues/"))
-        if x["page"]:
-            r.append(("page", f"{bp}/pages/{x['page']}/"))
-        if x["private"]:
-            r.append(("page-private", f"{bp}/pages/{x['private']}/"))
-        if x.get("asset"):
-            r.append(("asset", f"/api/assets/v2/workspaces/{x['slug']}/projects/{x['pid']}/issues/{it}/attachments/{x['asset']}/"))
+             ("intake", f"{bp}/intake-issues/?status=-2,-1,0,1,2"), ("deploy-board", f"{bp}/project-deploy-boards/"),
+             ("cycle-issues", f"{bp}/cycles/{x['cycle']}/cycle-issues/"), ("module-issues", f"{bp}/modules/{x['module']}/issues/"),
+             ("page", f"{bp}/pages/{x['page']}/"), ("page-private", f"{bp}/pages/{x['private']}/"),
+             ("asset", f"/api/assets/v2/workspaces/{x['slug']}/projects/{x['pid']}/issues/{it}/attachments/{x['asset']}/"),
+             ("advance-analytics", f"/api/workspaces/{x['slug']}/projects/{x['pid']}/advance-analytics/"),
+             ("advance-analytics-stats", f"/api/workspaces/{x['slug']}/projects/{x['pid']}/advance-analytics-stats/?type=work-items"),
+             ("advance-analytics-charts", f"/api/workspaces/{x['slug']}/projects/{x['pid']}/advance-analytics-charts/?type=work-items")]
         return [(f"{ident}.{k}", p) for k, p in r]
 
     def v1_reads(ident):
@@ -214,25 +248,63 @@ def run(base, targets_path, out):
 
     def ws_reads(slug, tag):
         w = f"/api/workspaces/{slug}"
-        return [(f"{tag}.{k}", f"{w}/{p}") for k, p in (
+        reads = [(f"{tag}.{k}", f"{w}/{p}") for k, p in (
             ("workspace", ""), ("projects", "projects/"), ("members", "members/"), ("invitations", "invitations/"),
             ("views", "views/"), ("favorites", "user-favorites/"), ("drafts", "draft-issues/"),
             ("notifications", "users/notifications/"), ("webhooks", "webhooks/"), ("exports", "export-issues/?per_page=100&cursor=100:0:0"),
             ("search", "search/?search=item"), ("stickies", "stickies/"))]
+        detail = f"{w}/analytic-view/{analytic_ids[slug]}/" if slug in analytic_ids else analytic_failure.get(slug, "failed")
+        saved = f"{w}/saved-analytic-view/{analytic_ids[slug]}/" if slug in analytic_ids else analytic_failure.get(slug, "failed")
+        reads += [
+            (f"{tag}.analytics", f"{w}/analytics/?x_axis=priority&y_axis=issue_count"),
+            (f"{tag}.analytic-views", f"{w}/analytic-view/"),
+            (f"{tag}.analytic-view", detail),
+            (f"{tag}.saved-analytic-view", saved),
+            (f"{tag}.default-analytics", f"{w}/default-analytics/"),
+            (f"{tag}.project-stats", f"{w}/project-stats/"),
+            (f"{tag}.advance-analytics", f"{w}/advance-analytics/"),
+            (f"{tag}.advance-analytics-stats", f"{w}/advance-analytics-stats/?type=work-items"),
+            (f"{tag}.advance-analytics-charts", f"{w}/advance-analytics-charts/?type=projects"),
+        ]
+        return reads
 
     READS = [p for i in ("ATL", "BOR", "CIN", "DEL") for p in project_reads(i)] + ws_reads(NORTH, "north") + ws_reads(SOUTH, "south")
     READS += [("user.me", "/api/users/me/"), ("user.tokens", "/api/users/api-tokens/")]
     V1 = [p for i in ("ATL", "BOR", "CIN", "DEL") for p in v1_reads(i)] + [("north.v1.projects", f"/api/v1/workspaces/{NORTH}/projects/"), ("south.v1.projects", f"/api/v1/workspaces/{SOUTH}/projects/")]
 
+    # Anonymous public Spaces board (decision D) on the published Atlas board.
+    public_names = ["ATL.public.board", "ATL.public.issues", "ATL.public.issue", "ATL.public.comments",
+                    "ATL.public.reactions", "ATL.public.comment-reactions", "ATL.public.votes"]
+    code, board = lookup(f"{X['ATL']['bp']}/project-deploy-boards/")
+    if code == 200:
+        anchor = require_target("ATL", "board", board.get("anchor") if isinstance(board, dict) else None)
+        pub = f"/api/public/anchor/{anchor}"
+        it, comment = X["ATL"]["item"], X["ATL"]["comment"]
+        PUBLIC = list(zip(public_names, (
+            f"{pub}/settings/", f"{pub}/issues/", f"{pub}/issues/{it}/", f"{pub}/issues/{it}/comments/",
+            f"{pub}/issues/{it}/reactions/", f"{pub}/comments/{comment}/reactions/", f"{pub}/issues/{it}/votes/")))
+    else:
+        PUBLIC = [(probe, code) for probe in public_names]
+
     def read_matrix(phase, who_list, key_list):
         for who in who_list:
             for probe, path in READS:
-                code, j, _ = sessions[who].req("GET", path)
-                record(phase, probe, who, code, j)
+                if isinstance(path, str):
+                    code, j, _ = sessions[who].req("GET", path)
+                    record(phase, probe, who, code, j)
+                else:
+                    record(phase, probe, who, path)
         for who in key_list:
             for probe, path in V1:
                 code, j, _ = keys[who].req("GET", path)
                 record(phase, probe, "key:" + who, code, j)
+        if phase == "R":
+            for probe, path in PUBLIC:
+                if isinstance(path, str):
+                    code, j, _ = sessions["anon"].req("GET", path)
+                    record("R", probe, "anon", code, j)
+                else:
+                    record("R", probe, "anon", path)
 
     read_matrix("R", ["anon", *WHO], [*WHO, "bogus"])
 
@@ -276,15 +348,6 @@ def run(base, targets_path, out):
             (f"{ident}.member.add-self-20", "POST", f"{bp}/members/", None),
             (f"{ident}.intake.create", "POST", f"{bp}/intake-issues/", {"issue": {"name": "compat intake"}}),
         ]
-    # Resolve earlier targets before W so one principal's writes cannot move another's target.
-    for ident in ("ATL", "BOR", "DEL"):
-        x = X[ident]
-        states = rows(get(f"{x['bp']}/states/"))
-        x["completed"] = next(row["id"] for row in states if row["group"] == "completed")
-        comments = rows(get(f"{x['bp']}/issues/{x['item']}/comments/"))
-        estimates = rows(get(f"{x['bp']}/estimates/"))
-        x["comment"] = next((row["id"] for row in comments or []), None)
-        x["estimate"] = next((row["id"] for row in estimates or []), None)
     def write(client, probe, who, method, path, body=None):
         code, data, _ = client.req(method, path, body)
         record("W", probe, who, code)
@@ -308,29 +371,30 @@ def run(base, targets_path, out):
                 ("issue.archive", "POST", f"issues/{new_item}/archive/", {}, new_item),
                 ("issue.restore", "DELETE", f"issues/{new_item}/archive/", None, new_item),
                 ("relation.create", "POST", f"issues/{item}/issue-relation/", {"relation_type": "relates_to", "issues": [new_item]}, new_item),
-                ("module.add", "POST", f"modules/{project['module']}/issues/", {"issues": [new_item]}, new_item and project["module"]),
-                ("cycle.add", "POST", f"cycles/{project['cycle']}/cycle-issues/", {"issues": [new_item]}, new_item and project["cycle"]),
+                ("module.add", "POST", f"modules/{project['module']}/issues/", {"issues": [new_item]}, new_item),
+                ("cycle.add", "POST", f"cycles/{project['cycle']}/cycle-issues/", {"issues": [new_item]}, new_item),
                 ("issue.delete", "DELETE", f"issues/{new_sub}/", None, new_sub),
             ):
                 probe = f"{ident}.{action}"
                 if target:
                     write(c, probe, who, method, f"{bp}/{path}", body)
                 else:
-                    record("W", probe, who, "uncreated")
-            if project["comment"]:
-                write(c, f"{ident}.comment.react", who, "POST", f"{bp}/comments/{project['comment']}/reactions/", {"reaction": "128077"})
-            if project["estimate"]:
-                write(c, f"{ident}.estimate-point.create", who, "POST", f"{bp}/estimates/{project['estimate']}/estimate-points/",
-                      {"key": 10 + WHO.index(who), "value": str(10 + WHO.index(who))})
+                    record("W", probe, who, "not-created")
+            write(c, f"{ident}.comment.react", who, "POST", f"{bp}/comments/{project['comment']}/reactions/", {"reaction": "128077"})
+            write(c, f"{ident}.estimate-point.create", who, "POST", f"{bp}/estimates/{project['estimate']}/estimate-points/",
+                  {"key": 10 + WHO.index(who), "value": str(10 + WHO.index(who))})
             if ident == "ATL" and who == "owner":
                 write(c, "ATL.intakes.create", who, "POST", f"{bp}/intakes/", {"name": "Compatibility intake"})
-                page = f"{bp}/pages/{created['ATL.page.create']}/"
-                embed = f'<issue-embed-component entity_identifier="{item}" entity_name="issue"></issue-embed-component>'
-                code, _, _ = c.req("PATCH", page, {"description_html": f"<p>compat</p>{embed}"})
-                read_code, data, _ = c.req("GET", page)
-                assert read_code == 200
-                kept = "issue-embed-component" in (data["description_html"] or "")
-                lines.append(f"W ATL.page.embed owner {code} {'kept' if kept else 'stripped'}")
+                if created.get("ATL.page.create"):
+                    page = f"{bp}/pages/{created['ATL.page.create']}/"
+                    embed = f'<issue-embed-component entity_identifier="{item}" entity_name="issue"></issue-embed-component>'
+                    code, _, _ = c.req("PATCH", page, {"description_html": f"<p>compat</p>{embed}"})
+                    read_code, data, _ = c.req("GET", page)
+                    assert read_code == 200
+                    kept = "issue-embed-component" in (data["description_html"] or "")
+                    lines.append(f"W ATL.page.embed owner {code} {'kept' if kept else 'stripped'}")
+                else:
+                    record("W", "ATL.page.embed", who, "not-created")
         for slug, tag in ((NORTH, "north"), (SOUTH, "south")):
             w = f"/api/workspaces/{slug}"
             for probe, method, path, body in (
@@ -371,6 +435,12 @@ if __name__ == "__main__":
             sys.exit("Usage: matrix.py run BASE TARGETS OUT | compare EXPECTED ACTUAL DELTAS")
         command = run if sys.argv[1] == "run" else compare
         sys.exit(command(*sys.argv[2:]))
+    except MissingTarget as error:
+        sys.exit(f"FAILED: {error}")
     except (AssertionError, KeyError, OSError, StopIteration, TypeError, ValueError) as error:
         # Exceptions from HTTP or JSON can contain target URLs or credentials.
-        sys.exit(f"FAILED: matrix {sys.argv[1]} ({type(error).__name__}); check targets and stack readiness")
+        if sys.argv[1] == "compare":
+            sys.exit(f"FAILED: matrix compare: {error}")
+        if isinstance(error, KeyError) and error.args:
+            sys.exit(f"FAILED: matrix run: missing {error.args[0]} in targets or environment")
+        sys.exit(f"FAILED: matrix run ({type(error).__name__}); check targets and stack readiness")

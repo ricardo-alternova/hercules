@@ -53,7 +53,7 @@ switch() {
     if [[ $1 != stop ]]; then check_config "$1"; fi
     bash "$existing/switch.sh" "$state" "$1"
 }
-checkpoint() { python3 -B "$existing/parity.py" checkpoint "$project" "$work/$1"; }
+checkpoint() { python3 -B "$existing/parity.py" checkpoint --detail "$project" "$work/$1"; }
 compare() { python3 -B "$existing/parity.py" compare "$work/$1" "$work/$2" > "$work/compare-$1-$2.txt"; }
 preflight() { python3 "$existing/preflight.py" "$project" "${1:-$existing/v1.5.3.txt}"; }
 

@@ -163,7 +163,7 @@ def headers(logs, tree):
         if name.startswith("hercules/") or name == ".husky/pre-push":
             if suffix in {".json", ".txt"}:
                 continue
-            if suffix not in {".sh", ".py", ".mjs", ".js", ".ts", ".yml", ".yaml"} and name.startswith("hercules/"):
+            if suffix not in {".sh", ".py", ".mjs", ".js", ".ts", ".yml", ".yaml", ".provenance"} and name.startswith("hercules/"):
                 keys.append("headers unclassified " + name)
                 continue
             required = (hercules, spdx)

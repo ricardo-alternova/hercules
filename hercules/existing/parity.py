@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Read-only checkpoints of a fenced stack: checkpoint PROJECT OUT; compare BEFORE AFTER. A compare passes only if schema, ledger, ledger applied times, beat schedules, earlier IDs, foreign keys and earlier objects are unchanged. Exit 0 PASS, 1 FAIL."""
+"""Read-only checkpoints of a fenced stack: checkpoint [--detail] PROJECT OUT; compare [--deltas FILE] BEFORE AFTER. A compare passes only if schema, ledger, ledger applied times, beat schedules, earlier IDs, foreign keys and earlier objects are unchanged. Identifiers, emails and webhook URLs are recorded as digests by default; --detail records them raw in WORK only. Exit 0 PASS, 1 FAIL."""
 import argparse
 import collections
 import hashlib
@@ -108,7 +108,78 @@ SELECT format('SELECT %L || count(*) FROM public.%I%s', 'deleted ' || table_name
 }
 
 
-def checkpoint(project, out):
+def digest_token(value):
+    return "h:" + hashlib.sha256(value.encode()).hexdigest()[:16]
+
+
+def digest_ids(text):
+    rows = []
+    for row in text.splitlines():
+        table, value = row.split(" ", 1)
+        rows.append(f"{table} {digest_token(value)}")
+    return "\n".join(rows)
+
+
+def digest_perms(text):
+    rows = []
+    for row in text.splitlines():
+        parts = row.split(" ")
+        prefix = parts[0]
+        if prefix in ("wsm", "pm"):
+            parts[1], parts[2] = digest_token(parts[1]), digest_token(parts[2])
+        elif prefix == "inv":
+            parts[1], parts[2] = digest_token(parts[1]), digest_token(parts[2])
+            if parts[4] != "-":
+                parts[4] = digest_token(parts[4])
+        elif prefix == "user":
+            parts[1], parts[2], parts[5] = digest_token(parts[1]), digest_token(parts[2]), digest_token(parts[5])
+        elif prefix == "token":
+            parts[1], parts[3] = digest_token(parts[1]), digest_token(parts[3])
+        elif prefix == "hook":
+            parts[1], parts[2] = digest_token(parts[1]), digest_token(parts[2])
+            if parts[3] != "-":
+                parts[3] = digest_token(parts[3])
+        elif prefix == "asset":
+            parts[1], parts[2] = digest_token(parts[1]), digest_token(parts[2])
+        elif prefix == "pinv":
+            parts[1], parts[2] = digest_token(parts[1]), digest_token(parts[2])
+            if parts[4] != "-":
+                parts[4] = digest_token(parts[4])
+        else:
+            rows.append(digest_token(row))
+            continue
+        rows.append(" ".join(parts))
+    return "\n".join(rows)
+
+
+def beat_parts(line):
+    _, name, definition = line.split(" ", 2)
+    return name, definition
+
+
+def load_beat_deltas(path):
+    deltas = {}
+    if path is None:
+        return deltas
+    for number, raw in enumerate(Path(path).read_text().splitlines(), 1):
+        if not raw.strip() or raw.startswith("#"):
+            continue
+        change, comment, reason = raw.partition(" # ")
+        if not change.startswith("beat "):
+            continue
+        if not comment or not reason.strip():
+            raise ValueError(f"{Path(path).name}: line {number}: expected 'beat <name> <old definition> -> <new definition> # <Task>, ruling <n>'")
+        name, sep, definitions = change[5:].partition(" ")
+        old, arrow, new = definitions.partition(" -> ")
+        if not sep or not name or not arrow or not old or not new:
+            raise ValueError(f"{Path(path).name}: line {number}: expected 'beat <name> <old definition> -> <new definition> # <Task>, ruling <n>'")
+        if name in deltas:
+            raise ValueError(f"{Path(path).name}: line {number}: duplicate beat delta for {name}")
+        deltas[name] = (old, new)
+    return deltas
+
+
+def checkpoint(project, out, detail=False):
     db = container(project, "plane-db")
     read_only(db)
     if any(container_ids(project, service) for service in WRITERS) or query(db, CONNECTIONS) != "0":
@@ -118,19 +189,27 @@ def checkpoint(project, out):
         result = query(db, sql)
         if name in ("ids", "live"):
             result = "\n".join(sorted(result.splitlines()))
+        if not detail:
+            if name == "ids":
+                result = digest_ids(result)
+            elif name == "perms":
+                result = digest_perms(result)
         (out / f"{name}.txt").write_text(result + "\n")
 
     store = container(project, "plane-minio")
     listing = subprocess.check_output(["docker", "exec", store, "ls", "-RA", "/export/uploads"], text=True)
     keys = object_keys(listing, "uploads")
-    with (out / "objects.txt").open("w") as objects:
-        for key in sorted(keys):
-            data = subprocess.check_output([
-                "docker", "exec", store, "sh", "-c",
-                'MC_HOST_local="http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@127.0.0.1:9000" mc cat "local/uploads/$1"',
-                "_", key
-            ])
-            print(f"object {key} {hashlib.sha256(data).hexdigest()}", file=objects)
+    rows = []
+    for key in sorted(keys):
+        data = subprocess.check_output([
+            "docker", "exec", store, "sh", "-c",
+            'MC_HOST_local="http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@127.0.0.1:9000" mc cat "local/uploads/$1"',
+            "_", key
+        ])
+        rows.append(f"object {key} {hashlib.sha256(data).hexdigest()}")
+    if not detail:
+        rows = [f"object {digest_token(row.split(' ', 2)[1])} {row.split(' ', 2)[2]}" for row in rows]
+    (out / "objects.txt").write_text("".join(row + "\n" for row in rows))
     for name in ("schema", "ledger", "ids", "fk", "objects"):
         print(f"{name} {len(lines(out, name))} lines")
     beat_lines = lines(out, "beat")
@@ -141,7 +220,7 @@ def checkpoint(project, out):
 def lines(directory, name):
     return (directory / f"{name}.txt").read_text().splitlines()
 
-def compare(before, after):
+def compare(before, after, deltas_path=None):
     failed = []
 
     def check(name, ok, detail):
@@ -156,10 +235,43 @@ def compare(before, after):
     old_digest = hashlib.sha256("\n".join(old_beat).encode()).hexdigest()
     new_digest = hashlib.sha256("\n".join(new_beat).encode()).hexdigest()
     print(f"beat digest {old_digest} -> {new_digest}")
+    beat_deltas = load_beat_deltas(deltas_path)
     if old_beat == new_beat:
-        check("beat", True, f"{len(new_beat)} schedule definitions, identical")
+        if beat_deltas:
+            for name in sorted(beat_deltas):
+                old_definition, new_definition = beat_deltas[name]
+                print(f"UNUSED beat {name} {old_definition} -> {new_definition}")
+            check("beat", False, "listed beat delta is unused; remove it from deltas.txt")
+        else:
+            check("beat", True, f"{len(new_beat)} schedule definitions, identical")
     else:
-        check("beat", False, "schedule definitions changed")
+        old_map = dict(beat_parts(line) for line in old_beat)
+        new_map = dict(beat_parts(line) for line in new_beat)
+
+        def matches(listed, actual):
+            if actual is None:
+                return listed in ("-", "missing")
+            return listed == actual
+
+        used, ok = set(), True
+        for name in sorted(old_map.keys() | new_map.keys()):
+            old_definition, new_definition = old_map.get(name), new_map.get(name)
+            if old_definition == new_definition:
+                continue
+            listed = beat_deltas.get(name)
+            if listed and matches(listed[0], old_definition) and matches(listed[1], new_definition):
+                used.add(name)
+                print(f"DELTA beat {name}")
+            else:
+                ok = False
+        for name in sorted(set(beat_deltas) - used):
+            old_definition, new_definition = beat_deltas[name]
+            print(f"UNUSED beat {name} {old_definition} -> {new_definition}")
+            ok = False
+        if ok:
+            check("beat", True, f"{len(new_beat)} schedule definitions, {len(used)} listed deltas")
+        else:
+            check("beat", False, "schedule definitions changed")
     old_ids, new_ids = set(lines(before, "ids")), set(lines(after, "ids"))
     lost = sorted(old_ids - new_ids)
     check("identity", not lost, f"{len(old_ids)} earlier IDs, {len(lost)} missing {lost[:5]}")
@@ -193,14 +305,16 @@ if __name__ == "__main__":
     capture = commands.add_parser("checkpoint")
     capture.add_argument("project")
     capture.add_argument("out", type=Path)
+    capture.add_argument("--detail", action="store_true")
     diff = commands.add_parser("compare")
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
+    diff.add_argument("--deltas", type=Path)
     args = parser.parse_args()
     try:
         if args.action == "checkpoint":
-            checkpoint(args.project, args.out)
+            checkpoint(args.project, args.out, args.detail)
         else:
-            sys.exit(compare(args.before, args.after))
+            sys.exit(compare(args.before, args.after, args.deltas))
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         sys.exit(f"error: {error}")

@@ -368,21 +368,31 @@ compat_build_and_run() {
     grep -qE '^SI-1 PASS ' "$work/compat/compare-matrix.txt"
 }
 
+compat_doc_only() {
+    local path name
+    while IFS= read -r path; do
+        [[ -n $path ]] || continue
+        name=${path##*/}
+        case ${name,,} in
+            *.md|licen[cs]e|licen[cs]e.txt|copyright|copyright.txt|notice|notice.txt) ;;
+            *) return 1;;
+        esac
+    done
+    return 0
+}
+
 compat_lane() {
     local version=compose=$docker_version fixture=$HOME/.local/state/hercules/fixture match
-    if ! match=$(git diff --name-only "$base" "$sha" -- apps/ packages/ deployments/ \
-        ':(glob,icase)**/dockerfile*' ':(glob,icase)**/docker-compose*' ':(glob,icase)**/compose*.yml' \
-        ':(glob,icase)**/compose*.yaml' ':(glob)**/.dockerignore' ':(glob)**/*.dockerfile' \
-        hercules/existing/ hercules/compat/); then
+    if ! match=$(git diff --name-only "$base" "$sha"); then
         status compat FAIL 0 "$version" "could not determine changed paths"
-    elif [[ -z $match ]]; then
-        status compat ok 0 "$version" "skipped: no product path changed since BASE"
+    elif compat_doc_only <<< "$match"; then
+        status compat ok 0 "$version" "skipped: only docs and licence files changed since BASE"
     elif ! $docker_ready; then
         status compat PENDING 0 "$version" "Docker unavailable"
     elif [[ ! -s $fixture/manifest.txt || ! -s $fixture/plane.env || ! -s $fixture/password ]]; then
-        status compat PENDING 0 "$version" "kept fixture unavailable"
+        status compat PENDING 0 "$version" "kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify"
     else
-        run compat "$version" "ran SI-1 fixture matrix" compat_build_and_run
+        run compat "$version" "SI-1 fixture matrix; details in compat/compare-matrix.txt" compat_build_and_run
     fi
 }
 

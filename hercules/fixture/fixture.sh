@@ -131,7 +131,7 @@ print(hashlib.sha256("\n".join(rows).encode()).hexdigest())')
 
 check_expected() {
     local file=$1 pair table want got
-    for pair in workspaces:2 projects:6 users:7 project_members:18 workspace_member_invites:2 issues:44 intake_issues:5 deploy_boards:1 file_assets:2 notifications:24 webhooks:2 api_tokens:2 pages:7 objects:2; do
+    for pair in workspaces:2 projects:6 users:7 project_members:18 workspace_member_invites:2 issues:44 intake_issues:5 deploy_boards:1 file_assets:8 notifications:29 webhooks:2 api_tokens:2 pages:16 objects:8; do
         table=${pair%%:*}
         want=${pair#*:}
         if [[ $table == objects ]]; then

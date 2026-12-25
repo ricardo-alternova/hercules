@@ -148,8 +148,8 @@ WORKSPACES = {
 # project: (workspace, identifier, network, project roles, features)
 PROJECTS = {
     "Atlas": (f"{TAG}-north", "ATL", 2, {"admin": 20, "member": 15, "viewer": 5, "guest": 5}, {"intake", "deploy", "estimate"}),
-    "Borealis": (f"{TAG}-north", "BOR", 0, {"admin": 20, "viewer": 15, "guest": 5}, set()),
-    "Cinder": (f"{TAG}-north", "CIN", 2, {"member": 20}, set()),
+    "Borealis": (f"{TAG}-north", "BOR", 0, {"admin": 20, "viewer": 15, "guest": 5}, {"estimate"}),
+    "Cinder": (f"{TAG}-north", "CIN", 2, {"member": 20}, {"estimate"}),
     "Delta": (f"{TAG}-south", "DEL", 2, {"member": 20, "guest": 5}, {"estimate"}),
 }
 
@@ -238,61 +238,102 @@ for name, n in ITEMS.items():
             payload["parent_id"] = I[f"{name}:1"]
         I[f"{name}:{k}"] = ensure(owner, f"item {name} {k}", lists[0], payload, create_path=f"{bp}/issues/", extra_lists=lists[1:])["id"]
 
-# Atlas details: comments with mention, reaction, link, relation, subscriber, history, module, cycle, attachments, archive
+# Every probed project carries the objects the matrix probes: comments, links,
+# modules and cycles with items, attachments and pages (rich, private, archived).
+for name in ("Atlas", "Borealis", "Cinder", "Delta"):
+    slug, pid, bp = P[name]
+    first = I[f"{name}:1"]
+    fourth = I.get(f"{name}:4", first)
+    comment_plan = [("owner", "First comment")]
+    if name == "Atlas":
+        comment_plan.append(("member", "Reply from member"))
+    for who, text in comment_plan:
+        cl = rows(users[who].ok("GET", f"{bp}/issues/{first}/comments/"))
+        if not any(text in (c.get("comment_html") or "") for c in cl):
+            html = f'<p>{text} <mention-component entity_identifier="{ids["admin"]}" entity_name="user_mention"></mention-component></p>'
+            if name != "Atlas":
+                html = f"<p>{text}</p>"
+            users[who].ok("POST", f"{bp}/issues/{first}/comments/", {"comment_html": html})
+            created.append(f"comment {name} {text}")
+        cl = rows(users[who].ok("GET", f"{bp}/issues/{first}/comments/"))
+        body = next((c.get("comment_html") or "" for c in cl if text in (c.get("comment_html") or "")), "")
+        if text not in body or (name == "Atlas" and ("mention-component" not in body or ids["admin"] not in body)):
+            sys.exit(f"FAIL comment {name} {text}: mention missing")
+    ensure(owner, f"link {name}", f"{bp}/issues/{first}/issue-links/", {"title": "Spec", "url": "https://docs.hercules.test/spec"}, key="title")
+    if name == "Atlas":
+        if not rows(owner.ok("GET", f"{bp}/issues/{first}/reactions/")):
+            owner.ok("POST", f"{bp}/issues/{first}/reactions/", {"reaction": "128077"})
+            created.append("reaction")
+        rel = owner.ok("GET", f"{bp}/issues/{first}/issue-relation/")
+        a4, a5, a6 = (I[f"Atlas:{k}"] for k in (4, 5, 6))
+        created_relations = False
+        if a4 not in {x["id"] for x in rel.get("blocked_by", [])}:
+            owner.ok("POST", f"{bp}/issues/{first}/issue-relation/", {"relation_type": "blocked_by", "issues": [a4]})
+            created_relations = True
+        if a5 not in {x["id"] for x in rel.get("relates_to", [])}:
+            owner.ok("POST", f"{bp}/issues/{first}/issue-relation/", {"relation_type": "relates_to", "issues": [a5]})
+            created_relations = True
+        rel = owner.ok("GET", f"{bp}/issues/{a6}/issue-relation/")
+        if a5 not in {x["id"] for x in rel.get("duplicate", [])}:
+            owner.ok("POST", f"{bp}/issues/{a6}/issue-relation/", {"relation_type": "duplicate", "issues": [a5]})
+            created_relations = True
+        if created_relations:
+            created.append("relations")
+        if owner.ok("GET", f"{bp}/issues/{first}/")["priority"] != "urgent":
+            owner.ok("PATCH", f"{bp}/issues/{first}/", {"priority": "urgent", "state_id": state("Atlas", "started")})
+            created.append("history")
+    mod = ensure(owner, f"module {name}", f"{bp}/modules/", {"name": "Launch", "status": "in-progress"})
+    if name == "Atlas":
+        ensure(owner, "module2", f"{bp}/modules/", {"name": "Hardening", "status": "planned"})
+        ensure(owner, "module link", f"{bp}/modules/{mod['id']}/module-links/", {"title": "Plan", "url": "https://docs.hercules.test/plan"}, key="title")
+    if mod["id"] not in (owner.ok("GET", f"{bp}/issues/{first}/").get("module_ids") or []):
+        owner.ok("POST", f"{bp}/issues/{first}/modules/", {"modules": [mod["id"]]})
+        created.append(f"module item {name}")
+    cyc = ensure(owner, f"cycle {name}", f"{bp}/cycles/", {"name": "Sprint 1", "start_date": "2026-12-28", "end_date": "2027-01-10", "project_id": pid})
+    if name == "Atlas":
+        ensure(owner, "cycle2", f"{bp}/cycles/", {"name": "Sprint 2", "start_date": "2027-01-11", "end_date": "2027-01-24", "project_id": pid})
+    if not rows(owner.ok("GET", f"{bp}/cycles/{cyc['id']}/cycle-issues/")):
+        owner.ok("POST", f"{bp}/cycles/{cyc['id']}/cycle-issues/", {"issues": [first, fourth]})
+        created.append(f"cycle issues {name}")
+    ensure(owner, f"view {name}", f"{bp}/views/", {"name": "Urgent items", "filters": {"priority": ["urgent"]}, "display_filters": {"layout": "list"}, "display_properties": {}, "access": 1})
+    if not rows(owner.ok("GET", f"{bp}/issues/{first}/issue-attachments/")):
+        upload(owner, f"/api/assets/v2/workspaces/{slug}/projects/{pid}/issues/{first}/attachments/", {"name": "spec.pdf"},
+               b"%PDF-1.4\nsynthetic attachment\n%%EOF\n", "application/pdf",
+               f"/api/assets/v2/workspaces/{slug}/projects/{pid}/issues/{first}/attachments/{{asset}}/")
+    last = I[f"{name}:{ITEMS[name]}"]
+    if last not in {x["id"] for x in rows(owner.ok("GET", f"{bp}/archived-issues/?per_page=500"))}:
+        owner.ok("PATCH", f"{bp}/issues/{last}/", {"state_id": state(name, "completed")})
+        owner.ok("POST", f"{bp}/issues/{last}/archive/")
+        created.append(f"archive item {name}")
+    pages = (f"{bp}/pages/", f"{bp}/pages/?type=archived")
+    rich = ensure(owner, f"page rich {name}", pages[0], {"name": "Handbook", "description_html": f"<h1>{name} Handbook</h1><p>start</p>", "access": 0}, extra_lists=pages[1:])
+    ensure(owner, f"page private {name}", pages[0], {"name": "Private notes", "description_html": "<p>private</p>", "access": 1}, extra_lists=pages[1:])
+    arch = ensure(owner, f"page archived {name}", pages[0], {"name": "Old plan", "description_html": "<p>old</p>", "access": 0}, extra_lists=pages[1:])
+    if not arch.get("archived_at"):
+        owner.ok("POST", f"{bp}/pages/{arch['id']}/archive/")
+        created.append(f"page archive {name}")
+    aid = None
+    if "image-component" not in (owner.ok("GET", f"{bp}/pages/{rich['id']}/").get("description_html") or ""):
+        img = png(32, 3)
+        aid = upload(owner, f"/api/assets/v2/workspaces/{slug}/projects/{pid}/", {"name": "diagram.png", "entity_type": "PAGE_DESCRIPTION", "entity_identifier": rich["id"]},
+                     img, "image/png", f"/api/assets/v2/workspaces/{slug}/projects/{pid}/{{asset}}/")
+        html = (f"<h1>{name} Handbook</h1><h2>Goals</h2><p>Plain <strong>bold</strong> <em>italic</em> <code>code</code></p>"
+                "<ul><li>alpha</li><li>beta</li></ul><ol><li>first</li></ol><blockquote><p>quote</p></blockquote>"
+                f'<p><mention-component entity_identifier="{ids["member"]}" entity_name="user_mention"></mention-component></p>'
+                f'<image-component src="{aid}" width="32" height="32"></image-component>')
+        owner.ok("PATCH", f"{bp}/pages/{rich['id']}/", {"description_html": html})
+        created.append(f"page rich body {name}")
+    page_html = owner.ok("GET", f"{bp}/pages/{rich['id']}/").get("description_html") or ""
+    if ("image-component" not in page_html or "mention-component" not in page_html
+            or ids["member"] not in page_html or (aid is not None and aid not in page_html)):
+        sys.exit(f"FAIL page Handbook {name}: image-component or mention missing")
+    if name == "Atlas":
+        atlas_mod, atlas_cycle, atlas_rich = mod, cyc, rich
+
 slug, pid, bp = P["Atlas"]
-a1, a4, a5, a6, a12 = (I[f"Atlas:{k}"] for k in (1, 4, 5, 6, 12))
-for who, text in (("owner", "First comment"), ("member", "Reply from member")):
-    cl = rows(users[who].ok("GET", f"{bp}/issues/{a1}/comments/"))
-    if not any(text in (c.get("comment_html") or "") for c in cl):
-        html = f'<p>{text} <mention-component entity_identifier="{ids["admin"]}" entity_name="user_mention"></mention-component></p>'
-        users[who].ok("POST", f"{bp}/issues/{a1}/comments/", {"comment_html": html})
-        created.append(f"comment {text}")
-    cl = rows(users[who].ok("GET", f"{bp}/issues/{a1}/comments/"))
-    body = next((c.get("comment_html") or "" for c in cl if text in (c.get("comment_html") or "")), "")
-    if "mention-component" not in body or ids["admin"] not in body:
-        sys.exit(f"FAIL comment {text}: mention missing")
-if not rows(owner.ok("GET", f"{bp}/issues/{a1}/reactions/")):
-    owner.ok("POST", f"{bp}/issues/{a1}/reactions/", {"reaction": "128077"})
-    created.append("reaction")
-ensure(owner, "link", f"{bp}/issues/{a1}/issue-links/", {"title": "Spec", "url": "https://docs.hercules.test/spec"}, key="title")
-rel = owner.ok("GET", f"{bp}/issues/{a1}/issue-relation/")
-created_relations = False
-if a4 not in {x["id"] for x in rel.get("blocked_by", [])}:
-    owner.ok("POST", f"{bp}/issues/{a1}/issue-relation/", {"relation_type": "blocked_by", "issues": [a4]})
-    created_relations = True
-if a5 not in {x["id"] for x in rel.get("relates_to", [])}:
-    owner.ok("POST", f"{bp}/issues/{a1}/issue-relation/", {"relation_type": "relates_to", "issues": [a5]})
-    created_relations = True
-rel = owner.ok("GET", f"{bp}/issues/{a6}/issue-relation/")
-if a5 not in {x["id"] for x in rel.get("duplicate", [])}:
-    owner.ok("POST", f"{bp}/issues/{a6}/issue-relation/", {"relation_type": "duplicate", "issues": [a5]})
-    created_relations = True
-if created_relations:
-    created.append("relations")
-if owner.ok("GET", f"{bp}/issues/{a1}/")["priority"] != "urgent":
-    owner.ok("PATCH", f"{bp}/issues/{a1}/", {"priority": "urgent", "state_id": state("Atlas", "started")})
-    created.append("history")
-mod = ensure(owner, "module", f"{bp}/modules/", {"name": "Launch", "status": "in-progress"})
-ensure(owner, "module2", f"{bp}/modules/", {"name": "Hardening", "status": "planned"})
-ensure(owner, "module link", f"{bp}/modules/{mod['id']}/module-links/", {"title": "Plan", "url": "https://docs.hercules.test/plan"}, key="title")
-if mod["id"] not in (owner.ok("GET", f"{bp}/issues/{a1}/").get("module_ids") or []):
-    owner.ok("POST", f"{bp}/issues/{a1}/modules/", {"modules": [mod["id"]]})
-    created.append("module item")
-cyc = ensure(owner, "cycle", f"{bp}/cycles/", {"name": "Sprint 1", "start_date": "2026-12-28", "end_date": "2027-01-10", "project_id": pid})
-ensure(owner, "cycle2", f"{bp}/cycles/", {"name": "Sprint 2", "start_date": "2027-01-11", "end_date": "2027-01-24", "project_id": pid})
-if not rows(owner.ok("GET", f"{bp}/cycles/{cyc['id']}/cycle-issues/")):
-    owner.ok("POST", f"{bp}/cycles/{cyc['id']}/cycle-issues/", {"issues": [a1, a4]})
-    created.append("cycle issues")
-ensure(owner, "view", f"{bp}/views/", {"name": "Urgent items", "filters": {"priority": ["urgent"]}, "display_filters": {"layout": "list"}, "display_properties": {}, "access": 1})
+mod, cyc, rich = atlas_mod, atlas_cycle, atlas_rich
+a1, a5 = I["Atlas:1"], I["Atlas:5"]
 ensure(owner, "workspace view", f"/api/workspaces/{slug}/views/", {"name": "All open", "filters": {}, "display_filters": {"layout": "spreadsheet"}, "display_properties": {}, "access": 1})
-if not rows(owner.ok("GET", f"{bp}/issues/{a1}/issue-attachments/")):
-    upload(owner, f"/api/assets/v2/workspaces/{slug}/projects/{pid}/issues/{a1}/attachments/", {"name": "spec.pdf"},
-           b"%PDF-1.4\nsynthetic attachment\n%%EOF\n", "application/pdf",
-           f"/api/assets/v2/workspaces/{slug}/projects/{pid}/issues/{a1}/attachments/{{asset}}/")
-if a12 not in {x["id"] for x in rows(owner.ok("GET", f"{bp}/archived-issues/?per_page=500"))}:
-    owner.ok("PATCH", f"{bp}/issues/{a12}/", {"state_id": state("Atlas", "completed")})
-    owner.ok("POST", f"{bp}/issues/{a12}/archive/")
-    created.append("archive item")
 
 # intake: one request per status
 STATUSES = {"pending": -2, "rejected": -1, "snoozed": 0, "accepted": 1, "duplicate": 2}
@@ -312,30 +353,6 @@ for label, st in STATUSES.items():
         owner.ok("PATCH", f"{bp}/intake-issues/{iid}/", patch)
     created.append(f"intake {label}")
 
-# pages: rich public, private, archived; image in rich page
-pages = (f"{bp}/pages/", f"{bp}/pages/?type=archived")
-rich = ensure(owner, "page rich", pages[0], {"name": "Handbook", "description_html": "<h1>Handbook</h1><p>start</p>", "access": 0}, extra_lists=pages[1:])
-ensure(owner, "page private", pages[0], {"name": "Private notes", "description_html": "<p>private</p>", "access": 1}, extra_lists=pages[1:])
-arch = ensure(owner, "page archived", pages[0], {"name": "Old plan", "description_html": "<p>old</p>", "access": 0}, extra_lists=pages[1:])
-if not arch.get("archived_at"):
-    owner.ok("POST", f"{bp}/pages/{arch['id']}/archive/")
-    created.append("page archive")
-aid = None
-if "image-component" not in (owner.ok("GET", f"{bp}/pages/{rich['id']}/").get("description_html") or ""):
-    img = png(32, 3)
-    aid = upload(owner, f"/api/assets/v2/workspaces/{slug}/projects/{pid}/", {"name": "diagram.png", "entity_type": "PAGE_DESCRIPTION", "entity_identifier": rich["id"]},
-                 img, "image/png", f"/api/assets/v2/workspaces/{slug}/projects/{pid}/{{asset}}/")
-    html = ("<h1>Handbook</h1><h2>Goals</h2><p>Plain <strong>bold</strong> <em>italic</em> <code>code</code></p>"
-            "<ul><li>alpha</li><li>beta</li></ul><ol><li>first</li></ol><blockquote><p>quote</p></blockquote>"
-            f'<p><mention-component entity_identifier="{ids["member"]}" entity_name="user_mention"></mention-component></p>'
-            f'<image-component src="{aid}" width="32" height="32"></image-component>')
-    owner.ok("PATCH", f"{bp}/pages/{rich['id']}/", {"description_html": html})
-    created.append("page rich body")
-page_html = owner.ok("GET", f"{bp}/pages/{rich['id']}/").get("description_html") or ""
-if ("image-component" not in page_html or "mention-component" not in page_html
-        or ids["member"] not in page_html or (aid is not None and aid not in page_html)):
-    sys.exit("FAIL page Handbook: image-component or mention missing")
-
 # publishing (decision D): deploy board with intake
 intake_id = (rows(owner.ok("GET", f"{bp}/intakes/")) or [owner.ok("GET", f"{bp}/intakes/")])[0]
 intake_id = intake_id.get("id") if isinstance(intake_id, dict) else None
@@ -345,6 +362,7 @@ if not (owner.ok("GET", f"{bp}/project-deploy-boards/") or {}).get("anchor"):
 
 # workspace-level objects
 for slug in WORKSPACES:
+    ensure(owner, f"analytic view {slug}", f"/api/workspaces/{slug}/analytic-view/", {"name": "Analytics overview", "description": "", "query_dict": {"x_axis": "priority", "y_axis": "issue_count"}})
     ensure(owner, f"sticky {slug}", f"/api/workspaces/{slug}/stickies/", {"name": f"Sticky {slug}", "description_html": "<p>note</p>", "color": "#ffe08a"})
     pid0 = next(v[1] for v in P.values() if v[0] == slug)
     ensure(owner, f"draft {slug}", f"/api/workspaces/{slug}/draft-issues/", {"name": f"Draft {slug}", "description_html": "<p>draft</p>", "project_id": pid0})
@@ -363,12 +381,12 @@ for who in ("owner", "member"):
 # notifications are produced by the worker from the member assignments and mentions; wait until they exist
 for _ in range(30):
     n = rows(users["member"].ok("GET", f"/api/workspaces/{P['Atlas'][0]}/users/notifications/?type=assigned"))
-    if len(n) == 15:
+    if len(n) == 20:
         break
     pause(2)
-print(f"notifications(member,assigned): {len(n)} (expected 15)")
-if len(n) != 15:
-    sys.exit(f"FAIL notifications(member,assigned) {len(n)}, expected 15: expected count not reached; worker may be down (docker compose -p hercules-fixture logs worker)")
+print(f"notifications(member,assigned): {len(n)} (expected 20)")
+if len(n) != 20:
+    sys.exit(f"FAIL notifications(member,assigned) {len(n)}, expected 20: expected count not reached; worker may be down (docker compose -p hercules-fixture logs worker)")
 print("CREATED", len(created), json.dumps(created))
 print("SEEN", len(seen))
 print(f"SEED_SECONDS {time.monotonic() - t0:.1f}")

@@ -543,20 +543,25 @@ compat_test() (
     local home=$tmp/compat-home
     mkdir -p "$home"
     export HOME=$home
-    source <(sed -n '/^compat_lane() {/,/^}/p' "$checker")
+    source <(sed -n '/^compat_doc_only() {/,/^}/p; /^compat_lane() {/,/^}/p' "$checker")
     base=base sha=sha docker_version=test docker_ready=true
     status() { printf '%s %s %s %s | %s\n' "$@"; }
-    run() { printf 'ran %s\n' "$1"; }
+    run() { printf 'ran %s | %s\n' "$1" "$3"; }
     git() {
-        [[ $* == *hercules/existing/* && $* == *hercules/compat/* && $* == *apps/* &&
-           $* == *packages/* && $* == *deployments/* && $* == *dockerfile* ]] || return 2
+        [[ $1 == diff && $2 == --name-only && $3 == base && $4 == sha ]] || return 2
         printf '%s' "$changed"
         return "$diff_status"
     }
     changed= diff_status=0
-    [[ $(compat_lane) == *'compat ok '*skipped:* ]] || return 1
-    changed=hercules/compat/matrix.py
-    [[ $(compat_lane) == *'compat PENDING '*"kept fixture unavailable" ]] || return 1
+    [[ $(compat_lane) == *'compat ok '*"skipped: only docs and licence files changed since BASE" ]] || return 1
+    changed=$'README.md\nCOPYRIGHT.txt'
+    [[ $(compat_lane) == *"skipped: only docs and licence files changed since BASE" ]] || return 1
+    changed=pnpm-lock.yaml
+    [[ $(compat_lane) == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
+    changed=hercules/baseline/pin.yml
+    [[ $(compat_lane) == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh "* ]] || return 1
+    changed=$'README.md\npnpm-lock.yaml'
+    [[ $(compat_lane) == *'compat PENDING '*"kept fixture unavailable"* ]] || return 1
     docker_ready=false
     [[ $(compat_lane) == *'compat PENDING '*"Docker unavailable" ]] || return 1
     docker_ready=true
@@ -564,24 +569,27 @@ compat_test() (
     for name in manifest.txt plane.env password; do
         echo fixture > "$home/.local/state/hercules/fixture/$name"
     done
-    [[ $(compat_lane) == "ran compat" ]] || return 1
+    changed=hercules/compat/matrix.py
+    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix; details in compat/compare-matrix.txt" ]] || return 1
     diff_status=1
     [[ $(compat_lane) == *'compat FAIL '*"could not determine changed paths" ]]
 )
-if compat_test; then pass "compat lane selection and missing evidence"; else fail "compat lane selection and missing evidence"; fi
+if compat_test; then pass "compat lane fails safe and selection"; else fail "compat lane fails safe and selection"; fi
 
 matrix=$root/hercules/compat/matrix.py
 printf 'R ATL.issues viewer 200 n=0\n' > "$tmp/matrix-stock"
 printf 'R ATL.issues viewer 200 n=12\n' > "$tmp/matrix-changed"
-printf 'R ATL.issues viewer 200 n=0 -> 200 n=12 # Test delta, ruling 54\n' > "$tmp/matrix-deltas"
+printf '# legend comment\n\nR ATL.issues viewer 200 n=0 -> 200 n=12 # Test delta, ruling 54\nbeat some.task task=a enabled=true -> task=b enabled=true # Test, ruling 58\n' > "$tmp/matrix-deltas"
 if output=$(python3 "$matrix" compare "$tmp/matrix-stock" "$tmp/matrix-changed" /dev/null) ||
-    [[ $output != *'NEW R ATL.issues viewer 200 n=0 -> 200 n=12'* ]]; then
+    [[ $output != *'NEW R ATL.issues viewer 200 n=0 -> 200 n=12'* ]] ||
+    [[ $output != *'NEW: fix the regression or list it in deltas.txt with a ruling; UNUSED: remove the line from deltas.txt'* ]]; then
     fail "unlisted matrix change fails"
 else
     pass "unlisted matrix change fails"
 fi
 if output=$(python3 "$matrix" compare "$tmp/matrix-stock" "$tmp/matrix-stock" "$tmp/matrix-deltas") ||
-    [[ $output != *'UNUSED R ATL.issues viewer 200 n=0 -> 200 n=12'* ]]; then
+    [[ $output != *'UNUSED R ATL.issues viewer 200 n=0 -> 200 n=12'* ]] ||
+    [[ $output != *'UNUSED: remove the line from deltas.txt'* ]]; then
     fail "unobserved matrix delta fails"
 else
     pass "unobserved matrix delta fails"
@@ -591,6 +599,183 @@ if output=$(python3 "$matrix" compare "$tmp/matrix-stock" "$tmp/matrix-changed" 
     pass "observed listed matrix delta passes"
 else
     fail "observed listed matrix delta passes"
+fi
+printf 'R ATL.issues viewer 200 n=0 -> n=12 # bad\n' > "$tmp/matrix-bad-delta"
+if output=$(python3 "$matrix" compare "$tmp/matrix-stock" "$tmp/matrix-changed" "$tmp/matrix-bad-delta" 2>&1); then
+    fail "malformed matrix delta names its line"
+elif [[ $output != *'FAILED: matrix compare: matrix-bad-delta: line 1: expected'* ]]; then
+    fail "malformed matrix delta names its line"
+else
+    pass "malformed matrix delta names its line"
+fi
+printf 'R ATL.issues viewer 200 n=0\nW ATL.issue.archive admin not-created\nR ATL.public.comments anon 200 n=0\nW ATL.page.embed owner 200 stripped\n' > "$tmp/matrix-outcomes-stock"
+printf 'R ATL.issues viewer failed\nW ATL.issue.archive admin not-created\nR ATL.public.comments anon 200 n=1\nW ATL.page.embed owner 200 kept\n' > "$tmp/matrix-outcomes-actual"
+if output=$(python3 "$matrix" compare "$tmp/matrix-outcomes-stock" "$tmp/matrix-outcomes-actual" /dev/null); then
+    fail "new matrix outcome words parse"
+elif [[ $output != *'NEW R ATL.issues viewer 200 n=0 -> failed'* ]] ||
+    [[ $output != *'NEW W ATL.page.embed owner 200 stripped -> 200 kept'* ]]; then
+    fail "new matrix outcome words parse"
+else
+    pass "new matrix outcome words parse"
+fi
+if grep -q ' not-created$' "$root/hercules/compat/expected-w2.txt" &&
+    ! grep -q ' uncreated$' "$root/hercules/compat/expected-w2.txt"; then
+    pass "denied prerequisite recorded as not-created"
+else
+    fail "denied prerequisite recorded as not-created"
+fi
+if grep -q '^R north\.analytics ' "$root/hercules/compat/expected-w2.txt" &&
+    grep -q '^R south\.analytic-view ' "$root/hercules/compat/expected-w2.txt" &&
+    grep -q '^R ATL\.public\.board anon ' "$root/hercules/compat/expected-w2.txt" &&
+    grep -q '^R ATL\.public\.issues anon ' "$root/hercules/compat/expected-w2.txt"; then
+    pass "oracle covers analytics and public board"
+else
+    fail "oracle covers analytics and public board"
+fi
+if output=$(python3 - "$matrix" <<'PY'
+import importlib.util
+import sys
+spec = importlib.util.spec_from_file_location("matrix", sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+try:
+    module.require_target("BOR", "page", None)
+except module.MissingTarget as error:
+    assert str(error) == "missing seeded target BOR.page; reseed the fixture", error
+else:
+    raise SystemExit("missing target accepted")
+print("missing seeded target refused")
+PY
+); then
+    pass "missing seeded target fails"
+else
+    fail "missing seeded target fails"
+fi
+
+# Parity: digest defaults, detail option, and listed beat deltas.
+parity=$root/hercules/existing/parity.py
+if output=$(python3 - "$parity" <<'PY'
+import importlib.util
+import sys
+spec = importlib.util.spec_from_file_location("parity", sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+sys.path.insert(0, str(__import__("pathlib").Path(sys.argv[1]).parent))
+spec.loader.exec_module(module)
+raw_ids = "issues 123e4567-e89b-12d3-a456-426614174000\nauth_permission 1"
+digested = module.digest_ids(raw_ids)
+assert "123e4567" not in digested and "issues h:" in digested, digested
+raw_perms = "\n".join([
+    "wsm 40b9e378-980e-4b9a-9c08-b4362c979d47 153fe767-4c76-4371-816a-a31909b7b557 15 true true",
+    "inv 40b9e378-980e-4b9a-9c08-b4362c979d47 owner@hercules.test 15 " + "a" * 32,
+    "hook 123e4567-e89b-12d3-a456-426614174000 https://hooks.example.test/secret " + "b" * 32,
+    "asset 123e4567-e89b-12d3-a456-426614174000 47050bc3-a5c4-4c1c-ae94-db75a74f31e4-spec.pdf true true",
+])
+hidden = module.digest_perms(raw_perms)
+for secret in ("40b9e378", "owner@hercules.test", "https://", "hooks.example.test", "a" * 32, "47050bc3", "spec.pdf"):
+    assert secret not in hidden, (secret, hidden)
+assert "wsm h:" in hidden and "inv h:" in hidden
+print("parity digests hide identifiers")
+PY
+); then
+    pass "parity digests hide identifiers"
+else
+    fail "parity digests hide identifiers"
+fi
+grep -q 'checkpoint --detail' "$root/hercules/existing/roundtrip.sh" && pass "roundtrip keeps detail mode" || fail "roundtrip keeps detail mode"
+parity_tmp=$tmp/parity
+mkdir -p "$parity_tmp/a" "$parity_tmp/b"
+for name in schema ledger ledger-applied ids fk objects perms counts live; do : > "$parity_tmp/a/$name.txt"; : > "$parity_tmp/b/$name.txt"; done
+printf 'beat test.task task=a enabled=true\n' > "$parity_tmp/a/beat.txt"
+printf 'beat test.task task=b enabled=true\n' > "$parity_tmp/b/beat.txt"
+printf 'fk sample_table sample_fk 0\n' > "$parity_tmp/a/fk.txt"
+printf 'fk sample_table sample_fk 0\n' > "$parity_tmp/b/fk.txt"
+printf 'beat test.task task=a enabled=true -> task=b enabled=true # Test, ruling 58\n' > "$parity_tmp/beat-delta"
+printf '# legend\nbeat test.task task=a enabled=true\n' > "$parity_tmp/beat-delta-bad"
+printf 'R ATL.issues viewer 200 n=0 -> 200 n=12 # Test, ruling 54\n' > "$parity_tmp/matrix-only-delta"
+printf 'beat test.task task=a enabled=true -> task=b enabled=true\n' > "$parity_tmp/beat-delta-no-comment"
+if output=$(python3 "$parity" compare "$parity_tmp/a" "$parity_tmp/b") ||
+    [[ $output != *'FAIL beat: schedule definitions changed'* ]]; then
+    fail "parity unlisted beat change fails"
+else
+    pass "parity unlisted beat change fails"
+fi
+if output=$(python3 "$parity" compare --deltas "$parity_tmp/beat-delta" "$parity_tmp/a" "$parity_tmp/b") &&
+    [[ $output == *'DELTA beat test.task'* && $output == *'ok beat:'* ]]; then
+    pass "parity listed beat delta accepted"
+else
+    fail "parity listed beat delta accepted"
+fi
+if output=$(python3 "$parity" compare --deltas "$parity_tmp/beat-delta" "$parity_tmp/a" "$parity_tmp/a") ||
+    [[ $output != *'UNUSED beat test.task'* ]] || [[ $output != *'FAIL beat:'* ]]; then
+    fail "parity unused beat delta rejected"
+else
+    pass "parity unused beat delta rejected"
+fi
+if output=$(python3 "$parity" compare --deltas "$parity_tmp/beat-delta-bad" "$parity_tmp/a" "$parity_tmp/b" 2>&1) ||
+    [[ $output != *"expected 'beat <name> <old definition> -> <new definition> # <Task>, ruling <n>'"* ]]; then
+    fail "parity malformed beat delta named"
+else
+    pass "parity malformed beat delta named"
+fi
+if output=$(python3 "$parity" compare --deltas "$parity_tmp/matrix-only-delta" "$parity_tmp/a" "$parity_tmp/a") &&
+    [[ $output == *'ok beat:'* ]]; then
+    pass "parity skips matrix delta lines"
+else
+    fail "parity skips matrix delta lines"
+fi
+
+# Provenance: pinned stock images, fixture manifest and matrix hash.
+prov_tmp=$tmp/provenance
+mkdir -p "$prov_tmp"
+cat > "$prov_tmp/pin.yml" <<'YAML'
+x-block: &block
+  extra_hosts:
+    - "vendor:127.0.0.1"
+services:
+  web: {<<: *block, image: "makeplane/web@sha256:aaa"}
+  api: {<<: *block, image: "makeplane/api@sha256:bbb"}
+YAML
+printf 'api makeplane/api@sha256:bbb\nweb makeplane/web@sha256:aaa\n' > "$prov_tmp/images.txt"
+if ( source "$root/hercules/compat/provenance.sh"; die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+    write_provenance "$prov_tmp/pin.yml" "$prov_tmp/images.txt" "$prov_tmp/expected-w2.provenance" "manifest123" "matrix456" ) &&
+    printf '%s\n' '# Copyright (c) 2026 the Hercules contributors' '# SPDX-License-Identifier: AGPL-3.0-only' \
+        '# Stock Plane v1.5.3 oracle provenance for hercules/compat/expected-w2.txt, recorded by' \
+        | cmp - <(head -4 "$prov_tmp/expected-w2.provenance" | head -3) &&
+    grep -q '^image api makeplane/api@sha256:bbb$' "$prov_tmp/expected-w2.provenance" &&
+    grep -q '^fixture_manifest manifest123$' "$prov_tmp/expected-w2.provenance" &&
+    grep -q '^matrix matrix456$' "$prov_tmp/expected-w2.provenance" &&
+    grep -q 'failed lookups' "$prov_tmp/expected-w2.provenance"; then
+    pass "provenance writes legend and pins"
+else
+    fail "provenance writes legend and pins"
+fi
+prov_check() {
+    ( source "$root/hercules/compat/provenance.sh"; die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+      check_provenance "$prov_tmp/pin.yml" "$1" "$2" "$3" )
+}
+if prov_check "$prov_tmp/expected-w2.provenance" manifest123 matrix456; then
+    pass "provenance matching passes"
+else
+    fail "provenance matching passes"
+fi
+sed 's/api@sha256:bbb/api@sha256:ccc/' "$prov_tmp/expected-w2.provenance" > "$prov_tmp/bad-images"
+if output=$(prov_check "$prov_tmp/bad-images" manifest123 matrix456 2>&1) ||
+    [[ $output != *'expected-w2.provenance does not match pinned stock images; re-record: bash hercules/compat/compat.sh WORK plane'* ]]; then
+    fail "provenance image mismatch refused"
+else
+    pass "provenance image mismatch refused"
+fi
+if output=$(prov_check "$prov_tmp/expected-w2.provenance" changed manifest456 2>&1) ||
+    [[ $output != *'expected-w2.provenance does not match fixture manifest; re-record: bash hercules/compat/compat.sh WORK plane'* ]]; then
+    fail "provenance fixture mismatch refused"
+else
+    pass "provenance fixture mismatch refused"
+fi
+if output=$(prov_check "$prov_tmp/expected-w2.provenance" manifest123 changed 2>&1) ||
+    [[ $output != *'expected-w2.provenance does not match matrix.py hash; re-record: bash hercules/compat/compat.sh WORK plane'* ]]; then
+    fail "provenance matrix mismatch refused"
+else
+    pass "provenance matrix mismatch refused"
 fi
 
 exit $result

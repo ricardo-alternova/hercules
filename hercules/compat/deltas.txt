@@ -1,0 +1,4 @@
+# Approved differences from expected-w2.txt, one per line, added in the same commit with a ruling.
+# Matrix: R|S|W <probe> <principal> <stock outcome> -> <new outcome> # <Task>, ruling <n>
+# Beat: beat <name> <old definition> -> <new definition> # <Task>, ruling <n>
+# NEW = fix the regression or list it here with a ruling; UNUSED = remove the line.

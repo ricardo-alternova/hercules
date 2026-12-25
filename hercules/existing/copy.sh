@@ -5,6 +5,7 @@
 names=(pgdata redisdata uploads logs_api logs_worker logs_beat-worker logs_migrator rabbitmq_data proxy_config proxy_data silo_data)
 declare -A sources
 copied=()
+fixture_manifest_hash=
 fixture_stopped() {
     local running
     running=$(docker ps -q --filter "label=com.docker.compose.project=$source_project")
@@ -38,6 +39,9 @@ prepare_copy() {
     exec 7>>"$fixture_lock"
     flock -n 7 || die "source $source_project is locked by another run; wait for it to finish"
     fixture_stopped
+    if [[ $source_project == hercules-fixture ]]; then
+        fixture_manifest_hash=$(sha256sum "$fixture/manifest.txt" | awk '{print $1}')
+    fi
     local listeners
     listeners=$(ss -H -ltn "( sport = :$http_port or sport = :$https_port )")
     [[ -z $listeners ]] || die "ports $http_port and $https_port must be free"
