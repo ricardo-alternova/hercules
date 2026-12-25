@@ -109,8 +109,8 @@ def run(base, password, project, step, passed):
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
         ) as human:
             try:
-                F.require(bool(select.select([human.stdout], [], [], 150)[0]), "browser edit timed out")
-                F.require(human.stdout.readline().strip() == "EDITED", "browser did not confirm edit")
+                F.require(bool(select.select([human.stdout], [], [], 150)[0]), "browser edit timed out after 150 s; human.mjs error above")
+                F.require(human.stdout.readline().strip() == "EDITED", "browser did not confirm edit; human.mjs error above")
                 passed("image 64x64")
                 step("editor open refuses stale and fresh writes")
                 channel = f'hocuspocus:{pscope["page_id"]}'
@@ -207,7 +207,6 @@ def redis_report(project, point):
         f"{project}-plane-redis-1", "sh", "-ec", r"""
         redis-cli INFO memory | awk -F: '/^used_memory:/ { sub(/\r$/, "", $2); print $2 }'
         redis-cli DBSIZE
-        redis-cli -n 1 DBSIZE
         n=0; bytes=0; no_ttl=0
         for key in $(redis-cli -n 1 --scan --pattern 'hercules:mcp:*'); do
             n=$((n + 1))
@@ -219,11 +218,12 @@ def redis_report(project, point):
         printf '%s %s %s\n' "$n" "$bytes" "$no_ttl"
         """,
     )
-    used, db0, db1, keys, key_bytes, no_ttl = map(int, output.split())
-    print(f"REDIS {point} used_memory {used} db0 {db0} db1 {db1} "
-          f"keys {keys} bytes {key_bytes} no_ttl {no_ttl}", flush=True)
-    F.require(no_ttl == 0, "MCP key without TTL")
-    return used, keys
+    used, db0, keys, key_bytes, no_ttl = map(int, output.split())
+    print(f"REDIS {point} mcp_keys {keys} mcp_bytes {key_bytes} no_ttl {no_ttl} "
+          f"(info: used_memory {used} db0_keys {db0})", flush=True)
+    F.require(no_ttl == 0, f"{no_ttl} MCP keys in Redis db 1 have no TTL: product defect; "
+              "every idempotency key must expire within 24 h")
+    return key_bytes, keys
 
 
 def load(base, password):
@@ -245,8 +245,12 @@ def load(base, password):
 
 
 def main():
-    if len(sys.argv) != 2 or not re.fullmatch(r"http://(?:localhost|127\.0\.0\.1):[0-9]+", sys.argv[1]):
-        sys.exit("Usage: exit_flow.py http://localhost:PORT (EXIT_PASSWORD and MCP_PROJECT required)")
+    if len(sys.argv) != 2:
+        sys.exit("Usage: exit_flow.py http://localhost:PORT (loopback compat copy only); run it through "
+                 "compat.sh WORK hercules, which sets EXIT_PASSWORD, MCP_PROJECT and the browser")
+    if not re.fullmatch(r"http://(?:localhost|127\.0\.0\.1):[0-9]+", sys.argv[1]):
+        sys.exit(f"EXIT FAIL (refused {sys.argv[1][:100]}: not a loopback compat copy; "
+                 "run it through compat.sh WORK hercules)")
     current = "setup"
     count = 0
 
@@ -274,12 +278,19 @@ def main():
         after, after_keys = redis_report(project, "after_load")
         growth = max(0, after - before) / writes
         projection = 4 * 60 * 1440 * growth
-        print(f"REDIS writes {writes} growth_per_write {growth:.2f} B projection {projection / 2**20:.2f} MiB")
-        F.require(after_keys - before_keys == writes, "Redis key growth did not match the write count")
-        F.require(growth <= 1024, "Redis growth exceeded 1024 B per write")
-        F.require(projection <= 256 * 2**20, "Redis projection exceeded 256 MiB")
+        print(f"REDIS writes {writes} mcp_bytes_per_write {growth:.2f} (limit 1024) projection "
+              f"{projection / 2**20:.2f} MiB for 4 agents at 60/min for 24 h (limit 256)")
+        F.require(after_keys - before_keys == writes,
+                  f"MCP keys grew by {after_keys - before_keys} for {writes} writes: some writes stored "
+                  "no idempotency record or stored extra ones (product)")
+        F.require(growth <= 1024, f"MCP idempotency records average {growth:.2f} B per write, limit 1024: "
+                  "product change in apps/api/plane/mcp/idempotency.py; do not raise the limit without a ruling")
+        F.require(projection <= 256 * 2**20,
+                  f"MCP idempotency records project to {projection / 2**20:.2f} MiB for 4 agents at 60/min "
+                  "for 24 h, limit 256 MiB: product change in apps/api/plane/mcp/idempotency.py; "
+                  "do not raise the limit without a ruling")
     except (F.FlowError, OSError, KeyError, ValueError, TypeError, StopIteration, subprocess.SubprocessError) as exc:
-        reason = str(exc) if isinstance(exc, F.FlowError) else type(exc).__name__
+        reason = str(exc) if isinstance(exc, F.FlowError) else f"{type(exc).__name__} {exc}"[:200]
         sys.exit(f"EXIT FAIL ({current}: {reason})")
     print(f"EXIT PASS (synthetic, {count} steps)")
 

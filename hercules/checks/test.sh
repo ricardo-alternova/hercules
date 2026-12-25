@@ -557,7 +557,7 @@ compat_test() (
     mkdir -p "$home"
     export HOME=$home
     source <(sed -n '/^compat_doc_only() {/,/^}/p; /^compat_lane() {/,/^}/p' "$checker")
-    base=base sha=sha docker_version=test docker_ready=true
+    base=base sha=sha docker_version=test docker_ready=true work=/w
     status() { printf '%s %s %s %s | %s\n' "$@"; }
     run() { printf 'ran %s | %s\n' "$1" "$3"; }
     git() {
@@ -595,7 +595,7 @@ compat_test() (
         [[ $out == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
         echo fixture > "$home/.local/state/hercules/fixture/$name"
     done
-    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow and W3 exit test; details in compat/compare-matrix.txt, compat/compare-agent.txt, compat/mcp.txt and compat/exit.txt" ]] || return 1
+    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow and W3 exit test; details in /w/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt); run output in compat.log" ]] || return 1
     diff_status=1 git_stderr="simulated git error"
     out=$(compat_lane)
     [[ $out == *'compat FAIL '*"could not determine changed paths: git diff base..sha failed (simulated git error); run: git diff --name-only base sha" ]]
@@ -641,11 +641,158 @@ compat_build_test() (
 if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP and EXIT PASS"; else fail "compat_build_and_run requires SI-1, AGENT, MCP and EXIT PASS"; fi
 
 exit_flow=$root/hercules/agent/exit_flow.py
-if output=$(python3 -I "$exit_flow" http://example.test:8488 2>&1) || [[ $output != Usage:* ]]; then
+if output=$(python3 -I "$exit_flow" http://example.test:8488 2>&1) ||
+    [[ $output != "EXIT FAIL (refused http://example.test:8488: not a loopback compat copy; run it through compat.sh WORK hercules)" ]]; then
     fail "exit flow refuses a non-loopback base"
 else
     pass "exit flow refuses a non-loopback base"
 fi
+if output=$(python3 -I "$exit_flow" 2>&1) ||
+    [[ $output != "Usage: exit_flow.py http://localhost:PORT (loopback compat copy only); run it through compat.sh WORK hercules, which sets EXIT_PASSWORD, MCP_PROJECT and the browser" ]]; then
+    fail "exit flow usage names compat.sh"
+else
+    pass "exit flow usage names compat.sh"
+fi
+
+# Ruling 92 (3) and 93 (1, 2): exit_flow.main with Redis and the flow replaced by canned results.
+PYTHONDONTWRITEBYTECODE=1 python3 -I - "$root/hercules/agent" <<'PY' || result=1
+import contextlib
+import io
+import os
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+os.environ.update(EXIT_PASSWORD="x", MCP_PROJECT="w34-test")
+import exit_flow as X
+
+
+def main(redis, run=lambda *a: None, load=lambda *a: 275):
+    replies = iter(redis)
+    X.F.docker_exec = lambda *a, **k: next(replies)
+    X.run, X.load = run, load
+    sys.argv = ["exit_flow.py", "http://localhost:8488"]
+    out = io.StringIO()
+    code = 0
+    with contextlib.redirect_stdout(out):
+        try:
+            X.main()
+        except SystemExit as exc:
+            code = 1
+            print(exc)
+    return code, out.getvalue()
+
+
+failed = False
+
+
+def check(name, ok, detail):
+    global failed
+    print(f"PASS {name}" if ok else f"FAIL {name}\n{detail}")
+    failed = failed or not ok
+
+
+# used_memory grows by about 2 MiB of unrelated keys; MCP keys grow by 275 keys and 85,525 bytes.
+code, out = main(["900000 0 0 0 0", "1000000 0 0 0 0", "3100000 1 275 85525 0"])
+check("unrelated Redis keys do not move the projection", code == 0
+      and "REDIS after_load mcp_keys 275 mcp_bytes 85525 no_ttl 0 (info: used_memory 3100000 db0_keys 1)" in out
+      and "REDIS writes 275 mcp_bytes_per_write 311.00 (limit 1024) projection 102.50 MiB for 4 agents at 60/min for 24 h (limit 256)" in out
+      and "EXIT PASS" in out, out)
+code, out = main(["0 0 0 0 0", "0 0 0 0 0", "0 0 275 330000 0"])
+check("MCP bytes over the per-write limit name the product cause", code == 1
+      and "EXIT FAIL (Redis load: MCP idempotency records average 1200.00 B per write, limit 1024: product change in apps/api/plane/mcp/idempotency.py; do not raise the limit without a ruling)" in out, out)
+code, out = main(["0 0 0 0 0", "0 0 0 0 0", "0 0 275 275000 0"])
+check("MCP projection over 256 MiB names the product cause", code == 1
+      and "MCP idempotency records project to 329.59 MiB for 4 agents at 60/min for 24 h, limit 256 MiB" in out, out)
+code, out = main(["0 0 0 0 0", "0 0 0 0 0", "0 0 270 80000 0"])
+check("MCP key count mismatch names the product cause", code == 1
+      and "MCP keys grew by 270 for 275 writes: some writes stored no idempotency record or stored extra ones (product)" in out, out)
+code, out = main(["0 0 3 900 2"])
+check("MCP keys without TTL name the product defect", code == 1
+      and "2 MCP keys in Redis db 1 have no TTL: product defect; every idempotency key must expire within 24 h" in out, out)
+
+
+def missing_browser(*args):
+    raise KeyError("PLAYWRIGHT_BROWSERS_PATH")
+
+
+code, out = main(["0 0 0 0 0"], run=missing_browser)
+check("exit failure other than FlowError names type and message",
+      code == 1 and "EXIT FAIL (Redis after MCP workflow: KeyError 'PLAYWRIGHT_BROWSERS_PATH')" in out, out)
+sys.exit(1 if failed else 0)
+PY
+
+exit_block_test() (
+    local dir=$tmp/exit-block
+    mkdir -p "$dir/agent"
+    printf '%s\n' 'import sys' 'print("PASS 1 planted", flush=True)' \
+        'sys.exit("EXIT FAIL (planted: browser did not confirm edit; human.mjs error above)")' > "$dir/agent/exit_flow.py"
+    agent=$dir/agent work=$dir base=http://localhost:8488 project=p COMPAT_PASSWORD=x
+    die() { printf 'error: %s\n' "$*" >&2; return 1; }
+    eval "$(sed -n '/^        EXIT_PASSWORD=\$COMPAT_PASSWORD/,/die "exit test failed/p' "$root/hercules/compat/compat.sh")" 2>/dev/null &&
+        return 1
+    [[ $(<"$dir/exit.txt") == $'PASS 1 planted\nEXIT FAIL (planted: browser did not confirm edit; human.mjs error above)' ]]
+)
+if exit_block_test; then pass "a planted exit failure lands in exit.txt with its message"; else fail "a planted exit failure lands in exit.txt with its message"; fi
+
+compat_early_tools_test() (
+    local farm=$tmp/no-node output tool
+    mkdir -p "$farm"
+    for tool in bash dirname git realpath; do ln -sf "$(command -v "$tool")" "$farm/$tool"; done
+    if output=$(PATH=$farm bash "$root/hercules/compat/compat.sh" "$tmp/compat-no-node" hercules 2>&1); then return 1; fi
+    [[ $output == "error: node and npm are required for the fixture exit test (hercules side); install Node 22 and rerun" &&
+       ! -e $tmp/compat-no-node ]]
+)
+if compat_early_tools_test; then pass "compat without node or npm fails before copying"; else fail "compat without node or npm fails before copying"; fi
+
+# Ruling 92 (1): SI-1 and AGENT comparisons are written and printed before the MCP workflow and exit test.
+compat_order_test() {
+    local file=$root/hercules/compat/compat.sh matrix agent_cmp mcp browser
+    matrix=$(grep -n 'matrix.py" compare "$expected" "$work/matrix.txt" "$deltas" > ' "$file" | cut -d: -f1)
+    agent_cmp=$(grep -n 'calls.py" compare ' "$file" | cut -d: -f1)
+    mcp=$(grep -n 'mcp_flow.py' "$file" | cut -d: -f1)
+    browser=$(grep -n 'setup_browser ' "$file" | cut -d: -f1)
+    [[ $matrix =~ ^[0-9]+$ && $agent_cmp =~ ^[0-9]+$ && $mcp =~ ^[0-9]+$ && $browser =~ ^[0-9]+$ ]] &&
+        ((matrix < mcp && agent_cmp < mcp && mcp < browser))
+}
+if compat_order_test; then pass "compat compares SI-1 and AGENT before the MCP workflow and exit test"; else fail "compat compares SI-1 and AGENT before the MCP workflow and exit test"; fi
+
+# Ruling 92 (2): two concurrent cold installs share one locked, verified install.
+browser_race_test() (
+    local dir=$tmp/browser-race pin first
+    mkdir -p "$dir/src/chromium"
+    printf 'fake chromium\n' > "$dir/src/chromium/shell"
+    source "$root/hercules/baseline/browser.sh"
+    pin=$(browser_digest "$dir/src")
+    # The same script with the pin of the fake browser, beside the real package files.
+    mkdir -p "$dir/baseline"
+    cp -- "$root"/hercules/baseline/{package.json,package-lock.json} "$dir/baseline/"
+    sed "s/browser_pin=[0-9a-f]*/browser_pin=$pin/" "$root/hercules/baseline/browser.sh" > "$dir/baseline/browser.sh"
+    source "$dir/baseline/browser.sh"
+    export XDG_CACHE_HOME=$dir/cache FAKE_SRC=$dir/src
+    npm() { [[ $* == ci ]]; }
+    npx() {
+        # Install slowly so the second caller arrives while the first is installing.
+        mkdir -p -- "$PLAYWRIGHT_BROWSERS_PATH/chromium"
+        sleep 1
+        cp -- "$FAKE_SRC/chromium/shell" "$PLAYWRIGHT_BROWSERS_PATH/chromium/shell"
+    }
+    ( setup_browser "$dir/a" "$root/hercules/agent/human.mjs" > "$dir/a.log" 2>&1 ) & first=$!
+    sleep 0.3
+    setup_browser "$dir/b" "$root/hercules/agent/human.mjs" > "$dir/b.log" 2>&1 || return 1
+    wait "$first" || return 1
+    [[ $(browser_digest "$dir/a/browsers") == "$pin" && $(browser_digest "$dir/b/browsers") == "$pin" ]] || return 1
+    grep -q "waiting for the browser cache lock at $dir/cache/hercules-check/playwright-browsers.lock" "$dir/b.log" || return 1
+    [[ -z $(find "$dir/cache/hercules-check" -maxdepth 1 -name 'playwright-browsers.tmp.*') ]] || return 1
+    # A failed first install names the next step and leaves no cache behind.
+    export XDG_CACHE_HOME=$dir/offline
+    npx() { mkdir -p -- "$PLAYWRIGHT_BROWSERS_PATH/partial"; return 1; }
+    setup_browser "$dir/c" "$root/hercules/agent/human.mjs" > "$dir/c.log" 2>&1 && return 1
+    grep -q "error: could not install the pinned Chromium into $dir/offline/hercules-check/playwright-browsers; the first install needs network; see the npx output above" "$dir/c.log" &&
+        [[ ! -e $dir/offline/hercules-check/playwright-browsers &&
+           -z $(find "$dir/offline/hercules-check" -maxdepth 1 -name 'playwright-browsers.tmp.*') ]]
+)
+if browser_race_test; then pass "two concurrent cold browser installs both end with the verified browser"; else fail "two concurrent cold browser installs both end with the verified browser"; fi
 if output=$(env -u EXIT_PASSWORD python3 -I "$exit_flow" http://localhost:8488 2>&1) ||
     [[ $output != *"EXIT_PASSWORD is required"* ]]; then
     fail "exit flow requires a password"
@@ -671,7 +818,7 @@ browser_pin_test() (
         return 1
     fi
     [[ $output == *"error: Playwright browser checksum "* &&
-       $output == *"the cached browser under $XDG_CACHE_HOME/hercules-check/playwright-browsers was altered or incomplete"* ]]
+       $output == *"the cached browser under $XDG_CACHE_HOME/hercules-check/playwright-browsers was altered or incomplete; remove $XDG_CACHE_HOME/hercules-check/playwright-browsers and rerun to reinstall the pinned browser"* ]]
 )
 if browser_pin_test; then pass "baseline refuses an altered browser cache"; else fail "baseline refuses an altered browser cache"; fi
 

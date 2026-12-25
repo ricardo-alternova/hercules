@@ -6,8 +6,10 @@
 # expected-w2.provenance without comparing; refused with Hercules images. Ordinary plane compares.
 # WORK is outside the checkout and fresh: use one WORK per side (stock and Hercules runs).
 # Needs Linux, Docker Compose v2, git, python3, curl, ss, flock, openssl and free loopback ports
-# 8488/8843. Copies a stopped fixture to disposable volumes in about 2 min per side; build.sh SHA OUT
-# adds about 5 min and makes the hercules images for that SHA. Writes only copy volumes and WORK
+# 8488/8843. The hercules side on the fixture also needs node 22 and npm; its first run downloads
+# npm packages and Chromium into ~/.cache/hercules-check. Copies a stopped fixture to disposable
+# volumes in about 2 min per side; build.sh SHA OUT adds about 5 min and makes the hercules images
+# for that SHA. Writes only copy volumes and WORK
 # (mode 700); source volumes stay read-only. Even reads write sessions and activity, so never
 # target a running installation. "plane" records stock v1.5.3 (pinned images) as expected-w2.txt;
 # Fixture runs record agent.txt after the matrix; stock reproduces the agent oracle.
@@ -65,6 +67,9 @@ if [[ $source_project == hercules-fixture ]]; then
     fixture=$HOME/.local/state/hercules/fixture
     targets=$compat/targets-w2.json
     expected=$compat/expected-w2.txt
+    if [[ $side == hercules ]] && ! { command -v node && command -v npm; } >/dev/null; then
+        die "node and npm are required for the fixture exit test (hercules side); install Node 22 and rerun"
+    fi
 else
     [[ -n ${COMPAT_SOURCE_STATE:-} ]] ||
         die "missing COMPAT_SOURCE_STATE; export COMPAT_SOURCE_STATE to the stopped source copy state directory"
@@ -189,6 +194,20 @@ if $source_project_is_fixture; then
     AGENT_PASSWORD=$COMPAT_PASSWORD AGENT_STORAGE_KEY=$storage_key \
         python3 -I "$agent/calls.py" run "$base" "$work/agent.txt"
     unset storage_key
+fi
+# Compare before the MCP workflow and exit test, so a later failure never hides these results.
+compare_result=0
+if [[ $side == hercules ]] && ! $control_planted; then
+    python3 -I "$compat/matrix.py" compare "$expected" "$work/matrix.txt" "$deltas" > "$work/compare-matrix.txt" ||
+        compare_result=$?
+    cat "$work/compare-matrix.txt"
+    if $source_project_is_fixture; then
+        python3 -I "$agent/calls.py" compare "$agent/expected-w3.txt" "$work/agent.txt" "$agent/deltas.txt" \
+            > "$work/compare-agent.txt" || { agent_result=$?; ((compare_result)) || compare_result=$agent_result; }
+        cat "$work/compare-agent.txt"
+    fi
+fi
+if $source_project_is_fixture; then
     if [[ $side == hercules ]] && ! $control_planted; then
         MCP_PASSWORD=$COMPAT_PASSWORD MCP_PROJECT=$project python3 -I "$agent/mcp_flow.py" "$base" > "$work/mcp.txt" ||
             die "MCP workflow failed; inspect $work/mcp.txt"
@@ -197,7 +216,7 @@ if $source_project_is_fixture; then
         setup_browser "$work/browser" "$agent/human.mjs" > "$work/browser.txt" 2>&1 ||
             die "browser setup failed; inspect $work/browser.txt"
         EXIT_PASSWORD=$COMPAT_PASSWORD MCP_PROJECT=$project \
-            python3 -I "$agent/exit_flow.py" "$base" > "$work/exit.txt" ||
+            python3 -I "$agent/exit_flow.py" "$base" > "$work/exit.txt" 2>&1 ||
             die "exit test failed; inspect $work/exit.txt"
         cat "$work/exit.txt"
     fi
@@ -237,15 +256,8 @@ if [[ $side == plane ]]; then
         write_provenance "$pin" "$work/stock-images.txt" "$compat/expected-w2.provenance" "$fixture_manifest_hash" "$matrix_hash" "$agent_hash"
     fi
 else
-    result=0
-    python3 -I "$compat/matrix.py" compare "$expected" "$work/matrix.txt" "$deltas" > "$work/compare-matrix.txt" || result=$?
-    cat "$work/compare-matrix.txt"
-    ((result == 0)) || exit "$result"
+    ((compare_result == 0)) || exit "$compare_result"
     if $source_project_is_fixture; then
-        python3 -I "$agent/calls.py" compare "$agent/expected-w3.txt" "$work/agent.txt" "$agent/deltas.txt" \
-            > "$work/compare-agent.txt" || result=$?
-        cat "$work/compare-agent.txt"
-        ((result == 0)) || exit "$result"
         echo "PASS: Hercules matches Plane v1.5.3 on a disposable copy of the w2 fixture; this does not prove the installation"
     else
         echo "PASS: Hercules matches Plane v1.5.3 on the installation copy; this does not prove the installation"

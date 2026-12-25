@@ -19,7 +19,7 @@ PY
 }
 
 setup_browser() {
-    local browser=$1 cache browsers got_browser
+    local browser=$1 cache browsers got_browser staging
     local browser_pin=d6871e9f442f34d188aed246ae145e86d6f8f49661e3eb1ffb8a33ceedbab507
     local source_dir
     source_dir=$(dirname -- "${BASH_SOURCE[0]}")
@@ -30,14 +30,34 @@ setup_browser() {
     cache=${XDG_CACHE_HOME:-$HOME/.cache}/hercules-check
     browsers=$cache/playwright-browsers
     mkdir -p -- "$cache" || return
-    if [[ ! -d $browsers ]]; then
-        (cd "$browser" && PLAYWRIGHT_BROWSERS_PATH="$browsers" npx playwright-core install --only-shell chromium) || return
-    fi
-    got_browser=$(browser_digest "$browsers") || return
-    [[ $got_browser == "$browser_pin" ]] || { printf '%s\n' "error: Playwright browser checksum $got_browser, expected $browser_pin; the cached browser under $browsers was altered or incomplete" >&2; return 1; }
-    rm -rf -- "$browser/browsers" || return
-    cp -a -- "$browsers" "$browser/browsers" || return
-    got_browser=$(browser_digest "$browser/browsers") || return
-    [[ $got_browser == "$browser_pin" ]] || { printf '%s\n' "error: Playwright browser copy checksum $got_browser, expected $browser_pin" >&2; return 1; }
+    # One installer or reader at a time; a fresh install becomes visible only after its checksum matches.
+    (
+        exec 7>>"$browsers.lock" || exit
+        if ! flock -n 7; then
+            printf '%s\n' "waiting for the browser cache lock at $browsers.lock (another gate or compat run is installing)" >&2
+            flock 7 || exit
+        fi
+        if [[ ! -d $browsers ]]; then
+            staging=$(mktemp -d "$browsers.tmp.XXXXXX") || exit
+            if ! (cd "$browser" && PLAYWRIGHT_BROWSERS_PATH="$staging" npx playwright-core install --only-shell chromium); then
+                rm -rf -- "$staging"
+                printf '%s\n' "error: could not install the pinned Chromium into $browsers; the first install needs network; see the npx output above" >&2
+                exit 1
+            fi
+            got_browser=$(browser_digest "$staging") || exit
+            if [[ $got_browser != "$browser_pin" ]]; then
+                rm -rf -- "$staging"
+                printf '%s\n' "error: Playwright browser checksum $got_browser, expected $browser_pin; the fresh install was discarded; rerun to reinstall the pinned browser" >&2
+                exit 1
+            fi
+            mv -T -- "$staging" "$browsers" || exit
+        fi
+        got_browser=$(browser_digest "$browsers") || exit
+        [[ $got_browser == "$browser_pin" ]] || { printf '%s\n' "error: Playwright browser checksum $got_browser, expected $browser_pin; the cached browser under $browsers was altered or incomplete; remove $browsers and rerun to reinstall the pinned browser" >&2; exit 1; }
+        rm -rf -- "$browser/browsers" || exit
+        cp -a -- "$browsers" "$browser/browsers" || exit
+        got_browser=$(browser_digest "$browser/browsers") || exit
+        [[ $got_browser == "$browser_pin" ]] || { printf '%s\n' "error: Playwright browser copy checksum $got_browser, expected $browser_pin; the copy in $browser/browsers differs from the verified cache; check free disk space and rerun" >&2; exit 1; }
+    ) || return
     export PLAYWRIGHT_BROWSERS_PATH="$browser/browsers"
 }
