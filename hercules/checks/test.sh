@@ -539,4 +539,58 @@ wait_line=$(grep -n '^wait "\$api_pid"' "$checker" | cut -d: -f1)
 retry_line=$(grep -n '^unit_retry$' "$checker" | cut -d: -f1)
 if [[ -n $wait_line && -n $retry_line && $wait_line -lt $retry_line ]]; then pass "unit_retry runs after the API lane finishes"; else fail "unit_retry runs after the API lane finishes"; fi
 
+compat_test() (
+    local home=$tmp/compat-home
+    mkdir -p "$home"
+    export HOME=$home
+    source <(sed -n '/^compat_lane() {/,/^}/p' "$checker")
+    base=base sha=sha docker_version=test docker_ready=true
+    status() { printf '%s %s %s %s | %s\n' "$@"; }
+    run() { printf 'ran %s\n' "$1"; }
+    git() {
+        [[ $* == *hercules/existing/* && $* == *hercules/compat/* && $* == *apps/* &&
+           $* == *packages/* && $* == *deployments/* && $* == *dockerfile* ]] || return 2
+        printf '%s' "$changed"
+        return "$diff_status"
+    }
+    changed= diff_status=0
+    [[ $(compat_lane) == *'compat ok '*skipped:* ]] || return 1
+    changed=hercules/compat/matrix.py
+    [[ $(compat_lane) == *'compat PENDING '*"kept fixture unavailable" ]] || return 1
+    docker_ready=false
+    [[ $(compat_lane) == *'compat PENDING '*"Docker unavailable" ]] || return 1
+    docker_ready=true
+    mkdir -p "$home/.local/state/hercules/fixture"
+    for name in manifest.txt plane.env password; do
+        echo fixture > "$home/.local/state/hercules/fixture/$name"
+    done
+    [[ $(compat_lane) == "ran compat" ]] || return 1
+    diff_status=1
+    [[ $(compat_lane) == *'compat FAIL '*"could not determine changed paths" ]]
+)
+if compat_test; then pass "compat lane selection and missing evidence"; else fail "compat lane selection and missing evidence"; fi
+
+matrix=$root/hercules/compat/matrix.py
+printf 'R ATL.issues viewer 200 n=0\n' > "$tmp/matrix-stock"
+printf 'R ATL.issues viewer 200 n=12\n' > "$tmp/matrix-changed"
+printf 'R ATL.issues viewer 200 n=0 -> 200 n=12 # Test delta, ruling 54\n' > "$tmp/matrix-deltas"
+if output=$(python3 "$matrix" compare "$tmp/matrix-stock" "$tmp/matrix-changed" /dev/null) ||
+    [[ $output != *'NEW R ATL.issues viewer 200 n=0 -> 200 n=12'* ]]; then
+    fail "unlisted matrix change fails"
+else
+    pass "unlisted matrix change fails"
+fi
+if output=$(python3 "$matrix" compare "$tmp/matrix-stock" "$tmp/matrix-stock" "$tmp/matrix-deltas") ||
+    [[ $output != *'UNUSED R ATL.issues viewer 200 n=0 -> 200 n=12'* ]]; then
+    fail "unobserved matrix delta fails"
+else
+    pass "unobserved matrix delta fails"
+fi
+if output=$(python3 "$matrix" compare "$tmp/matrix-stock" "$tmp/matrix-changed" "$tmp/matrix-deltas") &&
+    [[ $output == *'DELTA R ATL.issues viewer 200 n=0 -> 200 n=12'* && $output == *'SI-1 PASS'* ]]; then
+    pass "observed listed matrix delta passes"
+else
+    fail "observed listed matrix delta passes"
+fi
+
 exit $result

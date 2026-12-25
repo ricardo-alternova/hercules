@@ -1,0 +1,376 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 the Hercules contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Record or compare the compatibility matrix on a copy created by compat.sh."""
+import http.cookiejar
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+
+OUTCOME = r"(?:[0-9]{3,4}(?: n=[0-9]+| (?:kept|stripped))?|uncreated|none|missing)"
+PROBE = r"[RSW] [a-zA-Z0-9_.-]+ [a-zA-Z0-9_:-]+"
+ROW = re.compile(rf"({PROBE}) ({OUTCOME})")
+
+
+def outcomes(path):
+    result = {}
+    for line in Path(path).read_text().splitlines():
+        match = ROW.fullmatch(line)
+        if not match or match[1] in result:
+            raise ValueError("invalid or duplicate matrix line")
+        result[match[1]] = match[2]
+    if not result:
+        raise ValueError("empty matrix")
+    return result
+
+
+def compare(expected_path, actual_path, deltas_path):
+    expected, actual = outcomes(expected_path), outcomes(actual_path)
+    deltas = set()
+    for line in Path(deltas_path).read_text().splitlines():
+        change, comment, reason = line.partition(" # ")
+        if not comment or not reason.strip() or change in deltas or not re.fullmatch(
+            rf"{PROBE} {OUTCOME} -> {OUTCOME}", change
+        ):
+            raise ValueError("invalid or duplicate listed delta")
+        deltas.add(change)
+    failed = False
+    observed = set()
+    for probe in sorted(expected.keys() | actual.keys()):
+        old, new = expected.get(probe, "missing"), actual.get(probe, "missing")
+        if old == new:
+            continue
+        change = f"{probe} {old} -> {new}"
+        observed.add(change)
+        if change in deltas:
+            print(f"DELTA {change}")
+        else:
+            print(f"NEW {change}")
+            failed = True
+    for unused in sorted(deltas - observed):
+        print(f"UNUSED {unused}")
+        failed = True
+    print(f"SI-1 {'FAIL' if failed else 'PASS'} ({len(expected)} lines compared, {len(deltas)} listed deltas)")
+    return int(failed)
+
+
+def rows(j):
+    if isinstance(j, list):
+        return j
+    if isinstance(j, dict):
+        r = j.get("results")
+        if isinstance(r, list):
+            return r
+        if isinstance(r, dict):
+            return [x for g in r.values() for x in (g.get("results", []) if isinstance(g, dict) else g)]
+    return None
+
+
+def run(base, targets_path, out):
+    if base != "http://localhost:8488":
+        raise ValueError("matrix requires the compat.sh loopback stack at http://localhost:8488")
+    targets = json.loads(Path(targets_path).read_text())
+    NORTH, SOUTH = targets["workspaces"]
+    PROJECTS = targets["projects"]
+    WHO = ("owner", "admin", "member", "viewer", "guest")
+    PW = os.environ[targets["password_variable"]]
+    DOMAIN = "hercules.test"
+    lines = []
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            return None
+
+
+    class Client:
+        def __init__(self, key=None):
+            self.key, self.jar = key, http.cookiejar.CookieJar()
+            self.op = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(self.jar), NoRedirect)
+
+        def req(self, method, path, data=None, form=None):
+            h = {"Referer": base + "/", "Origin": base}
+            if self.key:
+                h["X-Api-Key"] = self.key
+            body = None
+            if form is not None:
+                r = self.op.open(base + "/auth/get-csrf-token/", timeout=10)
+                form = {**form, "csrfmiddlewaretoken": json.load(r)["csrf_token"]}
+                body, h["Content-Type"] = urllib.parse.urlencode(form).encode(), "application/x-www-form-urlencoded"
+            elif data is not None:
+                body, h["Content-Type"] = json.dumps(data).encode(), "application/json"
+            for c in self.jar:
+                if c.name == "csrftoken":
+                    h["X-CSRFToken"] = c.value
+            q = urllib.request.Request(base + path, data=body, method=method, headers=h)
+            try:
+                r = self.op.open(q, timeout=30)
+                code, b, loc = r.status, r.read(), r.headers.get("Location") or ""
+            except urllib.error.HTTPError as e:
+                code, b, loc = e.code, e.read(), e.headers.get("Location") or ""
+            try:
+                j = json.loads(b)
+            except ValueError:
+                j = None
+            return code, j, loc
+
+
+    def sign_in(who):
+        c = Client()
+        code, _, loc = c.req("POST", "/auth/sign-in/", form={"email": targets["principals"][who], "password": PW, "next_path": ""})
+        return c, code, loc
+
+
+    def record(phase, probe, principal, code, j=None):
+        n = rows(j) if code == 200 else None
+        lines.append(f"{phase} {probe} {principal} {code}" + (f" n={len(n)}" if n is not None else ""))
+
+
+    # ---- resolve names to ids with the owner session (ids never reach the output) ----
+    owner, code, loc = sign_in("owner")
+    assert code == 302 and "error_code" not in loc
+    def get(path):
+        code, j, _ = owner.req("GET", path)
+        assert code == 200, (path, code)
+        return j
+    projects = {}
+    for slug in (NORTH, SOUTH):
+        projects[slug] = {p["identifier"]: p["id"] for p in rows(get(f"/api/workspaces/{slug}/projects/"))}
+
+    def target_id(records, name, *, private=False):
+        if name is not None:
+            return next((record["id"] for record in records if record["name"] == name), None)
+        ordered = sorted(records, key=lambda record: (record.get("sequence_id") or 0, record["name"]))
+        return next((record["id"] for record in ordered if (record.get("access") == 1) == private), None)
+
+    X = {}
+    for ident in ("ATL", "BOR", "CIN", "DEL"):
+        target = PROJECTS[ident]
+        slug = target["workspace"]
+        pid = projects[slug][target["identifier"]]
+        bp = f"/api/workspaces/{slug}/projects/{pid}"
+        name = target.get("fixture_name")
+        pages = rows(get(f"{bp}/pages/"))
+        item = target_id(rows(get(f"{bp}/issues/?per_page=500")), f"{name} item 01" if name else None)
+        if item is None:
+            raise ValueError("missing work item target")
+        X[ident] = {
+            "slug": slug, "pid": pid, "bp": bp, "item": item,
+            "cycle": target_id(rows(get(f"{bp}/cycles/")), "Sprint 1" if name else None),
+            "module": target_id(rows(get(f"{bp}/modules/")), "Launch" if name else None),
+            "page": target_id(pages, "Handbook" if name else None),
+            "private": target_id(pages, "Private notes" if name else None, private=True),
+        }
+        if ident == "ATL":
+            att = rows(get(f"{bp}/issues/{X[ident]['item']}/issue-attachments/"))
+            X[ident]["asset"] = att[0]["id"] if att else None
+
+    # ---- principals: sessions and API keys (keys are created on the disposable copy) ----
+    sessions = {"anon": Client()}
+    keys = {}
+    for who in WHO:
+        c, code, loc = sign_in(who) if who != "owner" else (owner, 302, "")
+        assert code == 302 and "error_code" not in loc
+        sessions[who] = c
+        code, j, _ = c.req("POST", "/api/users/api-tokens/", {"label": f"compat-{who}"})
+        assert code == 201, (who, code, j)
+        keys[who] = Client(key=j["token"])
+    keys["bogus"] = Client(key="plane_api_" + "0" * 32)
+    _, _, loc = Client().req("POST", "/auth/sign-in/", form={"email": targets["principals"]["pending"], "password": PW, "next_path": ""})
+    lines.append("R auth.sign-in pending " + (urllib.parse.parse_qs(urllib.parse.urlsplit(loc).query).get("error_code", ["none"])[0]))
+
+    def project_reads(ident):
+        x = X[ident]
+        bp, it = x["bp"], x["item"]
+        r = [("issues", f"{bp}/issues/?per_page=500"), ("issue", f"{bp}/issues/{it}/"),
+             ("comments", f"{bp}/issues/{it}/comments/"), ("links", f"{bp}/issues/{it}/issue-links/"),
+             ("relations", f"{bp}/issues/{it}/issue-relation/"), ("sub-issues", f"{bp}/issues/{it}/sub-issues/"),
+             ("attachments", f"{bp}/issues/{it}/issue-attachments/"), ("history", f"{bp}/issues/{it}/history/"),
+             ("archived-issues", f"{bp}/archived-issues/"), ("modules", f"{bp}/modules/"), ("cycles", f"{bp}/cycles/"),
+             ("views", f"{bp}/views/"), ("states", f"{bp}/states/"), ("labels", f"{bp}/issue-labels/"),
+             ("estimates", f"{bp}/estimates/"), ("members", f"{bp}/members/"), ("pages", f"{bp}/pages/"),
+             ("intake", f"{bp}/intake-issues/?status=-2,-1,0,1,2"), ("deploy-board", f"{bp}/project-deploy-boards/")]
+        if x["cycle"]:
+            r.append(("cycle-issues", f"{bp}/cycles/{x['cycle']}/cycle-issues/"))
+        if x["module"]:
+            r.append(("module-issues", f"{bp}/modules/{x['module']}/issues/"))
+        if x["page"]:
+            r.append(("page", f"{bp}/pages/{x['page']}/"))
+        if x["private"]:
+            r.append(("page-private", f"{bp}/pages/{x['private']}/"))
+        if x.get("asset"):
+            r.append(("asset", f"/api/assets/v2/workspaces/{x['slug']}/projects/{x['pid']}/issues/{it}/attachments/{x['asset']}/"))
+        return [(f"{ident}.{k}", p) for k, p in r]
+
+    def v1_reads(ident):
+        x = X[ident]; bp = f"/api/v1/workspaces/{x['slug']}/projects/{x['pid']}"
+        return [(f"{ident}.v1.project", f"{bp}/"), (f"{ident}.v1.issues", f"{bp}/issues/"),
+                (f"{ident}.v1.comments", f"{bp}/issues/{x['item']}/comments/")]
+
+    def ws_reads(slug, tag):
+        w = f"/api/workspaces/{slug}"
+        return [(f"{tag}.{k}", f"{w}/{p}") for k, p in (
+            ("workspace", ""), ("projects", "projects/"), ("members", "members/"), ("invitations", "invitations/"),
+            ("views", "views/"), ("favorites", "user-favorites/"), ("drafts", "draft-issues/"),
+            ("notifications", "users/notifications/"), ("webhooks", "webhooks/"), ("exports", "export-issues/?per_page=100&cursor=100:0:0"),
+            ("search", "search/?search=item"), ("stickies", "stickies/"))]
+
+    READS = [p for i in ("ATL", "BOR", "CIN", "DEL") for p in project_reads(i)] + ws_reads(NORTH, "north") + ws_reads(SOUTH, "south")
+    READS += [("user.me", "/api/users/me/"), ("user.tokens", "/api/users/api-tokens/")]
+    V1 = [p for i in ("ATL", "BOR", "CIN", "DEL") for p in v1_reads(i)] + [("north.v1.projects", f"/api/v1/workspaces/{NORTH}/projects/"), ("south.v1.projects", f"/api/v1/workspaces/{SOUTH}/projects/")]
+
+    def read_matrix(phase, who_list, key_list):
+        for who in who_list:
+            for probe, path in READS:
+                code, j, _ = sessions[who].req("GET", path)
+                record(phase, probe, who, code, j)
+        for who in key_list:
+            for probe, path in V1:
+                code, j, _ = keys[who].req("GET", path)
+                record(phase, probe, "key:" + who, code, j)
+
+    read_matrix("R", ["anon", *WHO], [*WHO, "bogus"])
+
+    # ---- S: access changes made by the owner, then the affected principals re-read ----
+    cin, atl = X["CIN"], X["ATL"]
+    ids = {who: sessions[who].req("GET", "/api/users/me/")[1]["id"] for who in WHO}
+    def pm_id(bp, uid):
+        for m in rows(owner.req("GET", f"{bp}/members/")[1]):
+            mid = m["member"]["id"] if isinstance(m.get("member"), dict) else m.get("member")
+            if mid == uid:
+                return m["id"]
+    code, _, _ = owner.req("PATCH", f"{cin['bp']}/members/{pm_id(cin['bp'], ids['member'])}/", {"role": 5})
+    lines.append(f"S change.reduce-member-CIN-20-to-5 owner {code}")
+    code, _, _ = owner.req("DELETE", f"{atl['bp']}/members/{pm_id(atl['bp'], ids['admin'])}/")
+    lines.append(f"S change.remove-admin-from-ATL owner {code}")
+    c = sessions["member"]
+    code, j, _ = c.req("POST", "/api/users/api-tokens/", {"label": "compat-revoked"})
+    revoked = Client(key=j["token"])
+    code, _, _ = c.req("DELETE", f"/api/users/api-tokens/{j['id']}/")
+    lines.append(f"S change.revoke-member-token member {code}")
+    keys["revoked"] = revoked
+    read_matrix("S", ["admin", "member"], ["admin", "member", "revoked"])
+
+    # ---- W: one create per object type and principal, on the disposable copy only ----
+    def writes(ident):
+        x = X[ident]
+        bp, it = x["bp"], x["item"]
+        return [
+            (f"{ident}.issue.create", "POST", f"{bp}/issues/", {"name": "compat write", "project_id": x["pid"], "state_id": x["completed"]}),
+            (f"{ident}.sub-issue.create", "POST", f"{bp}/issues/", {"name": "compat sub", "project_id": x["pid"], "parent_id": it}),
+            (f"{ident}.comment.create", "POST", f"{bp}/issues/{it}/comments/", {"comment_html": "<p>compat</p>"}),
+            (f"{ident}.link.create", "POST", f"{bp}/issues/{it}/issue-links/", {"title": "compat", "url": "https://docs.hercules.test/compat"}),
+            (f"{ident}.issue.update", "PATCH", f"{bp}/issues/{it}/", {"priority": "low"}),
+            (f"{ident}.attachment.presign", "POST", f"/api/assets/v2/workspaces/{x['slug']}/projects/{x['pid']}/issues/{it}/attachments/", {"name": "c.txt", "type": "text/plain", "size": 3}),
+            (f"{ident}.state.create", "POST", f"{bp}/states/", {"name": "compat", "color": "#123456", "group": "started"}),
+            (f"{ident}.label.create", "POST", f"{bp}/issue-labels/", {"name": "compat", "color": "#123456"}),
+            (f"{ident}.module.create", "POST", f"{bp}/modules/", {"name": "compat"}),
+            (f"{ident}.cycle.create", "POST", f"{bp}/cycles/", {"name": "compat", "project_id": x["pid"]}),
+            (f"{ident}.view.create", "POST", f"{bp}/views/", {"name": "compat", "filters": {}}),
+            (f"{ident}.page.create", "POST", f"{bp}/pages/", {"name": "compat", "access": 0}),
+            (f"{ident}.member.add-self-20", "POST", f"{bp}/members/", None),
+            (f"{ident}.intake.create", "POST", f"{bp}/intake-issues/", {"issue": {"name": "compat intake"}}),
+        ]
+    # Resolve earlier targets before W so one principal's writes cannot move another's target.
+    for ident in ("ATL", "BOR", "DEL"):
+        x = X[ident]
+        states = rows(get(f"{x['bp']}/states/"))
+        x["completed"] = next(row["id"] for row in states if row["group"] == "completed")
+        comments = rows(get(f"{x['bp']}/issues/{x['item']}/comments/"))
+        estimates = rows(get(f"{x['bp']}/estimates/"))
+        x["comment"] = next((row["id"] for row in comments or []), None)
+        x["estimate"] = next((row["id"] for row in estimates or []), None)
+    def write(client, probe, who, method, path, body=None):
+        code, data, _ = client.req(method, path, body)
+        record("W", probe, who, code)
+        return code, data
+
+    for who in WHO:
+        c = sessions[who]
+        for ident in ("ATL", "BOR", "DEL"):
+            project = X[ident]
+            bp, item = project["bp"], project["item"]
+            created = {}
+            for probe, method, path, body in writes(ident):
+                if body is None:
+                    body = {"members": [{"member_id": ids[who], "role": 20}]}
+                code, data = write(c, probe, who, method, path, body)
+                if code == 201 and isinstance(data, dict) and "id" in data:
+                    created[probe] = data["id"]
+            new_item = created.get(f"{ident}.issue.create")
+            new_sub = created.get(f"{ident}.sub-issue.create")
+            for action, method, path, body, target in (
+                ("issue.archive", "POST", f"issues/{new_item}/archive/", {}, new_item),
+                ("issue.restore", "DELETE", f"issues/{new_item}/archive/", None, new_item),
+                ("relation.create", "POST", f"issues/{item}/issue-relation/", {"relation_type": "relates_to", "issues": [new_item]}, new_item),
+                ("module.add", "POST", f"modules/{project['module']}/issues/", {"issues": [new_item]}, new_item and project["module"]),
+                ("cycle.add", "POST", f"cycles/{project['cycle']}/cycle-issues/", {"issues": [new_item]}, new_item and project["cycle"]),
+                ("issue.delete", "DELETE", f"issues/{new_sub}/", None, new_sub),
+            ):
+                probe = f"{ident}.{action}"
+                if target:
+                    write(c, probe, who, method, f"{bp}/{path}", body)
+                else:
+                    record("W", probe, who, "uncreated")
+            if project["comment"]:
+                write(c, f"{ident}.comment.react", who, "POST", f"{bp}/comments/{project['comment']}/reactions/", {"reaction": "128077"})
+            if project["estimate"]:
+                write(c, f"{ident}.estimate-point.create", who, "POST", f"{bp}/estimates/{project['estimate']}/estimate-points/",
+                      {"key": 10 + WHO.index(who), "value": str(10 + WHO.index(who))})
+            if ident == "ATL" and who == "owner":
+                write(c, "ATL.intakes.create", who, "POST", f"{bp}/intakes/", {"name": "Compatibility intake"})
+                page = f"{bp}/pages/{created['ATL.page.create']}/"
+                embed = f'<issue-embed-component entity_identifier="{item}" entity_name="issue"></issue-embed-component>'
+                code, _, _ = c.req("PATCH", page, {"description_html": f"<p>compat</p>{embed}"})
+                read_code, data, _ = c.req("GET", page)
+                assert read_code == 200
+                kept = "issue-embed-component" in (data["description_html"] or "")
+                lines.append(f"W ATL.page.embed owner {code} {'kept' if kept else 'stripped'}")
+        for slug, tag in ((NORTH, "north"), (SOUTH, "south")):
+            w = f"/api/workspaces/{slug}"
+            for probe, method, path, body in (
+                (f"{tag}.invite.create", "POST", f"{w}/invitations/", {"emails": [{"email": f"compat.{who}@{DOMAIN}", "role": 15}]}),
+                (f"{tag}.webhook.create", "POST", f"{w}/webhooks/", {"url": f"https://hooks.{DOMAIN}/compat-{who}", "project": True}),
+                (f"{tag}.draft.create", "POST", f"{w}/draft-issues/", {"name": "compat draft"}),
+                (f"{tag}.export.create", "POST", f"{w}/export-issues/", {"provider": "csv", "project": []}),
+                (f"{tag}.favorite.create", "POST", f"{w}/user-favorites/", {"entity_type": "project", "entity_identifier": X["ATL" if tag == "north" else "DEL"]["pid"], "project_id": X["ATL" if tag == "north" else "DEL"]["pid"]}),
+            ):
+                code, data = write(c, probe, who, method, path, body)
+                if probe.endswith(".webhook.create") and code == 201:
+                    write(c, f"{tag}.webhook.update", who, "PATCH", f"{path}{data['id']}/", {"issue": True})
+                if probe.endswith(".invite.create") and code in (200, 201):
+                    invitations = rows(get(f"{w}/invitations/")) or []
+                    invite = next(row for row in invitations if row["email"] == body["emails"][0]["email"])
+                    write(c, f"{tag}.invite.delete", who, "DELETE", f"{path}{invite['id']}/")
+            if who == "member" and slug == NORTH:
+                notifications = rows(c.req("GET", f"{w}/users/notifications/?type=assigned")[1])
+                assert notifications
+                write(c, f"{tag}.notification.mark-read", who, "POST", f"{w}/users/notifications/{notifications[0]['id']}/read/", {})
+        code, token, _ = c.req("POST", "/api/users/api-tokens/", {"label": f"compat-delete-{who}"})
+        assert code == 201
+        write(c, "user.token.delete", who, "DELETE", f"/api/users/api-tokens/{token['id']}/")
+    for who in WHO:
+        code, _, _ = keys[who].req("POST", f"/api/v1/workspaces/{X['ATL']['slug']}/projects/{X['ATL']['pid']}/issues/", {"name": "compat key write"})
+        record("W", "ATL.v1.issue.create", "key:" + who, code)
+    code, _, _ = keys["revoked"].req("POST", f"/api/v1/workspaces/{X['CIN']['slug']}/projects/{X['CIN']['pid']}/issues/", {"name": "x"})
+    record("W", "CIN.v1.issue.create", "key:revoked", code)
+
+    with open(out, "x", encoding="utf-8") as f:
+        f.write("\n".join(sorted(lines)) + "\n")
+    print(f"probes {len(lines)} -> {out}")
+
+
+if __name__ == "__main__":
+    try:
+        if len(sys.argv) != 5 or sys.argv[1] not in {"run", "compare"}:
+            sys.exit("Usage: matrix.py run BASE TARGETS OUT | compare EXPECTED ACTUAL DELTAS")
+        command = run if sys.argv[1] == "run" else compare
+        sys.exit(command(*sys.argv[2:]))
+    except (AssertionError, KeyError, OSError, StopIteration, TypeError, ValueError) as error:
+        # Exceptions from HTTP or JSON can contain target URLs or credentials.
+        sys.exit(f"FAILED: matrix {sys.argv[1]} ({type(error).__name__}); check targets and stack readiness")

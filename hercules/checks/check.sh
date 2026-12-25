@@ -5,7 +5,7 @@
 # WORK is reusable scratch space outside the checkout (about 3 GB per run).
 # SHA is the full commit to test. BASE is the remote head being pushed to (git rev-parse origin/main), an ancestor of SHA.
 # The diff checks (i18n-hardcoded, migration-guard) compare BASE..SHA, so a stale or equal BASE passes them without testing the change.
-# Supported host: Linux x86_64 with GNU tools, Docker Compose v2, git, Python 3.12+, uv, curl, tar, flock, ss, openssl, and free loopback ports 8088 and 8443.
+# Supported host: Linux x86_64 with GNU tools, Docker Compose v2, git, Python 3.12+, uv, curl, tar, flock, ss, openssl, and free loopback ports 8088 and 8443 (baseline), 8488 and 8843 (compat).
 # Allow 3 GiB RAM for containers, about 5 GB of images on first use, and 13–19 minutes per warm run.
 # PASS proves the exact SHA completed every check with the committed baseline; PENDING means missing evidence, never a pass.
 # Record: ~/.local/state/hercules/checks/<SHA>/record.txt on this machine only; another machine must run the gate there.
@@ -362,6 +362,30 @@ host_lane() {
     printf '%s\n' "$((SECONDS-begin))" > "$rec/host-seconds.txt"
 }
 
+compat_build_and_run() {
+    bash hercules/existing/build.sh "$sha" "$work/compat-images" || return
+    HERCULES_TAG=${sha:0:12} bash hercules/compat/compat.sh "$work/compat" hercules || return
+    grep -qE '^SI-1 PASS ' "$work/compat/compare-matrix.txt"
+}
+
+compat_lane() {
+    local version=compose=$docker_version fixture=$HOME/.local/state/hercules/fixture match
+    if ! match=$(git diff --name-only "$base" "$sha" -- apps/ packages/ deployments/ \
+        ':(glob,icase)**/dockerfile*' ':(glob,icase)**/docker-compose*' ':(glob,icase)**/compose*.yml' \
+        ':(glob,icase)**/compose*.yaml' ':(glob)**/.dockerignore' ':(glob)**/*.dockerfile' \
+        hercules/existing/ hercules/compat/); then
+        status compat FAIL 0 "$version" "could not determine changed paths"
+    elif [[ -z $match ]]; then
+        status compat ok 0 "$version" "skipped: no product path changed since BASE"
+    elif ! $docker_ready; then
+        status compat PENDING 0 "$version" "Docker unavailable"
+    elif [[ ! -s $fixture/manifest.txt || ! -s $fixture/plane.env || ! -s $fixture/password ]]; then
+        status compat PENDING 0 "$version" "kept fixture unavailable"
+    else
+        run compat "$version" "ran SI-1 fixture matrix" compat_build_and_run
+    fi
+}
+
 unit_flake_only() {
     local log=$rec/unit.log plain=$rec/unit-plain.log tasks
     [[ -f $log ]] || return 1
@@ -399,8 +423,9 @@ host_lane
 wait "$api_pid" || :
 api_pid=
 unit_retry
+compat_lane
 
-checks=(trivy semgrep headers tests install format lint types unit build i18n-sync i18n-scanner i18n-hardcoded ruff django-check migrations migration-guard baseline api)
+checks=(trivy semgrep headers tests install format lint types unit build i18n-sync i18n-scanner i18n-hardcoded ruff django-check migrations migration-guard baseline api compat)
 for name in "${checks[@]}"; do
     if [[ ! -s $rec/$name.status ]]; then
         status "$name" PENDING 0 "version=unavailable" "check did not finish"

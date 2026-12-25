@@ -1,0 +1,37 @@
+{
+  "workspaces": [
+    "w2-north",
+    "w2-south"
+  ],
+  "principals": {
+    "owner": "owner.w2@hercules.test",
+    "admin": "admin.w2@hercules.test",
+    "member": "member.w2@hercules.test",
+    "viewer": "viewer.w2@hercules.test",
+    "guest": "guest.w2@hercules.test",
+    "pending": "pending.w2@hercules.test"
+  },
+  "password_variable": "COMPAT_PASSWORD",
+  "projects": {
+    "ATL": {
+      "identifier": "ATL",
+      "fixture_name": "Atlas",
+      "workspace": "w2-north"
+    },
+    "BOR": {
+      "identifier": "BOR",
+      "fixture_name": "Borealis",
+      "workspace": "w2-north"
+    },
+    "CIN": {
+      "identifier": "CIN",
+      "fixture_name": "Cinder",
+      "workspace": "w2-north"
+    },
+    "DEL": {
+      "identifier": "DEL",
+      "fixture_name": "Delta",
+      "workspace": "w2-south"
+    }
+  }
+}

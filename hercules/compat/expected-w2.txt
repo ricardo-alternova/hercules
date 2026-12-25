@@ -1,0 +1,1376 @@
+R ATL.archived-issues admin 200 n=1
+R ATL.archived-issues anon 401
+R ATL.archived-issues guest 403
+R ATL.archived-issues member 200 n=1
+R ATL.archived-issues owner 200 n=1
+R ATL.archived-issues viewer 403
+R ATL.asset admin 302
+R ATL.asset anon 401
+R ATL.asset guest 403
+R ATL.asset member 302
+R ATL.asset owner 302
+R ATL.asset viewer 403
+R ATL.attachments admin 200 n=1
+R ATL.attachments anon 401
+R ATL.attachments guest 403
+R ATL.attachments member 200 n=1
+R ATL.attachments owner 200 n=1
+R ATL.attachments viewer 403
+R ATL.comments admin 200 n=2
+R ATL.comments anon 401
+R ATL.comments guest 403
+R ATL.comments member 200 n=2
+R ATL.comments owner 200 n=2
+R ATL.comments viewer 403
+R ATL.cycle-issues admin 200 n=2
+R ATL.cycle-issues anon 401
+R ATL.cycle-issues guest 403
+R ATL.cycle-issues member 200 n=2
+R ATL.cycle-issues owner 200 n=2
+R ATL.cycle-issues viewer 403
+R ATL.cycles admin 200 n=2
+R ATL.cycles anon 401
+R ATL.cycles guest 200 n=2
+R ATL.cycles member 200 n=2
+R ATL.cycles owner 200 n=2
+R ATL.cycles viewer 200 n=2
+R ATL.deploy-board admin 200
+R ATL.deploy-board anon 401
+R ATL.deploy-board guest 200
+R ATL.deploy-board member 200
+R ATL.deploy-board owner 200
+R ATL.deploy-board viewer 200
+R ATL.estimates admin 200 n=1
+R ATL.estimates anon 401
+R ATL.estimates guest 200 n=1
+R ATL.estimates member 200 n=1
+R ATL.estimates owner 200 n=1
+R ATL.estimates viewer 200 n=1
+R ATL.history admin 200 n=12
+R ATL.history anon 401
+R ATL.history guest 403
+R ATL.history member 200 n=12
+R ATL.history owner 200 n=12
+R ATL.history viewer 403
+R ATL.intake admin 200 n=5
+R ATL.intake anon 401
+R ATL.intake guest 200 n=0
+R ATL.intake member 200 n=5
+R ATL.intake owner 200 n=5
+R ATL.intake viewer 200 n=0
+R ATL.issue admin 200
+R ATL.issue anon 401
+R ATL.issue guest 403
+R ATL.issue member 200
+R ATL.issue owner 200
+R ATL.issue viewer 403
+R ATL.issues admin 200 n=12
+R ATL.issues anon 401
+R ATL.issues guest 200 n=0
+R ATL.issues member 200 n=12
+R ATL.issues owner 200 n=12
+R ATL.issues viewer 200 n=0
+R ATL.labels admin 200 n=3
+R ATL.labels anon 401
+R ATL.labels guest 200 n=3
+R ATL.labels member 200 n=3
+R ATL.labels owner 200 n=3
+R ATL.labels viewer 200 n=3
+R ATL.links admin 200 n=1
+R ATL.links anon 401
+R ATL.links guest 403
+R ATL.links member 200 n=1
+R ATL.links owner 200 n=1
+R ATL.links viewer 403
+R ATL.members admin 200 n=5
+R ATL.members anon 401
+R ATL.members guest 200 n=5
+R ATL.members member 200 n=5
+R ATL.members owner 200 n=5
+R ATL.members viewer 200 n=5
+R ATL.module-issues admin 200 n=1
+R ATL.module-issues anon 401
+R ATL.module-issues guest 403
+R ATL.module-issues member 200 n=1
+R ATL.module-issues owner 200 n=1
+R ATL.module-issues viewer 403
+R ATL.modules admin 200 n=2
+R ATL.modules anon 401
+R ATL.modules guest 200 n=2
+R ATL.modules member 200 n=2
+R ATL.modules owner 200 n=2
+R ATL.modules viewer 200 n=2
+R ATL.page admin 200
+R ATL.page anon 401
+R ATL.page guest 403
+R ATL.page member 200
+R ATL.page owner 200
+R ATL.page viewer 403
+R ATL.page-private admin 403
+R ATL.page-private anon 401
+R ATL.page-private guest 403
+R ATL.page-private member 403
+R ATL.page-private owner 200
+R ATL.page-private viewer 403
+R ATL.pages admin 200 n=2
+R ATL.pages anon 401
+R ATL.pages guest 200 n=0
+R ATL.pages member 200 n=2
+R ATL.pages owner 200 n=3
+R ATL.pages viewer 200 n=0
+R ATL.relations admin 200
+R ATL.relations anon 401
+R ATL.relations guest 403
+R ATL.relations member 200
+R ATL.relations owner 200
+R ATL.relations viewer 403
+R ATL.states admin 200 n=6
+R ATL.states anon 401
+R ATL.states guest 200 n=6
+R ATL.states member 200 n=6
+R ATL.states owner 200 n=6
+R ATL.states viewer 200 n=6
+R ATL.sub-issues admin 200
+R ATL.sub-issues anon 401
+R ATL.sub-issues guest 403
+R ATL.sub-issues member 200
+R ATL.sub-issues owner 200
+R ATL.sub-issues viewer 403
+R ATL.v1.comments key:admin 200 n=2
+R ATL.v1.comments key:bogus 403
+R ATL.v1.comments key:guest 404
+R ATL.v1.comments key:member 200 n=2
+R ATL.v1.comments key:owner 200 n=2
+R ATL.v1.comments key:viewer 404
+R ATL.v1.issues key:admin 200 n=12
+R ATL.v1.issues key:bogus 403
+R ATL.v1.issues key:guest 200 n=0
+R ATL.v1.issues key:member 200 n=12
+R ATL.v1.issues key:owner 200 n=12
+R ATL.v1.issues key:viewer 200 n=0
+R ATL.v1.project key:admin 200
+R ATL.v1.project key:bogus 403
+R ATL.v1.project key:guest 200
+R ATL.v1.project key:member 200
+R ATL.v1.project key:owner 200
+R ATL.v1.project key:viewer 200
+R ATL.views admin 200 n=1
+R ATL.views anon 401
+R ATL.views guest 200 n=0
+R ATL.views member 200 n=1
+R ATL.views owner 200 n=1
+R ATL.views viewer 200 n=0
+R BOR.archived-issues admin 200 n=0
+R BOR.archived-issues anon 401
+R BOR.archived-issues guest 403
+R BOR.archived-issues member 403
+R BOR.archived-issues owner 200 n=0
+R BOR.archived-issues viewer 200 n=0
+R BOR.attachments admin 200 n=0
+R BOR.attachments anon 401
+R BOR.attachments guest 403
+R BOR.attachments member 403
+R BOR.attachments owner 200 n=0
+R BOR.attachments viewer 200 n=0
+R BOR.comments admin 200 n=0
+R BOR.comments anon 401
+R BOR.comments guest 403
+R BOR.comments member 403
+R BOR.comments owner 200 n=0
+R BOR.comments viewer 200 n=0
+R BOR.cycles admin 200 n=0
+R BOR.cycles anon 401
+R BOR.cycles guest 200 n=0
+R BOR.cycles member 403
+R BOR.cycles owner 200 n=0
+R BOR.cycles viewer 200 n=0
+R BOR.deploy-board admin 200
+R BOR.deploy-board anon 401
+R BOR.deploy-board guest 200
+R BOR.deploy-board member 403
+R BOR.deploy-board owner 200
+R BOR.deploy-board viewer 200
+R BOR.estimates admin 200 n=0
+R BOR.estimates anon 401
+R BOR.estimates guest 200 n=0
+R BOR.estimates member 403
+R BOR.estimates owner 200 n=0
+R BOR.estimates viewer 200 n=0
+R BOR.history admin 200 n=1
+R BOR.history anon 401
+R BOR.history guest 403
+R BOR.history member 403
+R BOR.history owner 200 n=1
+R BOR.history viewer 200 n=1
+R BOR.intake admin 404
+R BOR.intake anon 401
+R BOR.intake guest 404
+R BOR.intake member 403
+R BOR.intake owner 404
+R BOR.intake viewer 404
+R BOR.issue admin 200
+R BOR.issue anon 401
+R BOR.issue guest 403
+R BOR.issue member 403
+R BOR.issue owner 200
+R BOR.issue viewer 200
+R BOR.issues admin 200 n=6
+R BOR.issues anon 401
+R BOR.issues guest 200 n=0
+R BOR.issues member 403
+R BOR.issues owner 200 n=6
+R BOR.issues viewer 200 n=6
+R BOR.labels admin 200 n=3
+R BOR.labels anon 401
+R BOR.labels guest 200 n=3
+R BOR.labels member 200 n=0
+R BOR.labels owner 200 n=3
+R BOR.labels viewer 200 n=3
+R BOR.links admin 200 n=0
+R BOR.links anon 401
+R BOR.links guest 403
+R BOR.links member 403
+R BOR.links owner 200 n=0
+R BOR.links viewer 200 n=0
+R BOR.members admin 200 n=4
+R BOR.members anon 401
+R BOR.members guest 200 n=4
+R BOR.members member 403
+R BOR.members owner 200 n=4
+R BOR.members viewer 200 n=4
+R BOR.modules admin 200 n=0
+R BOR.modules anon 401
+R BOR.modules guest 200 n=0
+R BOR.modules member 403
+R BOR.modules owner 200 n=0
+R BOR.modules viewer 200 n=0
+R BOR.pages admin 200 n=0
+R BOR.pages anon 401
+R BOR.pages guest 200 n=0
+R BOR.pages member 403
+R BOR.pages owner 200 n=0
+R BOR.pages viewer 200 n=0
+R BOR.relations admin 200
+R BOR.relations anon 401
+R BOR.relations guest 403
+R BOR.relations member 403
+R BOR.relations owner 200
+R BOR.relations viewer 200
+R BOR.states admin 200 n=6
+R BOR.states anon 401
+R BOR.states guest 200 n=6
+R BOR.states member 403
+R BOR.states owner 200 n=6
+R BOR.states viewer 200 n=6
+R BOR.sub-issues admin 200
+R BOR.sub-issues anon 401
+R BOR.sub-issues guest 403
+R BOR.sub-issues member 403
+R BOR.sub-issues owner 200
+R BOR.sub-issues viewer 200
+R BOR.v1.comments key:admin 200 n=0
+R BOR.v1.comments key:bogus 403
+R BOR.v1.comments key:guest 404
+R BOR.v1.comments key:member 403
+R BOR.v1.comments key:owner 200 n=0
+R BOR.v1.comments key:viewer 200 n=0
+R BOR.v1.issues key:admin 200 n=6
+R BOR.v1.issues key:bogus 403
+R BOR.v1.issues key:guest 200 n=0
+R BOR.v1.issues key:member 403
+R BOR.v1.issues key:owner 200 n=6
+R BOR.v1.issues key:viewer 200 n=6
+R BOR.v1.project key:admin 200
+R BOR.v1.project key:bogus 403
+R BOR.v1.project key:guest 200
+R BOR.v1.project key:member 404
+R BOR.v1.project key:owner 200
+R BOR.v1.project key:viewer 200
+R BOR.views admin 200 n=0
+R BOR.views anon 401
+R BOR.views guest 200 n=0
+R BOR.views member 403
+R BOR.views owner 200 n=0
+R BOR.views viewer 200 n=0
+R CIN.archived-issues admin 403
+R CIN.archived-issues anon 401
+R CIN.archived-issues guest 403
+R CIN.archived-issues member 200 n=0
+R CIN.archived-issues owner 200 n=0
+R CIN.archived-issues viewer 403
+R CIN.attachments admin 403
+R CIN.attachments anon 401
+R CIN.attachments guest 403
+R CIN.attachments member 200 n=0
+R CIN.attachments owner 200 n=0
+R CIN.attachments viewer 403
+R CIN.comments admin 403
+R CIN.comments anon 401
+R CIN.comments guest 403
+R CIN.comments member 200 n=0
+R CIN.comments owner 200 n=0
+R CIN.comments viewer 403
+R CIN.cycles admin 403
+R CIN.cycles anon 401
+R CIN.cycles guest 403
+R CIN.cycles member 200 n=0
+R CIN.cycles owner 200 n=0
+R CIN.cycles viewer 403
+R CIN.deploy-board admin 403
+R CIN.deploy-board anon 401
+R CIN.deploy-board guest 403
+R CIN.deploy-board member 200
+R CIN.deploy-board owner 200
+R CIN.deploy-board viewer 403
+R CIN.estimates admin 403
+R CIN.estimates anon 401
+R CIN.estimates guest 403
+R CIN.estimates member 200 n=0
+R CIN.estimates owner 200 n=0
+R CIN.estimates viewer 403
+R CIN.history admin 403
+R CIN.history anon 401
+R CIN.history guest 403
+R CIN.history member 200 n=2
+R CIN.history owner 200 n=2
+R CIN.history viewer 403
+R CIN.intake admin 403
+R CIN.intake anon 401
+R CIN.intake guest 403
+R CIN.intake member 404
+R CIN.intake owner 404
+R CIN.intake viewer 403
+R CIN.issue admin 403
+R CIN.issue anon 401
+R CIN.issue guest 403
+R CIN.issue member 200
+R CIN.issue owner 200
+R CIN.issue viewer 403
+R CIN.issues admin 403
+R CIN.issues anon 401
+R CIN.issues guest 403
+R CIN.issues member 200 n=3
+R CIN.issues owner 200 n=3
+R CIN.issues viewer 403
+R CIN.labels admin 200 n=0
+R CIN.labels anon 401
+R CIN.labels guest 200 n=0
+R CIN.labels member 200 n=3
+R CIN.labels owner 200 n=3
+R CIN.labels viewer 200 n=0
+R CIN.links admin 403
+R CIN.links anon 401
+R CIN.links guest 403
+R CIN.links member 200 n=0
+R CIN.links owner 200 n=0
+R CIN.links viewer 403
+R CIN.members admin 403
+R CIN.members anon 401
+R CIN.members guest 403
+R CIN.members member 200 n=2
+R CIN.members owner 200 n=2
+R CIN.members viewer 403
+R CIN.modules admin 403
+R CIN.modules anon 401
+R CIN.modules guest 403
+R CIN.modules member 200 n=0
+R CIN.modules owner 200 n=0
+R CIN.modules viewer 403
+R CIN.pages admin 403
+R CIN.pages anon 401
+R CIN.pages guest 403
+R CIN.pages member 200 n=0
+R CIN.pages owner 200 n=0
+R CIN.pages viewer 403
+R CIN.relations admin 403
+R CIN.relations anon 401
+R CIN.relations guest 403
+R CIN.relations member 200
+R CIN.relations owner 200
+R CIN.relations viewer 403
+R CIN.states admin 403
+R CIN.states anon 401
+R CIN.states guest 403
+R CIN.states member 200 n=6
+R CIN.states owner 200 n=6
+R CIN.states viewer 403
+R CIN.sub-issues admin 403
+R CIN.sub-issues anon 401
+R CIN.sub-issues guest 403
+R CIN.sub-issues member 200
+R CIN.sub-issues owner 200
+R CIN.sub-issues viewer 403
+R CIN.v1.comments key:admin 403
+R CIN.v1.comments key:bogus 403
+R CIN.v1.comments key:guest 403
+R CIN.v1.comments key:member 200 n=0
+R CIN.v1.comments key:owner 200 n=0
+R CIN.v1.comments key:viewer 403
+R CIN.v1.issues key:admin 403
+R CIN.v1.issues key:bogus 403
+R CIN.v1.issues key:guest 403
+R CIN.v1.issues key:member 200 n=3
+R CIN.v1.issues key:owner 200 n=3
+R CIN.v1.issues key:viewer 403
+R CIN.v1.project key:admin 200
+R CIN.v1.project key:bogus 403
+R CIN.v1.project key:guest 404
+R CIN.v1.project key:member 200
+R CIN.v1.project key:owner 200
+R CIN.v1.project key:viewer 200
+R CIN.views admin 403
+R CIN.views anon 401
+R CIN.views guest 403
+R CIN.views member 200 n=0
+R CIN.views owner 200 n=0
+R CIN.views viewer 403
+R DEL.archived-issues admin 403
+R DEL.archived-issues anon 401
+R DEL.archived-issues guest 403
+R DEL.archived-issues member 200 n=0
+R DEL.archived-issues owner 200 n=0
+R DEL.archived-issues viewer 403
+R DEL.attachments admin 403
+R DEL.attachments anon 401
+R DEL.attachments guest 403
+R DEL.attachments member 200 n=0
+R DEL.attachments owner 200 n=0
+R DEL.attachments viewer 403
+R DEL.comments admin 403
+R DEL.comments anon 401
+R DEL.comments guest 403
+R DEL.comments member 200 n=0
+R DEL.comments owner 200 n=0
+R DEL.comments viewer 403
+R DEL.cycles admin 403
+R DEL.cycles anon 401
+R DEL.cycles guest 200 n=0
+R DEL.cycles member 200 n=0
+R DEL.cycles owner 200 n=0
+R DEL.cycles viewer 403
+R DEL.deploy-board admin 403
+R DEL.deploy-board anon 401
+R DEL.deploy-board guest 200
+R DEL.deploy-board member 200
+R DEL.deploy-board owner 200
+R DEL.deploy-board viewer 403
+R DEL.estimates admin 403
+R DEL.estimates anon 401
+R DEL.estimates guest 200 n=1
+R DEL.estimates member 200 n=1
+R DEL.estimates owner 200 n=1
+R DEL.estimates viewer 403
+R DEL.history admin 403
+R DEL.history anon 401
+R DEL.history guest 403
+R DEL.history member 200 n=1
+R DEL.history owner 200 n=1
+R DEL.history viewer 403
+R DEL.intake admin 403
+R DEL.intake anon 401
+R DEL.intake guest 404
+R DEL.intake member 404
+R DEL.intake owner 404
+R DEL.intake viewer 403
+R DEL.issue admin 403
+R DEL.issue anon 401
+R DEL.issue guest 403
+R DEL.issue member 200
+R DEL.issue owner 200
+R DEL.issue viewer 403
+R DEL.issues admin 403
+R DEL.issues anon 401
+R DEL.issues guest 200 n=0
+R DEL.issues member 200 n=4
+R DEL.issues owner 200 n=4
+R DEL.issues viewer 403
+R DEL.labels admin 403
+R DEL.labels anon 401
+R DEL.labels guest 200 n=3
+R DEL.labels member 200 n=3
+R DEL.labels owner 200 n=3
+R DEL.labels viewer 403
+R DEL.links admin 403
+R DEL.links anon 401
+R DEL.links guest 403
+R DEL.links member 200 n=0
+R DEL.links owner 200 n=0
+R DEL.links viewer 403
+R DEL.members admin 403
+R DEL.members anon 401
+R DEL.members guest 200 n=3
+R DEL.members member 200 n=3
+R DEL.members owner 200 n=3
+R DEL.members viewer 403
+R DEL.modules admin 403
+R DEL.modules anon 401
+R DEL.modules guest 200 n=0
+R DEL.modules member 200 n=0
+R DEL.modules owner 200 n=0
+R DEL.modules viewer 403
+R DEL.pages admin 403
+R DEL.pages anon 401
+R DEL.pages guest 200 n=0
+R DEL.pages member 200 n=0
+R DEL.pages owner 200 n=0
+R DEL.pages viewer 403
+R DEL.relations admin 403
+R DEL.relations anon 401
+R DEL.relations guest 403
+R DEL.relations member 200
+R DEL.relations owner 200
+R DEL.relations viewer 403
+R DEL.states admin 403
+R DEL.states anon 401
+R DEL.states guest 200 n=6
+R DEL.states member 200 n=6
+R DEL.states owner 200 n=6
+R DEL.states viewer 403
+R DEL.sub-issues admin 403
+R DEL.sub-issues anon 401
+R DEL.sub-issues guest 403
+R DEL.sub-issues member 200
+R DEL.sub-issues owner 200
+R DEL.sub-issues viewer 403
+R DEL.v1.comments key:admin 403
+R DEL.v1.comments key:bogus 403
+R DEL.v1.comments key:guest 404
+R DEL.v1.comments key:member 200 n=0
+R DEL.v1.comments key:owner 200 n=0
+R DEL.v1.comments key:viewer 403
+R DEL.v1.issues key:admin 403
+R DEL.v1.issues key:bogus 403
+R DEL.v1.issues key:guest 200 n=0
+R DEL.v1.issues key:member 200 n=4
+R DEL.v1.issues key:owner 200 n=4
+R DEL.v1.issues key:viewer 403
+R DEL.v1.project key:admin 403
+R DEL.v1.project key:bogus 403
+R DEL.v1.project key:guest 200
+R DEL.v1.project key:member 200
+R DEL.v1.project key:owner 200
+R DEL.v1.project key:viewer 403
+R DEL.views admin 403
+R DEL.views anon 401
+R DEL.views guest 200 n=0
+R DEL.views member 200 n=0
+R DEL.views owner 200 n=0
+R DEL.views viewer 403
+R auth.sign-in pending 5060
+R north.drafts admin 200 n=0
+R north.drafts anon 401
+R north.drafts guest 200 n=0
+R north.drafts member 200 n=0
+R north.drafts owner 200 n=1
+R north.drafts viewer 200 n=0
+R north.exports admin 200 n=0
+R north.exports anon 401
+R north.exports guest 403
+R north.exports member 200 n=0
+R north.exports owner 200 n=0
+R north.exports viewer 200 n=0
+R north.favorites admin 200 n=0
+R north.favorites anon 401
+R north.favorites guest 403
+R north.favorites member 200 n=0
+R north.favorites owner 200 n=5
+R north.favorites viewer 200 n=0
+R north.invitations admin 200 n=2
+R north.invitations anon 401
+R north.invitations guest 403
+R north.invitations member 200 n=2
+R north.invitations owner 200 n=2
+R north.invitations viewer 200 n=2
+R north.members admin 200 n=6
+R north.members anon 401
+R north.members guest 200 n=6
+R north.members member 200 n=6
+R north.members owner 200 n=6
+R north.members viewer 200 n=6
+R north.notifications admin 200 n=6
+R north.notifications anon 401
+R north.notifications guest 200 n=0
+R north.notifications member 200 n=15
+R north.notifications owner 200 n=1
+R north.notifications viewer 200 n=0
+R north.projects admin 200 n=4
+R north.projects anon 401
+R north.projects guest 200 n=2
+R north.projects member 200 n=3
+R north.projects owner 200 n=4
+R north.projects viewer 200 n=4
+R north.search admin 200 n=18
+R north.search anon 401
+R north.search guest 200 n=0
+R north.search member 200 n=15
+R north.search owner 200 n=22
+R north.search viewer 200 n=6
+R north.stickies admin 200 n=0
+R north.stickies anon 401
+R north.stickies guest 200 n=0
+R north.stickies member 200 n=0
+R north.stickies owner 200 n=1
+R north.stickies viewer 200 n=0
+R north.v1.projects key:admin 200 n=4
+R north.v1.projects key:bogus 403
+R north.v1.projects key:guest 200 n=2
+R north.v1.projects key:member 200 n=3
+R north.v1.projects key:owner 200 n=4
+R north.v1.projects key:viewer 200 n=4
+R north.views admin 200 n=1
+R north.views anon 401
+R north.views guest 200 n=0
+R north.views member 200 n=1
+R north.views owner 200 n=1
+R north.views viewer 200 n=1
+R north.webhooks admin 200 n=1
+R north.webhooks anon 401
+R north.webhooks guest 403
+R north.webhooks member 403
+R north.webhooks owner 200 n=1
+R north.webhooks viewer 403
+R north.workspace admin 200
+R north.workspace anon 401
+R north.workspace guest 200
+R north.workspace member 200
+R north.workspace owner 200
+R north.workspace viewer 200
+R south.drafts admin 403
+R south.drafts anon 401
+R south.drafts guest 200 n=0
+R south.drafts member 200 n=0
+R south.drafts owner 200 n=1
+R south.drafts viewer 403
+R south.exports admin 403
+R south.exports anon 401
+R south.exports guest 200 n=0
+R south.exports member 200 n=0
+R south.exports owner 200 n=0
+R south.exports viewer 403
+R south.favorites admin 403
+R south.favorites anon 401
+R south.favorites guest 200 n=0
+R south.favorites member 200 n=0
+R south.favorites owner 200 n=0
+R south.favorites viewer 403
+R south.invitations admin 403
+R south.invitations anon 401
+R south.invitations guest 200 n=0
+R south.invitations member 200 n=0
+R south.invitations owner 200 n=0
+R south.invitations viewer 403
+R south.members admin 403
+R south.members anon 401
+R south.members guest 200 n=4
+R south.members member 200 n=4
+R south.members owner 200 n=4
+R south.members viewer 403
+R south.notifications admin 403
+R south.notifications anon 401
+R south.notifications guest 200 n=0
+R south.notifications member 200 n=0
+R south.notifications owner 200 n=0
+R south.notifications viewer 403
+R south.projects admin 403
+R south.projects anon 401
+R south.projects guest 200 n=2
+R south.projects member 200 n=2
+R south.projects owner 200 n=2
+R south.projects viewer 403
+R south.search admin 200 n=0
+R south.search anon 401
+R south.search guest 200 n=0
+R south.search member 200 n=4
+R south.search owner 200 n=5
+R south.search viewer 200 n=0
+R south.stickies admin 403
+R south.stickies anon 401
+R south.stickies guest 200 n=0
+R south.stickies member 200 n=0
+R south.stickies owner 200 n=1
+R south.stickies viewer 403
+R south.v1.projects key:admin 403
+R south.v1.projects key:bogus 403
+R south.v1.projects key:guest 200 n=2
+R south.v1.projects key:member 200 n=2
+R south.v1.projects key:owner 200 n=2
+R south.v1.projects key:viewer 403
+R south.views admin 403
+R south.views anon 401
+R south.views guest 200 n=0
+R south.views member 200 n=0
+R south.views owner 200 n=0
+R south.views viewer 403
+R south.webhooks admin 403
+R south.webhooks anon 401
+R south.webhooks guest 403
+R south.webhooks member 200 n=1
+R south.webhooks owner 200 n=1
+R south.webhooks viewer 403
+R south.workspace admin 404
+R south.workspace anon 401
+R south.workspace guest 200
+R south.workspace member 200
+R south.workspace owner 200
+R south.workspace viewer 404
+R user.me admin 200
+R user.me anon 401
+R user.me guest 200
+R user.me member 200
+R user.me owner 200
+R user.me viewer 200
+R user.tokens admin 200 n=1
+R user.tokens anon 401
+R user.tokens guest 200 n=1
+R user.tokens member 200 n=2
+R user.tokens owner 200 n=2
+R user.tokens viewer 200 n=1
+S ATL.archived-issues admin 403
+S ATL.archived-issues member 200 n=1
+S ATL.asset admin 403
+S ATL.asset member 302
+S ATL.attachments admin 403
+S ATL.attachments member 200 n=1
+S ATL.comments admin 403
+S ATL.comments member 200 n=2
+S ATL.cycle-issues admin 403
+S ATL.cycle-issues member 200 n=2
+S ATL.cycles admin 403
+S ATL.cycles member 200 n=2
+S ATL.deploy-board admin 403
+S ATL.deploy-board member 200
+S ATL.estimates admin 403
+S ATL.estimates member 200 n=1
+S ATL.history admin 403
+S ATL.history member 200 n=12
+S ATL.intake admin 403
+S ATL.intake member 200 n=5
+S ATL.issue admin 403
+S ATL.issue member 200
+S ATL.issues admin 403
+S ATL.issues member 200 n=12
+S ATL.labels admin 200 n=0
+S ATL.labels member 200 n=3
+S ATL.links admin 403
+S ATL.links member 200 n=1
+S ATL.members admin 403
+S ATL.members member 200 n=4
+S ATL.module-issues admin 403
+S ATL.module-issues member 200 n=1
+S ATL.modules admin 403
+S ATL.modules member 200 n=2
+S ATL.page admin 403
+S ATL.page member 200
+S ATL.page-private admin 403
+S ATL.page-private member 403
+S ATL.pages admin 403
+S ATL.pages member 200 n=2
+S ATL.relations admin 403
+S ATL.relations member 200
+S ATL.states admin 403
+S ATL.states member 200 n=6
+S ATL.sub-issues admin 403
+S ATL.sub-issues member 200
+S ATL.v1.comments key:admin 403
+S ATL.v1.comments key:member 200 n=2
+S ATL.v1.comments key:revoked 403
+S ATL.v1.issues key:admin 403
+S ATL.v1.issues key:member 200 n=12
+S ATL.v1.issues key:revoked 403
+S ATL.v1.project key:admin 200
+S ATL.v1.project key:member 200
+S ATL.v1.project key:revoked 403
+S ATL.views admin 403
+S ATL.views member 200 n=1
+S BOR.archived-issues admin 200 n=0
+S BOR.archived-issues member 403
+S BOR.attachments admin 200 n=0
+S BOR.attachments member 403
+S BOR.comments admin 200 n=0
+S BOR.comments member 403
+S BOR.cycles admin 200 n=0
+S BOR.cycles member 403
+S BOR.deploy-board admin 200
+S BOR.deploy-board member 403
+S BOR.estimates admin 200 n=0
+S BOR.estimates member 403
+S BOR.history admin 200 n=1
+S BOR.history member 403
+S BOR.intake admin 404
+S BOR.intake member 403
+S BOR.issue admin 200
+S BOR.issue member 403
+S BOR.issues admin 200 n=6
+S BOR.issues member 403
+S BOR.labels admin 200 n=3
+S BOR.labels member 200 n=0
+S BOR.links admin 200 n=0
+S BOR.links member 403
+S BOR.members admin 200 n=4
+S BOR.members member 403
+S BOR.modules admin 200 n=0
+S BOR.modules member 403
+S BOR.pages admin 200 n=0
+S BOR.pages member 403
+S BOR.relations admin 200
+S BOR.relations member 403
+S BOR.states admin 200 n=6
+S BOR.states member 403
+S BOR.sub-issues admin 200
+S BOR.sub-issues member 403
+S BOR.v1.comments key:admin 200 n=0
+S BOR.v1.comments key:member 403
+S BOR.v1.comments key:revoked 403
+S BOR.v1.issues key:admin 200 n=6
+S BOR.v1.issues key:member 403
+S BOR.v1.issues key:revoked 403
+S BOR.v1.project key:admin 200
+S BOR.v1.project key:member 404
+S BOR.v1.project key:revoked 403
+S BOR.views admin 200 n=0
+S BOR.views member 403
+S CIN.archived-issues admin 403
+S CIN.archived-issues member 403
+S CIN.attachments admin 403
+S CIN.attachments member 403
+S CIN.comments admin 403
+S CIN.comments member 403
+S CIN.cycles admin 403
+S CIN.cycles member 200 n=0
+S CIN.deploy-board admin 403
+S CIN.deploy-board member 200
+S CIN.estimates admin 403
+S CIN.estimates member 200 n=0
+S CIN.history admin 403
+S CIN.history member 403
+S CIN.intake admin 403
+S CIN.intake member 404
+S CIN.issue admin 403
+S CIN.issue member 403
+S CIN.issues admin 403
+S CIN.issues member 200 n=0
+S CIN.labels admin 200 n=0
+S CIN.labels member 200 n=3
+S CIN.links admin 403
+S CIN.links member 403
+S CIN.members admin 403
+S CIN.members member 200 n=2
+S CIN.modules admin 403
+S CIN.modules member 200 n=0
+S CIN.pages admin 403
+S CIN.pages member 200 n=0
+S CIN.relations admin 403
+S CIN.relations member 403
+S CIN.states admin 403
+S CIN.states member 200 n=6
+S CIN.sub-issues admin 403
+S CIN.sub-issues member 403
+S CIN.v1.comments key:admin 403
+S CIN.v1.comments key:member 404
+S CIN.v1.comments key:revoked 403
+S CIN.v1.issues key:admin 403
+S CIN.v1.issues key:member 200 n=0
+S CIN.v1.issues key:revoked 403
+S CIN.v1.project key:admin 200
+S CIN.v1.project key:member 200
+S CIN.v1.project key:revoked 403
+S CIN.views admin 403
+S CIN.views member 200 n=0
+S DEL.archived-issues admin 403
+S DEL.archived-issues member 200 n=0
+S DEL.attachments admin 403
+S DEL.attachments member 200 n=0
+S DEL.comments admin 403
+S DEL.comments member 200 n=0
+S DEL.cycles admin 403
+S DEL.cycles member 200 n=0
+S DEL.deploy-board admin 403
+S DEL.deploy-board member 200
+S DEL.estimates admin 403
+S DEL.estimates member 200 n=1
+S DEL.history admin 403
+S DEL.history member 200 n=1
+S DEL.intake admin 403
+S DEL.intake member 404
+S DEL.issue admin 403
+S DEL.issue member 200
+S DEL.issues admin 403
+S DEL.issues member 200 n=4
+S DEL.labels admin 403
+S DEL.labels member 200 n=3
+S DEL.links admin 403
+S DEL.links member 200 n=0
+S DEL.members admin 403
+S DEL.members member 200 n=3
+S DEL.modules admin 403
+S DEL.modules member 200 n=0
+S DEL.pages admin 403
+S DEL.pages member 200 n=0
+S DEL.relations admin 403
+S DEL.relations member 200
+S DEL.states admin 403
+S DEL.states member 200 n=6
+S DEL.sub-issues admin 403
+S DEL.sub-issues member 200
+S DEL.v1.comments key:admin 403
+S DEL.v1.comments key:member 200 n=0
+S DEL.v1.comments key:revoked 403
+S DEL.v1.issues key:admin 403
+S DEL.v1.issues key:member 200 n=4
+S DEL.v1.issues key:revoked 403
+S DEL.v1.project key:admin 403
+S DEL.v1.project key:member 200
+S DEL.v1.project key:revoked 403
+S DEL.views admin 403
+S DEL.views member 200 n=0
+S change.reduce-member-CIN-20-to-5 owner 200
+S change.remove-admin-from-ATL owner 204
+S change.revoke-member-token member 204
+S north.drafts admin 200 n=0
+S north.drafts member 200 n=0
+S north.exports admin 200 n=0
+S north.exports member 200 n=0
+S north.favorites admin 200 n=0
+S north.favorites member 200 n=0
+S north.invitations admin 200 n=2
+S north.invitations member 200 n=2
+S north.members admin 200 n=6
+S north.members member 200 n=6
+S north.notifications admin 200 n=6
+S north.notifications member 200 n=15
+S north.projects admin 200 n=4
+S north.projects member 200 n=3
+S north.search admin 200 n=6
+S north.search member 200 n=12
+S north.stickies admin 200 n=0
+S north.stickies member 200 n=0
+S north.v1.projects key:admin 200 n=4
+S north.v1.projects key:member 200 n=3
+S north.v1.projects key:revoked 403
+S north.views admin 200 n=1
+S north.views member 200 n=1
+S north.webhooks admin 200 n=1
+S north.webhooks member 403
+S north.workspace admin 200
+S north.workspace member 200
+S south.drafts admin 403
+S south.drafts member 200 n=0
+S south.exports admin 403
+S south.exports member 200 n=0
+S south.favorites admin 403
+S south.favorites member 200 n=0
+S south.invitations admin 403
+S south.invitations member 200 n=0
+S south.members admin 403
+S south.members member 200 n=4
+S south.notifications admin 403
+S south.notifications member 200 n=0
+S south.projects admin 403
+S south.projects member 200 n=2
+S south.search admin 200 n=0
+S south.search member 200 n=4
+S south.stickies admin 403
+S south.stickies member 200 n=0
+S south.v1.projects key:admin 403
+S south.v1.projects key:member 200 n=2
+S south.v1.projects key:revoked 403
+S south.views admin 403
+S south.views member 200 n=0
+S south.webhooks admin 403
+S south.webhooks member 200 n=1
+S south.workspace admin 404
+S south.workspace member 200
+S user.me admin 200
+S user.me member 200
+S user.tokens admin 200 n=1
+S user.tokens member 200 n=2
+W ATL.attachment.presign admin 403
+W ATL.attachment.presign guest 403
+W ATL.attachment.presign member 200
+W ATL.attachment.presign owner 200
+W ATL.attachment.presign viewer 403
+W ATL.comment.create admin 403
+W ATL.comment.create guest 400
+W ATL.comment.create member 201
+W ATL.comment.create owner 201
+W ATL.comment.create viewer 400
+W ATL.comment.react admin 403
+W ATL.comment.react guest 403
+W ATL.comment.react member 201
+W ATL.comment.react owner 201
+W ATL.comment.react viewer 403
+W ATL.cycle.add admin uncreated
+W ATL.cycle.add guest uncreated
+W ATL.cycle.add member 201
+W ATL.cycle.add owner 201
+W ATL.cycle.add viewer uncreated
+W ATL.cycle.create admin 403
+W ATL.cycle.create guest 403
+W ATL.cycle.create member 201
+W ATL.cycle.create owner 201
+W ATL.cycle.create viewer 403
+W ATL.estimate-point.create admin 403
+W ATL.estimate-point.create guest 403
+W ATL.estimate-point.create member 200
+W ATL.estimate-point.create owner 200
+W ATL.estimate-point.create viewer 403
+W ATL.intake.create admin 403
+W ATL.intake.create guest 200
+W ATL.intake.create member 200
+W ATL.intake.create owner 200
+W ATL.intake.create viewer 200
+W ATL.intakes.create owner 500
+W ATL.issue.archive admin uncreated
+W ATL.issue.archive guest uncreated
+W ATL.issue.archive member 200
+W ATL.issue.archive owner 200
+W ATL.issue.archive viewer uncreated
+W ATL.issue.create admin 403
+W ATL.issue.create guest 403
+W ATL.issue.create member 201
+W ATL.issue.create owner 201
+W ATL.issue.create viewer 403
+W ATL.issue.delete admin uncreated
+W ATL.issue.delete guest uncreated
+W ATL.issue.delete member 204
+W ATL.issue.delete owner 204
+W ATL.issue.delete viewer uncreated
+W ATL.issue.restore admin uncreated
+W ATL.issue.restore guest uncreated
+W ATL.issue.restore member 204
+W ATL.issue.restore owner 204
+W ATL.issue.restore viewer uncreated
+W ATL.issue.update admin 403
+W ATL.issue.update guest 403
+W ATL.issue.update member 204
+W ATL.issue.update owner 204
+W ATL.issue.update viewer 403
+W ATL.label.create admin 403
+W ATL.label.create guest 403
+W ATL.label.create member 403
+W ATL.label.create owner 201
+W ATL.label.create viewer 403
+W ATL.link.create admin 403
+W ATL.link.create guest 403
+W ATL.link.create member 400
+W ATL.link.create owner 201
+W ATL.link.create viewer 403
+W ATL.member.add-self-20 admin 403
+W ATL.member.add-self-20 guest 403
+W ATL.member.add-self-20 member 403
+W ATL.member.add-self-20 owner 201
+W ATL.member.add-self-20 viewer 403
+W ATL.module.add admin uncreated
+W ATL.module.add guest uncreated
+W ATL.module.add member 201
+W ATL.module.add owner 201
+W ATL.module.add viewer uncreated
+W ATL.module.create admin 403
+W ATL.module.create guest 403
+W ATL.module.create member 400
+W ATL.module.create owner 201
+W ATL.module.create viewer 403
+W ATL.page.create admin 403
+W ATL.page.create guest 403
+W ATL.page.create member 201
+W ATL.page.create owner 201
+W ATL.page.create viewer 403
+W ATL.page.embed owner 200 stripped
+W ATL.relation.create admin uncreated
+W ATL.relation.create guest uncreated
+W ATL.relation.create member 201
+W ATL.relation.create owner 201
+W ATL.relation.create viewer uncreated
+W ATL.state.create admin 403
+W ATL.state.create guest 403
+W ATL.state.create member 403
+W ATL.state.create owner 200
+W ATL.state.create viewer 403
+W ATL.sub-issue.create admin 403
+W ATL.sub-issue.create guest 403
+W ATL.sub-issue.create member 201
+W ATL.sub-issue.create owner 201
+W ATL.sub-issue.create viewer 403
+W ATL.v1.issue.create key:admin 403
+W ATL.v1.issue.create key:guest 403
+W ATL.v1.issue.create key:member 201
+W ATL.v1.issue.create key:owner 201
+W ATL.v1.issue.create key:viewer 403
+W ATL.view.create admin 403
+W ATL.view.create guest 201
+W ATL.view.create member 201
+W ATL.view.create owner 201
+W ATL.view.create viewer 201
+W BOR.attachment.presign admin 200
+W BOR.attachment.presign guest 403
+W BOR.attachment.presign member 403
+W BOR.attachment.presign owner 200
+W BOR.attachment.presign viewer 200
+W BOR.comment.create admin 201
+W BOR.comment.create guest 400
+W BOR.comment.create member 403
+W BOR.comment.create owner 201
+W BOR.comment.create viewer 201
+W BOR.cycle.add admin uncreated
+W BOR.cycle.add guest uncreated
+W BOR.cycle.add member uncreated
+W BOR.cycle.add owner uncreated
+W BOR.cycle.add viewer uncreated
+W BOR.cycle.create admin 201
+W BOR.cycle.create guest 403
+W BOR.cycle.create member 403
+W BOR.cycle.create owner 201
+W BOR.cycle.create viewer 201
+W BOR.intake.create admin 500
+W BOR.intake.create guest 500
+W BOR.intake.create member 403
+W BOR.intake.create owner 500
+W BOR.intake.create viewer 500
+W BOR.issue.archive admin 200
+W BOR.issue.archive guest uncreated
+W BOR.issue.archive member uncreated
+W BOR.issue.archive owner 200
+W BOR.issue.archive viewer 200
+W BOR.issue.create admin 201
+W BOR.issue.create guest 403
+W BOR.issue.create member 403
+W BOR.issue.create owner 201
+W BOR.issue.create viewer 201
+W BOR.issue.delete admin 204
+W BOR.issue.delete guest uncreated
+W BOR.issue.delete member uncreated
+W BOR.issue.delete owner 204
+W BOR.issue.delete viewer 204
+W BOR.issue.restore admin 204
+W BOR.issue.restore guest uncreated
+W BOR.issue.restore member uncreated
+W BOR.issue.restore owner 204
+W BOR.issue.restore viewer 204
+W BOR.issue.update admin 204
+W BOR.issue.update guest 403
+W BOR.issue.update member 403
+W BOR.issue.update owner 204
+W BOR.issue.update viewer 204
+W BOR.label.create admin 400
+W BOR.label.create guest 403
+W BOR.label.create member 403
+W BOR.label.create owner 201
+W BOR.label.create viewer 403
+W BOR.link.create admin 400
+W BOR.link.create guest 403
+W BOR.link.create member 403
+W BOR.link.create owner 201
+W BOR.link.create viewer 400
+W BOR.member.add-self-20 admin 201
+W BOR.member.add-self-20 guest 403
+W BOR.member.add-self-20 member 403
+W BOR.member.add-self-20 owner 201
+W BOR.member.add-self-20 viewer 403
+W BOR.module.add admin uncreated
+W BOR.module.add guest uncreated
+W BOR.module.add member uncreated
+W BOR.module.add owner uncreated
+W BOR.module.add viewer uncreated
+W BOR.module.create admin 400
+W BOR.module.create guest 403
+W BOR.module.create member 403
+W BOR.module.create owner 201
+W BOR.module.create viewer 400
+W BOR.page.create admin 201
+W BOR.page.create guest 403
+W BOR.page.create member 403
+W BOR.page.create owner 201
+W BOR.page.create viewer 201
+W BOR.relation.create admin 201
+W BOR.relation.create guest uncreated
+W BOR.relation.create member uncreated
+W BOR.relation.create owner 201
+W BOR.relation.create viewer 201
+W BOR.state.create admin 400
+W BOR.state.create guest 403
+W BOR.state.create member 403
+W BOR.state.create owner 200
+W BOR.state.create viewer 403
+W BOR.sub-issue.create admin 201
+W BOR.sub-issue.create guest 403
+W BOR.sub-issue.create member 403
+W BOR.sub-issue.create owner 201
+W BOR.sub-issue.create viewer 201
+W BOR.view.create admin 201
+W BOR.view.create guest 201
+W BOR.view.create member 403
+W BOR.view.create owner 201
+W BOR.view.create viewer 201
+W CIN.v1.issue.create key:revoked 403
+W DEL.attachment.presign admin 403
+W DEL.attachment.presign guest 403
+W DEL.attachment.presign member 200
+W DEL.attachment.presign owner 200
+W DEL.attachment.presign viewer 403
+W DEL.comment.create admin 403
+W DEL.comment.create guest 400
+W DEL.comment.create member 201
+W DEL.comment.create owner 201
+W DEL.comment.create viewer 403
+W DEL.cycle.add admin uncreated
+W DEL.cycle.add guest uncreated
+W DEL.cycle.add member uncreated
+W DEL.cycle.add owner uncreated
+W DEL.cycle.add viewer uncreated
+W DEL.cycle.create admin 403
+W DEL.cycle.create guest 403
+W DEL.cycle.create member 201
+W DEL.cycle.create owner 201
+W DEL.cycle.create viewer 403
+W DEL.estimate-point.create admin 403
+W DEL.estimate-point.create guest 403
+W DEL.estimate-point.create member 200
+W DEL.estimate-point.create owner 200
+W DEL.estimate-point.create viewer 403
+W DEL.intake.create admin 403
+W DEL.intake.create guest 500
+W DEL.intake.create member 500
+W DEL.intake.create owner 500
+W DEL.intake.create viewer 403
+W DEL.issue.archive admin uncreated
+W DEL.issue.archive guest uncreated
+W DEL.issue.archive member 200
+W DEL.issue.archive owner 200
+W DEL.issue.archive viewer uncreated
+W DEL.issue.create admin 403
+W DEL.issue.create guest 403
+W DEL.issue.create member 201
+W DEL.issue.create owner 201
+W DEL.issue.create viewer 403
+W DEL.issue.delete admin uncreated
+W DEL.issue.delete guest uncreated
+W DEL.issue.delete member 204
+W DEL.issue.delete owner 204
+W DEL.issue.delete viewer uncreated
+W DEL.issue.restore admin uncreated
+W DEL.issue.restore guest uncreated
+W DEL.issue.restore member 204
+W DEL.issue.restore owner 204
+W DEL.issue.restore viewer uncreated
+W DEL.issue.update admin 403
+W DEL.issue.update guest 403
+W DEL.issue.update member 204
+W DEL.issue.update owner 204
+W DEL.issue.update viewer 403
+W DEL.label.create admin 403
+W DEL.label.create guest 403
+W DEL.label.create member 400
+W DEL.label.create owner 201
+W DEL.label.create viewer 403
+W DEL.link.create admin 403
+W DEL.link.create guest 403
+W DEL.link.create member 400
+W DEL.link.create owner 201
+W DEL.link.create viewer 403
+W DEL.member.add-self-20 admin 403
+W DEL.member.add-self-20 guest 403
+W DEL.member.add-self-20 member 201
+W DEL.member.add-self-20 owner 201
+W DEL.member.add-self-20 viewer 403
+W DEL.module.add admin uncreated
+W DEL.module.add guest uncreated
+W DEL.module.add member uncreated
+W DEL.module.add owner uncreated
+W DEL.module.add viewer uncreated
+W DEL.module.create admin 403
+W DEL.module.create guest 403
+W DEL.module.create member 400
+W DEL.module.create owner 201
+W DEL.module.create viewer 403
+W DEL.page.create admin 403
+W DEL.page.create guest 403
+W DEL.page.create member 201
+W DEL.page.create owner 201
+W DEL.page.create viewer 403
+W DEL.relation.create admin uncreated
+W DEL.relation.create guest uncreated
+W DEL.relation.create member 201
+W DEL.relation.create owner 201
+W DEL.relation.create viewer uncreated
+W DEL.state.create admin 403
+W DEL.state.create guest 403
+W DEL.state.create member 400
+W DEL.state.create owner 200
+W DEL.state.create viewer 403
+W DEL.sub-issue.create admin 403
+W DEL.sub-issue.create guest 403
+W DEL.sub-issue.create member 201
+W DEL.sub-issue.create owner 201
+W DEL.sub-issue.create viewer 403
+W DEL.view.create admin 403
+W DEL.view.create guest 201
+W DEL.view.create member 201
+W DEL.view.create owner 201
+W DEL.view.create viewer 403
+W north.draft.create admin 201
+W north.draft.create guest 201
+W north.draft.create member 201
+W north.draft.create owner 201
+W north.draft.create viewer 201
+W north.export.create admin 200
+W north.export.create guest 403
+W north.export.create member 200
+W north.export.create owner 200
+W north.export.create viewer 200
+W north.favorite.create admin 404
+W north.favorite.create guest 403
+W north.favorite.create member 200
+W north.favorite.create owner 200
+W north.favorite.create viewer 200
+W north.invite.create admin 200
+W north.invite.create guest 403
+W north.invite.create member 200
+W north.invite.create owner 200
+W north.invite.create viewer 200
+W north.invite.delete admin 204
+W north.invite.delete member 204
+W north.invite.delete owner 204
+W north.invite.delete viewer 204
+W north.notification.mark-read member 200
+W north.webhook.create admin 201
+W north.webhook.create guest 403
+W north.webhook.create member 403
+W north.webhook.create owner 201
+W north.webhook.create viewer 403
+W north.webhook.update admin 200
+W north.webhook.update owner 200
+W south.draft.create admin 403
+W south.draft.create guest 201
+W south.draft.create member 201
+W south.draft.create owner 201
+W south.draft.create viewer 403
+W south.export.create admin 403
+W south.export.create guest 200
+W south.export.create member 200
+W south.export.create owner 200
+W south.export.create viewer 403
+W south.favorite.create admin 403
+W south.favorite.create guest 200
+W south.favorite.create member 200
+W south.favorite.create owner 200
+W south.favorite.create viewer 403
+W south.invite.create admin 403
+W south.invite.create guest 200
+W south.invite.create member 200
+W south.invite.create owner 200
+W south.invite.create viewer 403
+W south.invite.delete guest 204
+W south.invite.delete member 204
+W south.invite.delete owner 204
+W south.webhook.create admin 403
+W south.webhook.create guest 403
+W south.webhook.create member 201
+W south.webhook.create owner 201
+W south.webhook.create viewer 403
+W south.webhook.update member 200
+W south.webhook.update owner 200
+W user.token.delete admin 204
+W user.token.delete guest 204
+W user.token.delete member 204
+W user.token.delete owner 204
+W user.token.delete viewer 204
