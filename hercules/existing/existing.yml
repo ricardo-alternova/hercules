@@ -1,0 +1,22 @@
+# Copyright (c) 2026 the Hercules contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+services:
+  web: {image: "hercules/web:${HERCULES_TAG:?}"}
+  space: {image: "hercules/space:${HERCULES_TAG:?}"}
+  admin: {image: "hercules/admin:${HERCULES_TAG:?}"}
+  live: {image: "hercules/live:${HERCULES_TAG:?}"}
+  proxy: {image: "hercules/proxy:${HERCULES_TAG:?}"}
+  worker: {image: "hercules/backend:${HERCULES_TAG:?}"}
+  beat-worker: {image: "hercules/backend:${HERCULES_TAG:?}"}
+  migrator: {image: "hercules/backend:${HERCULES_TAG:?}", profiles: [fresh]}
+  api:
+    image: "hercules/backend:${HERCULES_TAG:?}"
+    command:
+      - bash
+      - -ec
+      - |
+        python manage.py wait_for_db
+        python manage.py wait_for_migrations
+        python manage.py clear_cache
+        python manage.py collectstatic --noinput
+        exec gunicorn -w "$$GUNICORN_WORKERS" -k uvicorn.workers.UvicornWorker plane.asgi:application --bind 0.0.0.0:"$${PORT:-8000}" --max-requests 1200 --max-requests-jitter 1000 --access-logfile -
