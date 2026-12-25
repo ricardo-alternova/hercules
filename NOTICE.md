@@ -10,5 +10,8 @@ The unmodified source is commit `940e27cb8a31c153d9a96cc17934235c0149c9c8` of ht
 
 - 2026-12-24: Removed the upstream GitHub Actions workflows (`.github/workflows/`) and the upstream `CODEOWNERS` file. Added this notice.
 - 2026-12-25: Added the agent service: versioned MCP tools for work items, pages, modules, cycles and saved views at /api/v1/mcp/, with a local stdio adapter in hercules/mcp/. Existing APIs are unchanged.
+- 2026-12-25: Added file tools to the agent service: verified uploads (size and sha256 checked before an upload is finished, which happens once), file metadata, image content, short-lived download links, attachment listing, and images and work-item links inside page and work-item text.
+- 2026-12-25: Work-item embeds (issue-embed-component) in page and work-item HTML are no longer removed when saved through the API.
+- 2026-12-25: Fixed page version history, which upstream v1.5.3 never recorded because of an attribute error.
 
 Each later change is listed here with its date; the commit history has the details.

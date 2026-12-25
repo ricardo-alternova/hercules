@@ -33,6 +33,7 @@ from .dispatch import ToolError, array_page, call, cursor_args, tool_path
 from .idempotency import idempotent, unavailable
 from .revision import object_url, read_object, update_object, write_page_content
 from .tools import RESOURCES, TOOLS
+from . import files
 
 SUPPORTED = ("2025-11-25", "2025-06-18")
 REQUEST_ID = re.compile(r"[A-Za-z0-9._:-]{1,64}")
@@ -137,6 +138,8 @@ def perform_write(request, name, tool, args, token_id):
     kind = tool.resource
     if kind == "cycle":
         args = normalize_cycle_dates(args)
+    if kind in ("work_item", "page"):
+        files.check_inline(args)
     path = tool_path(tool, args)
     data = {FIELD_MAP.get(field, field): args[field] for field in tool.fields if field in args}
     if tool.method == "PATCH":
@@ -189,6 +192,20 @@ def run_tool(request, name, args, token_id):
             else "Check the arguments against the tool schema."
         )
         raise ToolError("invalid_argument", message, field=field)
+    if name in files.READ_TOOLS:
+        return files.READ_TOOLS[name](request, args)
+    if name in ("create_upload", "finalize_upload"):
+        return idempotent(
+            token_id,
+            name,
+            args,
+            lambda: (
+                files.create_upload(request, args, token_id)
+                if name == "create_upload"
+                else files.finalize_upload(request, args)
+            ),
+            lambda ref: files.replay(request, name, args, ref),
+        )
     if tool.method != "GET":
         return idempotent(
             token_id,
@@ -419,11 +436,12 @@ class MCPView(View):
         LOGGER.info(
             f"tool={name} outcome={outcome} duration_ms={duration_ms} request_id={request.mcp_id} token_id={token_id}"
         )
+        image = result.pop("_image", None) if isinstance(result, dict) else None
         response = rpc_result(
             rpc_id,
             {
                 "structuredContent": result,
-                "content": [{"type": "text", "text": json.dumps(result)}],
+                "content": [{"type": "text", "text": json.dumps(result)}] + ([image] if image else []),
                 "isError": error is not None,
             },
         )

@@ -43,3 +43,16 @@ class TestInlineStyleFiltering:
         assert "color:red" in clean_html
         for dropped in ("position", "inset", "z-index", "url(", "evil.example"):
             assert dropped not in clean_html
+
+
+def test_work_item_embed_retains_editor_attributes_in_input_order():
+    html = (
+        '<issue-embed-component entity_name="issue" entity_identifier="a" '
+        'project_identifier="MCP" workspace_identifier="mcp" id="embed"></issue-embed-component>'
+    )
+    assert _clean(html) == html
+
+
+def test_work_item_embed_strips_event_handler_and_script():
+    clean = _clean('<issue-embed-component onclick="alert(1)"></issue-embed-component><script>alert(2)</script>')
+    assert clean == "<issue-embed-component></issue-embed-component>"

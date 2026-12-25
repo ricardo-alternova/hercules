@@ -19,7 +19,7 @@ from jsonschema import Draft202012Validator
 def test_initialize_and_schemas(rpc, asked, protocol):
     assert rpc("initialize", {"protocolVersion": asked}).json()["result"]["protocolVersion"] == protocol
     tools = rpc("tools/list").json()["result"]["tools"]
-    assert len({tool["name"] for tool in tools}) == 33
+    assert len({tool["name"] for tool in tools}) == 38
     assert all(isinstance(tool.get("description"), str) and tool["description"] for tool in tools)
     by_name = {tool["name"]: tool for tool in tools}
     assert "slug" in by_name["list_projects"]["inputSchema"]["properties"]["workspace"]["description"]
