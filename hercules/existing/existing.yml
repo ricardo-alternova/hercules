@@ -14,6 +14,8 @@ services:
   beat-worker: {image: "hercules/backend:${HERCULES_TAG:?}"}
   migrator: {image: "hercules/backend:${HERCULES_TAG:?}", profiles: [fresh]}
   api:
+    environment:
+      LIVE_BASE_URL: http://live:3000
     image: "hercules/backend:${HERCULES_TAG:?}"
     command:
       - bash

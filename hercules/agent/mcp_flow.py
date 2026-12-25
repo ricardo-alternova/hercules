@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 the Hercules contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Exercise the stdio adapter on a disposable fixture copy with MCP_PASSWORD."""
+import base64
+from contextlib import ExitStack, contextmanager
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from calls import Client  # noqa: E402
+
+
+class FlowError(RuntimeError):
+    pass
+
+
+def require(condition, message):
+    if not condition:
+        raise FlowError(message)
+
+
+def http(client, method, path, data=None):
+    status, body, _ = client.req(method, path, data)
+    require(200 <= status < 300, f"{method} {path} returned HTTP {status}")
+    return body
+
+
+def token(client):
+    return http(client, "POST", "/api/users/api-tokens/", {"label": "w3-mcp"})["token"]
+
+
+@contextmanager
+def adapter(base, key):
+    env = {**os.environ, "HERCULES_URL": base, "HERCULES_API_KEY": key, "NO_PROXY": "localhost,127.0.0.1"}
+    with subprocess.Popen(
+        ["python3", "-I", str(HERE.parent / "mcp/stdio.py")], executable=sys.executable, env=env,
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+    ) as process:
+        sequence = 0
+
+        def exchange(method, params=None, notify=False):
+            nonlocal sequence
+            sequence += 1
+            message = {"jsonrpc": "2.0", "method": method, "params": params or {}}
+            if not notify:
+                message["id"] = sequence
+            process.stdin.write(json.dumps(message) + "\n")
+            process.stdin.flush()
+            if notify:
+                return None
+            line = process.stdout.readline()
+            require(bool(line), "stdio adapter closed its response stream")
+            reply = json.loads(line)
+            require(reply.get("id") == sequence and reply.get("jsonrpc") == "2.0", "invalid stdio response framing")
+            return reply
+
+        try:
+            initialized = exchange("initialize", {"protocolVersion": "2025-06-18"})
+            require(initialized.get("result", {}).get("protocolVersion") == "2025-06-18", "protocol negotiation failed")
+            exchange("notifications/initialized", notify=True)
+            yield exchange
+        finally:
+            process.stdin.close()
+            process.wait(timeout=65)
+
+
+def invoke(exchange, tool, args, expected=None):
+    response = exchange("tools/call", {"name": tool, "arguments": args})
+    if "error" in response:
+        error = response["error"].get("data", {})
+        if expected is not None and (error.get("code"), error.get("http_status")) == expected:
+            return error
+        raise FlowError(f"{tool} protocol error {error.get('code', response['error']['code'])}")
+    result = response["result"]["structuredContent"]
+    if response["result"]["isError"]:
+        error = result["error"]
+        require((error["code"], error["http_status"]) == expected,
+                f"{tool} returned {error['code']} ({error['http_status']})")
+        return error
+    require(expected is None, f"{tool} unexpectedly succeeded")
+    return result
+
+
+def run(base, password):
+    users = {}
+    for role in ("owner", "member", "viewer"):
+        users[role] = Client(base)
+        users[role].login(f"{role}.w2@hercules.test", password)
+    owner = users["owner"]
+    slug = "w3-mcp"
+    workspace_path = f"/api/workspaces/{slug}"
+    http(owner, "POST", "/api/workspaces/", {"name": "MCP Fixture", "slug": slug, "organization_size": "2-10"})
+    owner_key = token(owner)
+    v1 = Client(base, owner_key)
+    project = http(v1, "POST", f"/api/v1/workspaces/{slug}/projects/", {"name": "MCP Project", "identifier": "MCP"})
+    project_id = project["id"]
+    path = f"{workspace_path}/projects/{project_id}"
+    http(owner, "PATCH", path + "/", {"module_view": True, "cycle_view": True, "issue_views_view": True})
+    for role in ("member", "viewer"):
+        email = f"{role}.w2@hercules.test"
+        http(owner, "POST", workspace_path + "/invitations/", {"emails": [{"email": email, "role": 15}]})
+        invites = http(owner, "GET", workspace_path + "/invitations/")
+        invite = next(invite for invite in invites if invite["email"] == email)
+        http(users[role], "POST", workspace_path + f"/invitations/{invite['id']}/join/",
+             {"token": invite["token"], "accepted": True})
+        if role == "member":
+            member_id = http(users[role], "GET", "/api/users/me/")["id"]
+            http(owner, "POST", path + "/members/", {"members": [{"member_id": member_id, "role": 15}]})
+    workspace = {"workspace": slug}
+    scope = {**workspace, "project_id": project_id}
+
+    with ExitStack() as sessions:
+        agent = sessions.enter_context(adapter(base, owner_key))
+        other = sessions.enter_context(adapter(base, token(users["member"])))
+        outsider = sessions.enter_context(adapter(base, token(users["viewer"])))
+        tools = agent("tools/list")["result"]["tools"]
+        require(len({tool["name"] for tool in tools}) == 32 and all(
+            tool["inputSchema"]["type"] == tool["outputSchema"]["type"] == "object" for tool in tools
+        ), "tool schemas missing")
+        print("PASS 32 tools with input and output schemas")
+        projects = invoke(agent, "list_projects", workspace)["items"]
+        states = invoke(agent, "list_states", scope)["items"]
+        members = invoke(agent, "list_members", scope)["items"]
+        require(any(item["id"] == project_id for item in projects) and len(states) > 1 and len(members) >= 2, "context incomplete")
+        print("PASS project, state and member context")
+        create = {**scope, "name": "Synthetic MCP item", "idempotency_key": "item"}
+        item = invoke(agent, "create_work_item", create)["work_item"]
+        replay = invoke(agent, "create_work_item", create)
+        require(replay["work_item"]["id"] == item["id"] and replay["replayed"], "work item replay diverged")
+        item_scope = {**scope, "id": item["id"]}
+        old_item = invoke(agent, "get_work_item", item_scope)
+        state = next(entry["id"] for entry in states if entry["id"] != item["state"])
+        new_item = invoke(agent, "update_work_item", {
+            **item_scope, "state_id": state, "revision": old_item["revision"], "idempotency_key": "item-state",
+        })
+        require(new_item["work_item"]["state"] == state and new_item["revision"] != old_item["revision"], "state was not updated")
+        invoke(agent, "add_comment", {**item_scope, "comment_html": "<p>Synthetic comment</p>", "idempotency_key": "comment"})
+        require(len(invoke(agent, "list_comments", item_scope)["items"]) == 1, "comment missing")
+        print("PASS work item replay, state update and comment")
+        create_page = {**scope, "name": "Synthetic MCP page", "idempotency_key": "page"}
+        page = invoke(agent, "create_page", create_page)
+        require(invoke(agent, "create_page", create_page)["replayed"], "page replay missing")
+        page_scope = {**scope, "page_id": page["page"]["id"]}
+        page_path = f"{path}/pages/{page_scope['page_id']}/"
+        page = invoke(agent, "update_page", {
+            **page_scope, "description_html": "<p>Synthetic live editor text</p>", "revision": page["revision"],
+            "idempotency_key": "page-content",
+        })
+        binary = http(owner, "GET", page_path + "description/")
+        require("Synthetic live editor text" in page["page"]["description_html"]
+                and b"Synthetic live editor text" in base64.b64decode(binary["<bytes>"]), "page representations differ")
+        http(owner, "PATCH", page_path, {"description_html": "<p>Synthetic human edit</p>"})
+        stale = invoke(agent, "update_page", {
+            **page_scope, "description_html": "<p>Old edit</p>", "revision": page["revision"], "idempotency_key": "old-edit",
+        }, ("stale_revision", 412))
+        require("Synthetic human edit" in stale["current"]["page"]["description_html"], "stale edit lost human change")
+        print("PASS page replay, HTML and binary, stale edit preserves human change")
+        invoke(other, "get_page", page_scope)
+        other_item = invoke(other, "get_work_item", item_scope)
+        memberships = http(owner, "GET", path + "/members/")
+        membership = next(row for row in memberships if row["member"] == member_id)
+        http(owner, "PATCH", path + f"/members/{membership['id']}/", {"role": 5})
+        invoke(other, "update_work_item", {**item_scope, "name": "Refused guest edit",
+               "revision": other_item["revision"], "idempotency_key": "guest-edit"}, ("not_found", 404))
+        invoke(other, "create_work_item", {**create, "idempotency_key": "guest"}, ("forbidden", 403))
+        invoke(outsider, "get_work_item", item_scope, ("forbidden", 403))
+        print("PASS second agent reads, guest and non-member refusals")
+
+        for kind in ("module", "cycle", "view"):
+            data = {**scope, "name": f"Synthetic {kind}", "idempotency_key": kind}
+            created = invoke(agent, f"create_{kind}", data)
+            retry = invoke(agent, f"create_{kind}", data)
+            pk = created[kind]["id"]
+            require(retry["replayed"] and retry[kind]["id"] == pk, f"{kind} replay diverged")
+            detail = {**scope, f"{kind}_id": pk}
+            current = invoke(agent, f"get_{kind}", detail)
+            patch = {**detail, "name": f"Edited {kind}", "revision": current["revision"], "idempotency_key": kind + "-edit"}
+            updated = invoke(agent, f"update_{kind}", patch)
+            require(updated[kind]["name"] == patch["name"], f"{kind} update missing")
+            invoke(agent, f"update_{kind}", {**patch, "idempotency_key": kind + "-stale"}, ("stale_revision", 412))
+            result = invoke(agent, f"list_{kind}s", {**scope, "query": patch["name"]})
+            require([entry["id"] for entry in result["items"]] == [pk], f"{kind} list filter failed")
+            print(f"PASS {kind} read, create, replay, update, stale refusal and filtered list")
+        invoke(agent, "create_work_item", {**create, "name": "Second synthetic item", "idempotency_key": "second"})
+        first = invoke(agent, "list_work_items", {**scope, "limit": 1})
+        inserted = invoke(agent, "create_work_item", {**create, "name": "Inserted synthetic item", "idempotency_key": "insert"})
+        second = invoke(agent, "list_work_items", {**scope, "cursor": first["next_cursor"], "limit": 1})
+        require([row["id"] for row in second["items"]] == [item["id"]]
+                and inserted["work_item"]["id"] != item["id"] and second["next_cursor"] is None, "cursor shifted after insert")
+        print("PASS keyset traversal across insert")
+
+    with adapter(base, token(owner)) as throttled:
+        # Initialize and the notification consumed two requests on this token.
+        for _ in range(58):
+            require("result" in throttled("ping"), "throttle refused before request 61")
+        error = throttled("ping")["error"]["data"]
+        require(error["code"] == "rate_limited" and error["http_status"] == 429 and error["retry_after"] > 0,
+                "request 61 did not carry retry guidance")
+    print("PASS request 61 throttled with retry_after")
+    print("MCP PASS (11 cases)")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or not re.fullmatch(r"http://(?:localhost|127\.0\.0\.1):[0-9]+", sys.argv[1]):
+        sys.exit("Usage: mcp_flow.py http://localhost:PORT (MCP_PASSWORD required)")
+    try:
+        require(bool(os.environ.get("MCP_PASSWORD")), "MCP_PASSWORD is required")
+        run(sys.argv[1], os.environ["MCP_PASSWORD"])
+    except (FlowError, OSError, KeyError, ValueError, StopIteration, subprocess.SubprocessError) as exc:
+        sys.exit(f"MCP FAIL ({exc})" if isinstance(exc, FlowError) else f"MCP FAIL ({type(exc).__name__})")

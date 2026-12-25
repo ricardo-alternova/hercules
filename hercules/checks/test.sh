@@ -595,7 +595,7 @@ compat_test() (
         [[ $out == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
         echo fixture > "$home/.local/state/hercules/fixture/$name"
     done
-    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix and agent calls; details in compat/compare-matrix.txt and compat/compare-agent.txt" ]] || return 1
+    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls and MCP workflow; details in compat/compare-matrix.txt, compat/compare-agent.txt and compat/mcp.txt" ]] || return 1
     diff_status=1 git_stderr="simulated git error"
     out=$(compat_lane)
     [[ $out == *'compat FAIL '*"could not determine changed paths: git diff base..sha failed (simulated git error); run: git diff --name-only base sha" ]]
@@ -614,6 +614,7 @@ compat_build_test() (
                 mkdir -p "$work/compat"
                 printf '%s\n' "$COMPAT_RESULT" > "$work/compat/compare-matrix.txt"
                 printf '%s\n' "$AGENT_RESULT" > "$work/compat/compare-agent.txt"
+                printf '%s\n' "$MCP_RESULT" > "$work/compat/mcp.txt"
                 ;;
             *) return 1;;
         esac
@@ -621,14 +622,18 @@ compat_build_test() (
     work=$dir/work sha=abc123
     COMPAT_RESULT='SI-1 PASS (1 lines compared, 0 listed deltas)'
     AGENT_RESULT='AGENT PASS (1 facts compared, 0 listed deltas)'
+    MCP_RESULT='MCP PASS (11 cases)'
     compat_build_and_run || return 1
     COMPAT_RESULT='SI-1 FAIL (1 lines compared, 0 listed deltas)'
     if compat_build_and_run; then return 1; fi
     COMPAT_RESULT='SI-1 PASS (1 lines compared, 0 listed deltas)'
     AGENT_RESULT=''
+    if compat_build_and_run; then return 1; fi
+    AGENT_RESULT='AGENT PASS (1 facts compared, 0 listed deltas)'
+    MCP_RESULT=''
     ! compat_build_and_run
 )
-if compat_build_test; then pass "compat_build_and_run requires SI-1 and AGENT PASS"; else fail "compat_build_and_run requires SI-1 and AGENT PASS"; fi
+if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT and MCP PASS"; else fail "compat_build_and_run requires SI-1, AGENT and MCP PASS"; fi
 
 matrix=$root/hercules/compat/matrix.py
 printf 'R ATL.issues viewer 200 n=0\nR ATL.issues admin 200 n=5\n' > "$tmp/matrix-stock"
@@ -1360,5 +1365,72 @@ if output=$(agent_compare 2>&1) || [[ $output != *'deltas: line 2:'* ]]; then
 else
     pass "agent names malformed delta file and line"
 fi
+
+if python3 -I - "$root/hercules/mcp/stdio.py" <<'PYTEST'
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+import os
+import subprocess
+import sys
+from threading import Thread
+
+requests = []
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        msg = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        requests.append((self.path, self.headers["MCP-Protocol-Version"], msg["method"]))
+        if "id" not in msg:
+            self.send_response(202)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.end_headers()
+        if msg["method"] == "bad":
+            self.wfile.write(b"Invalid server reply")
+            return
+        self.wfile.write(json.dumps({
+            "jsonrpc": "2.0", "id": msg["id"], "result": {"protocolVersion": "2025-06-18"},
+        }).encode())
+
+
+def drive(url, frames):
+    env = {**os.environ, "HERCULES_URL": url, "HERCULES_API_KEY": "synthetic-test",
+           "NO_PROXY": "127.0.0.1"}
+    output = subprocess.run(
+        ["python3", "-I", sys.argv[1]], executable=sys.executable, env=env,
+        input="".join(json.dumps(frame) + "\n" for frame in frames),
+        text=True, capture_output=True, check=True, timeout=15,
+    )
+    return [json.loads(line) for line in output.stdout.splitlines()]
+
+
+with HTTPServer(("127.0.0.1", 0), Handler) as server:
+    base = f"http://127.0.0.1:{server.server_port}"
+    thread = Thread(target=server.serve_forever)
+    thread.start()
+    try:
+        responses = drive(base, [
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "ping"},
+            {"jsonrpc": "2.0", "id": 3, "method": "bad"},
+        ])
+    finally:
+        server.shutdown()
+        thread.join()
+
+assert [reply["id"] for reply in responses] == [1, 2, 3]
+assert all(path == "/api/v1/mcp/" for path, _, _ in requests)
+assert [version for _, version, _ in requests] == [None, "2025-06-18", "2025-06-18", "2025-06-18"]
+assert responses[-1]["error"]["data"] == {"code": "transport", "http_status": 200, "retryable": False}
+offline, = drive(base, [{"jsonrpc": "2.0", "id": 4, "method": "ping"}])
+assert offline["error"]["data"] == {"code": "transport", "http_status": 0, "retryable": True}
+PYTEST
+then pass "stdio framing, negotiation and transport failures"; else fail "stdio framing, negotiation and transport failures"; fi
 
 exit $result
