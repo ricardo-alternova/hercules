@@ -187,34 +187,23 @@ def storage_request(base, url, data=None, headers=None):
         return exc.code, b"", exc.headers
 
 
-def post_file(base, form, payload, *, direct=False):
+def post_file_response(base, form, payload, *, filename="fixture"):
     boundary = uuid4().hex
     parts = [
         f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
         for name, value in form["fields"].items()
     ]
     parts.extend([
-        f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="fixture"\r\n\r\n'.encode(),
+        f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n\r\n'.encode(),
         payload, f"\r\n--{boundary}--\r\n".encode(),
     ])
     body = b"".join(parts)
     content_type = f"multipart/form-data; boundary={boundary}"
-    if direct:
-        # The proxy's stock limit includes multipart overhead. Exercise the exact
-        # object limit against the same isolated storage endpoint as the API.
-        script = (
-            "import os, requests, sys; "
-            "url = os.environ.get('AWS_S3_ENDPOINT_URL') or os.environ['MINIO_ENDPOINT_URL']; "
-            "r = requests.post(url.rstrip('/') + '/' + os.environ['AWS_S3_BUCKET_NAME'], "
-            "data=sys.stdin.buffer.read(), headers={'Content-Type': sys.argv[1]}, timeout=20); print(r.status_code)"
-        )
-        result = subprocess.run(
-            ["docker", "exec", "-i", f"{require_project()}-api-1", "python", "-c", script, content_type],
-            input=body, capture_output=True, timeout=30,
-        )
-        require(result.returncode == 0, "storage POST inside fixture failed")
-        return int(result.stdout)
-    return storage_request(base, form["url"], body, {"Content-Type": content_type})[0]
+    return storage_request(base, form["url"], body, {"Content-Type": content_type})
+
+
+def post_file(base, form, payload, *, filename="fixture"):
+    return post_file_response(base, form, payload, filename=filename)[0]
 
 
 def png():
@@ -229,7 +218,7 @@ def png():
     ))
 
 
-def file_workflow(base, owner, agent, other, scope, page_scope, page_path, item_scope, item, passed):
+def file_workflow(base, owner, agent, other, outsider, scope, page_scope, page_path, item_scope, item, max_size, passed):
     def begin(target, target_id, name, media_type, payload, key):
         args = {**scope, "target": target, "target_id": target_id, "name": name, "content_type": media_type,
                 "size": len(payload), "sha256": hashlib.sha256(payload).hexdigest(), "idempotency_key": key}
@@ -326,14 +315,73 @@ def file_workflow(base, owner, agent, other, scope, page_scope, page_path, item_
     invoke(other, "read_image", page_asset, image=image)
     passed("second agent reads the image bytes")
 
-    limit = 5 * 1024 * 1024
-    invoke(agent, "create_upload", {**page_args, "size": limit + 1, "idempotency_key": "over"}, ("too_large", 413))
+    # Comment HTML gets the same inline and embed rules; existing comment assets count as present.
+    error = invoke(agent, "add_comment", {
+        **item_scope, "comment_html": '<p>x</p><image-component src="11111111-1111-1111-1111-111111111111"></image-component>',
+        "idempotency_key": "comment-foreign",
+    }, ("invalid_argument", 400))
+    require(error["field"] == "comment_html", "comment image refusal field differed")
+    invoke(agent, "add_comment", {
+        **item_scope, "comment_html": "<p>x</p><issue-embed-component></issue-embed-component>",
+        "idempotency_key": "comment-embed",
+    }, ("invalid_argument", 400))
+    passed("comment HTML refuses foreign images and embeds")
+
+    # Duplicate attributes are refused on both page and comment HTML.
+    page = invoke(agent, "get_page", page_scope)
+    error = invoke(agent, "update_page", {
+        **page_scope, "revision": page["revision"], "idempotency_key": "page-dup",
+        "description_html": f'<p>dup</p><image-component src="{page_asset["asset_id"]}" src="https://example.invalid/x.png"></image-component>',
+    }, ("invalid_argument", 400))
+    require("repeats an attribute" in error["message"], "duplicate attribute message differed")
+    error = invoke(agent, "add_comment", {
+        **item_scope, "comment_html": f'<p>dup</p><image-component src="{page_asset["asset_id"]}" src="https://example.invalid/x.png"></image-component>',
+        "idempotency_key": "comment-dup",
+    }, ("invalid_argument", 400))
+    require(error["field"] == "comment_html" and "repeats an attribute" in error["message"], "comment duplicate refusal differed")
+    passed("duplicate image attributes refused in page and comment HTML")
+
+    # An external image already stored in the object survives an MCP save; a new source is refused.
+    legacy = '<p>legacy text</p><image-component src="https://example.invalid/legacy.png"></image-component>'
+    http(owner, "PATCH", page_path, {"description_html": legacy})
+    page = invoke(agent, "get_page", page_scope)
+    require('src="https://example.invalid/legacy.png"' in page["page"]["description_html"], "legacy image setup missing")
+    kept_page = invoke(agent, "update_page", {
+        **page_scope, "revision": page["revision"], "idempotency_key": "legacy-keep",
+        "description_html": page["page"]["description_html"].replace("legacy text", "legacy text edited"),
+    })
+    require('src="https://example.invalid/legacy.png"' in kept_page["page"]["description_html"], "existing external image was dropped")
+    page = invoke(agent, "get_page", page_scope)
+    invoke(agent, "update_page", {
+        **page_scope, "revision": page["revision"], "idempotency_key": "legacy-new-page",
+        "description_html": kept_page["page"]["description_html"] + '<image-component src="https://example.invalid/new.png"></image-component>',
+    }, ("invalid_argument", 400))
+    page = invoke(agent, "get_page", page_scope)
+    invoke(agent, "update_page", {
+        **page_scope, "revision": page["revision"], "idempotency_key": "legacy-data-page",
+        "description_html": '<p>new</p><image-component src="data:image/png;base64,AAAA"></image-component>',
+    }, ("invalid_argument", 400))
+    passed("existing external image kept and a new external or data source refused")
+
+    # Unfinished attachments and images return upload_not_finished after authorization.
+    _, unfinished_upload, unfinished_asset = begin("page_image", page_scope["page_id"], "pending.png", "image/png", image, "pending")
+    for name in ("get_file", "read_image"):
+        error = invoke(agent, name, unfinished_asset, ("upload_not_finished", 409))
+        require(error["message"] == "This upload is not finished; call finalize_upload first.", f"{name} unfinished message differed")
+        invoke(outsider, name, unfinished_asset, ("forbidden", 403))
+    passed("unfinished upload reads return upload_not_finished after authorization")
+
+    limit = max_size
+    error = invoke(agent, "create_upload", {**page_args, "size": limit + 1, "idempotency_key": "over"}, ("too_large", 413))
+    require(error["field"] == "size" and str(limit) in error["message"], "too_large did not name the upload limit")
     large = bytes(limit)
-    _, upload, large_asset = begin("page_image", page_scope["page_id"], "large.png", "image/png", large, "limit")
-    require(post_file(base, upload["upload"], large, direct=True) == 204, "limit-size upload failed")
+    long_name = "\U0001f600" * 52 + "abc.png"
+    _, upload, large_asset = begin("page_image", page_scope["page_id"], long_name, "image/png", large, "limit")
+    status, detail, _ = post_file_response(base, upload["upload"], large, filename=long_name)
+    require(status == 204, f"limit-size upload through the proxy failed with HTTP {status}: {detail[:200]!r}")
     finish(large_asset, "limit-finish")
     invoke(agent, "read_image", large_asset, ("too_large", 413))
-    passed("upload size limit and image response cap")
+    passed("upload size limit through the proxy with the longest multipart metadata and image response cap")
 
     api = f"{require_project()}-api-1"
     primary_key = str(UUID(large_asset["asset_id"]))
@@ -357,7 +405,15 @@ def file_workflow(base, owner, agent, other, scope, page_scope, page_path, item_
     select.select([], [], [], 3)
     require(storage_request(base, short_link)[0] == 403, "storage accepted an expired URL")
     passed("300-second links and real storage expiry")
-    return attachment["asset_id"]
+
+    # A readable-at-issuance form becomes unreadable after the caller is downgraded (replay check).
+    guest_replay_args = {
+        **scope, "target": "work_item_attachment", "target_id": item_scope["id"], "name": "guest-replay.pdf",
+        "content_type": "application/pdf", "size": len(pdf), "sha256": hashlib.sha256(pdf).hexdigest(),
+        "idempotency_key": "guest-replay",
+    }
+    invoke(other, "create_upload", guest_replay_args)
+    return attachment["asset_id"], guest_replay_args
 
 
 def run(base, password):
@@ -404,7 +460,27 @@ def run(base, password):
             tool.get("description") and tool["inputSchema"]["type"] == tool["outputSchema"]["type"] == "object"
             for tool in tools
         ), "tool descriptions or schemas missing")
-        passed("38 tools with descriptions and input and output schemas")
+        by_name = {tool["name"]: tool for tool in tools}
+        upload_props = by_name["create_upload"]["inputSchema"]["properties"]
+        size_match = re.search(r"at most ([0-9]+)", upload_props["size"]["description"])
+        require(size_match is not None, "create_upload size description lacks the maximum")
+        max_size = int(size_match.group(1))
+        require(
+            "multipart/form-data" in by_name["create_upload"]["description"]
+            and "upload.expires_in" in by_name["create_upload"]["description"]
+            and str(max_size) in by_name["create_upload"]["description"]
+            and "upload is null" in by_name["create_upload"]["description"]
+            and "page_image" in upload_props["target_id"]["description"]
+            and "PNG, JPEG, WebP or GIF" in upload_props["content_type"]["description"]
+            and "Upload form {url, fields, expires_in}" in by_name["create_upload"]["outputSchema"]["properties"]["upload"]["description"]
+            and "sha256 (null for web uploads)" in by_name["create_upload"]["outputSchema"]["properties"]["file"]["description"]
+            and "inline_html" in by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
+            and "work-item embeds are refused" in by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
+            and "Same image and embed rules" in by_name["add_comment"]["inputSchema"]["properties"]["comment_html"]["description"]
+            and "not description images" in by_name["list_attachments"]["description"],
+            "tool descriptions or field contracts missing",
+        )
+        passed("38 tools with descriptions, output shapes and field contracts")
         workspaces = invoke(agent, "list_workspaces", {})["items"]
         projects = invoke(agent, "list_projects", workspace)["items"]
         states = invoke(agent, "list_states", scope)["items"]
@@ -456,7 +532,10 @@ def run(base, password):
         require("Synthetic human edit" in stale["current"]["page"]["description_html"], "stale edit lost human change")
         passed("page replay, stored HTML/JSON/binary, editor lock, stale edit preserves human change")
         with adapter(base, token(owner)) as file_agent:
-            attachment = file_workflow(base, owner, file_agent, other, scope, page_scope, page_path, item_scope, new_item, passed)
+            attachment, guest_replay_args = file_workflow(
+                base, owner, file_agent, other, outsider, scope, page_scope, page_path, item_scope, new_item, max_size,
+                passed,
+            )
         invoke(other, "get_page", page_scope)
         other_item = invoke(other, "get_work_item", item_scope)
         old_download = invoke(other, "get_file", {**scope, "asset_id": attachment})["download_url"]
@@ -470,6 +549,12 @@ def run(base, password):
         invoke(other, "update_work_item", {**item_scope, "name": "Refused guest edit",
                "revision": other_item["revision"], "idempotency_key": "guest-edit"}, ("not_found", 404))
         invoke(other, "create_work_item", {**create, "idempotency_key": "guest"}, ("forbidden", 403))
+        for label, key in (("replay", guest_replay_args), ("issuance", {**guest_replay_args, "idempotency_key": "guest-new"})):
+            error = invoke(other, "create_upload", key, ("not_found", 404))
+            require(error.get("field") == "target_id"
+                    and error["message"] == "The target does not exist or is not visible to this agent.",
+                    f"guest upload {label} refusal differed")
+        passed("restricted guest cannot start or replay an upload on an unreadable target")
         invoke(outsider, "get_work_item", item_scope, ("forbidden", 403))
         passed("second agent reads, guest and non-member refusals")
 

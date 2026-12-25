@@ -60,9 +60,9 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
   );
 
   const handleRestoreVersion = async () => {
-    if (!restoreEnabled) return;
+    if (!restoreEnabled || typeof versionDetails?.description_html !== "string") return;
     setIsRestoring(true);
-    await handleRestore(versionDetails?.description_html ?? "<p></p>")
+    await handleRestore(versionDetails.description_html)
       .then(() => {
         setToast({
           type: "success",
@@ -129,6 +129,7 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
                   isRestoring ? t("page_navigation_pane.tabs.version_history.restoring") : t("common.actions.restore")
                 }
                 onClick={() => void handleRestoreVersion()}
+                disabled={typeof versionDetails?.description_html !== "string"}
                 loading={isRestoring}
               />
             )}

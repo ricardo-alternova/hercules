@@ -10,7 +10,7 @@ from uuid import uuid4
 import pytest
 from rest_framework.test import APIClient
 
-from plane.db.models import APIToken, FileAsset, Page, Project, WorkspaceMember
+from plane.db.models import APIToken, FileAsset, Issue, Page, Project, WorkspaceMember
 from plane.tests.factories import ProjectMemberFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -21,14 +21,18 @@ def succeeded(response):
     return response.status_code < 400
 
 
-def rpc(client, tool_name, **arguments):
+def rpc_result(client, tool_name, **arguments):
     response = client.post(
         "/api/v1/mcp/",
         {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool_name, "arguments": arguments}},
         format="json",
     ).json()
     assert "result" in response, response
-    return not response["result"]["isError"]
+    return response["result"]
+
+
+def rpc(client, tool_name, **arguments):
+    return not rpc_result(client, tool_name, **arguments)["isError"]
 
 
 @pytest.mark.parametrize("role", ["admin", "member", "guest", "nonmember", "deactivated"])
@@ -117,22 +121,38 @@ def test_file_permissions(mock_storage, role, target, project_scope, item, page,
         )
     for name in ("get_file", "read_image"):
         assert rpc(agent, name, **project_scope, asset_id=str(asset.id)) == read_expected, (role, target, name)
-    assert (
-        rpc(
-            agent,
-            "create_upload",
-            **project_scope,
-            target=asset_type,
-            target_id=target_id,
-            name=attributes["name"],
-            content_type="image/png",
-            size=len(BYTES),
-            sha256=attributes["sha256"],
-            idempotency_key="create",
-        )
-        == create_expected
-    ), (role, target)
+    before = FileAsset.objects.count()
+    create_result = rpc_result(
+        agent,
+        "create_upload",
+        **project_scope,
+        target=asset_type,
+        target_id=target_id,
+        name=attributes["name"],
+        content_type="image/png",
+        size=len(BYTES),
+        sha256=attributes["sha256"],
+        idempotency_key="create",
+    )
+    if read_expected:
+        assert not create_result["isError"], (role, target, create_result)
+    else:
+        error = create_result["structuredContent"]["error"]
+        assert create_result["isError"] and error["code"] == "not_found", (role, target, create_result)
+        assert error["field"] == "target_id", (role, target, error)
+        assert FileAsset.objects.count() == before, (role, target)
+        # Stock REST still allows what MCP now refuses on unreadable targets.
+        assert not create_expected or error["code"] == "not_found"
     FileAsset.objects.filter(pk=asset.id).update(is_uploaded=False)
+    for name in ("get_file", "read_image"):
+        result = rpc_result(agent, name, **project_scope, asset_id=str(asset.id))
+        if read_expected:
+            assert result["isError"], (role, target, name)
+            error = result["structuredContent"]["error"]
+            assert (error["code"], error["http_status"]) == ("upload_not_finished", 409), (role, target, name, error)
+            assert "field" not in error, (role, target, name, error)
+        else:
+            assert result["isError"] and result["structuredContent"]["error"]["code"] != "upload_not_finished"
     confirm = f"{path}{asset.id}/" if target == "attachment" else f"{assets}{asset.id}/"
     confirmer = agent if target == "attachment" else session
     # The finish path requires access to the owning asset as well as permission
@@ -154,3 +174,42 @@ read/create/finalize outcomes with the owning REST and session paths. Private
 pages require readable page content as well as asset access. Real storage
 expiry is verified by hercules/agent/mcp_flow.py.
 """
+
+
+def test_restricted_guest_cannot_replay_upload_on_unreadable_target(project_scope, workspace, create_user):
+    project_id = project_scope["project_id"]
+    guest = UserFactory(email="replay-guest@hercules.test")
+    WorkspaceMember.objects.create(workspace=workspace, member=guest, role=15)
+    ProjectMemberFactory(project_id=project_id, member=guest, role=5)
+    Project.objects.filter(pk=project_id).update(guest_view_all_features=False)
+    project = Project.objects.get(pk=project_id)
+    issue = Issue.objects.create(name="Guest replay item", project=project, workspace=workspace)
+    Issue.objects.filter(pk=issue.pk).update(created_by=guest)
+    token = APIToken.objects.create(user=guest, label="Synthetic replay guest", token=f"mcp-replay-{uuid4()}")
+    agent = APIClient()
+    agent.credentials(HTTP_X_API_KEY=token.token)
+    args = {
+        **project_scope,
+        "target": "work_item_attachment",
+        "target_id": str(issue.id),
+        "name": "guest.pdf",
+        "content_type": "application/pdf",
+        "size": len(BYTES),
+        "sha256": hashlib.sha256(BYTES).hexdigest(),
+        "idempotency_key": "guest-replay",
+    }
+    with patch("plane.mcp.files.S3Storage") as mock_storage:
+        mock_storage.return_value.presign_client.generate_presigned_post.return_value = {
+            "url": "http://localhost/",
+            "fields": {},
+        }
+        first = rpc_result(agent, "create_upload", **args)
+        assert not first["isError"], first
+        asset_id = first["structuredContent"]["asset_id"]
+        Issue.objects.filter(pk=issue.id).update(created_by=create_user)
+        replay = rpc_result(agent, "create_upload", **args)
+        error = replay["structuredContent"]["error"]
+        assert replay["isError"], replay
+        assert (error["code"], error["http_status"], error["field"]) == ("not_found", 404, "target_id"), error
+        assert error["message"] == "The target does not exist or is not visible to this agent."
+        assert FileAsset.objects.filter(pk=asset_id).count() == 1

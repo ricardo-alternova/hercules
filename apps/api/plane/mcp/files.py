@@ -12,7 +12,7 @@ from django.conf import settings
 from django.db import transaction
 
 from plane.app.views.asset.v2 import can_modify_asset, get_owning_project_ids
-from plane.db.models import FileAsset, Issue
+from plane.db.models import FileAsset
 from plane.settings.storage import S3Storage
 from plane.utils.path_validator import sanitize_filename
 
@@ -24,6 +24,11 @@ FORM_SECONDS = 900
 LINK_SECONDS = 300
 IMAGE_CAP = 3 * 1024 * 1024
 CHUNK = 1024 * 1024
+# The longest multipart metadata (a 255-character name and every presigned field, JSON-escaped in the
+# policy) measures at most 11,761 bytes; the 215-byte name storage accepts measures 3,786 bytes. The
+# stock proxy caps the whole request body at FILE_SIZE_LIMIT, so reserve a fixed 16 KiB.
+UPLOAD_HEADROOM = 16384
+UPLOAD_MAX = settings.FILE_SIZE_LIMIT - UPLOAD_HEADROOM
 SHA256 = {
     "type": "string",
     "minLength": 64,
@@ -37,7 +42,15 @@ TARGETS = {
     "page_image": ("PAGE_DESCRIPTION", "page_id"),
 }
 ASSET = {**PROJECT, "asset_id": {**UUID, "description": "Asset UUID from file metadata or an image src."}}
-FILE = {"file": OBJECT}
+FILE = {
+    "file": {
+        **OBJECT,
+        "description": (
+            "asset_id, name, content_type, size, sha256 (null for web uploads), uploaded, target, "
+            "target_id, inline_html (an <image-component> for images, null for attachments)."
+        ),
+    }
+}
 
 register(
     "create_upload",
@@ -49,21 +62,40 @@ register(
             "enum": list(TARGETS),
             "description": "Placement of the file: attachment, work-item image or page image.",
         },
-        "target_id": {**UUID, "description": "Work item id or page id the file belongs to."},
+        "target_id": {**UUID, "description": "Work item id, or page id when target is page_image."},
         "name": {
             "type": "string",
             "minLength": 1,
             "maxLength": 255,
             "description": "Filename including its extension.",
         },
-        "content_type": {**STRING, "description": "MIME type to send in the upload form."},
-        "size": {"type": "integer", "minimum": 1, "description": "Exact number of file bytes."},
+        "content_type": {
+            **STRING,
+            "description": "MIME type of the bytes; work_item_image and page_image require PNG, JPEG, WebP or GIF.",
+        },
+        "size": {"type": "integer", "minimum": 1, "description": f"Exact number of file bytes; at most {UPLOAD_MAX}."},
         "sha256": SHA256,
         "idempotency_key": KEY,
     },
     (*PROJECT, "target", "target_id", "name", "content_type", "size", "sha256", "idempotency_key"),
-    {"asset_id": STRING, "upload": {"type": ["object", "null"]}, **FILE, **REPLAY},
-    description="Start an upload; POST the file to upload.url with upload.fields, then call finalize_upload.",
+    {
+        "asset_id": STRING,
+        "upload": {
+            "type": ["object", "null"],
+            "description": (
+                "Upload form {url, fields, expires_in}; POST fields with the file as the last part; null when finished."
+            ),
+        },
+        **FILE,
+        **REPLAY,
+    },
+    description=(
+        "Start an upload. POST multipart/form-data to upload.url with every upload.fields entry and the file as the "
+        f"last part named file, exactly size bytes (at most {UPLOAD_MAX}) with content_type; storage refuses anything "
+        "else with HTTP 400 or 403. Then call finalize_upload. The form lasts upload.expires_in seconds; call "
+        "create_upload again with the same idempotency_key for a fresh form while the upload is unfinished. upload is "
+        "null when the upload is already finished."
+    ),
 )
 register(
     "finalize_upload",
@@ -100,12 +132,16 @@ register(
     {**ATTACHMENTS, **CURSOR},
     ATTACHMENTS,
     LIST,
-    description="List finished work-item attachments, newest first, with a cursor.",
+    description="List finished work-item file attachments (not description images), newest first, with a cursor.",
 )
 
 
 def storage(request):
     return S3Storage(request=request)
+
+
+def uploaded(asset):
+    return getattr(asset, "is_uploaded")
 
 
 def metadata(asset):
@@ -120,7 +156,7 @@ def metadata(asset):
         "content_type": asset.attributes.get("type"),
         "size": int(asset.size),
         "sha256": asset.attributes.get("sha256"),
-        "uploaded": asset.is_uploaded,
+        "uploaded": uploaded(asset),
         "target": target,
         "target_id": str(asset.issue_id or asset.page_id or ""),
         "inline_html": f'<image-component src="{asset.id}"></image-component>'
@@ -149,12 +185,33 @@ def upload_form(request, asset):
     return {**form, "expires_in": FORM_SECONDS}
 
 
+def too_large():
+    return ToolError(
+        "too_large",
+        f"The file is larger than this server's upload limit of {UPLOAD_MAX} bytes; reduce it and start a new upload.",
+        413,
+        field="size",
+    )
+
+
+def missing_target():
+    return ToolError("not_found", "The target does not exist or is not visible to this agent.", 404, field="target_id")
+
+
+def check_target(request, args):
+    """Read the target through Plane's own read view so unreadable targets get no form."""
+    try:
+        if args["target"] == "page_image":
+            call(request, "GET", APP.format(**args) + f"pages/{args['target_id']}/", query={"track_visit": "false"})
+        else:
+            call(request, "GET", PROJECT_PATH.format(**args) + f"work-items/{args['target_id']}/")
+    except ToolError as exc:
+        raise missing_target() from exc
+
+
 def create_upload(request, args, token_id):
-    limit = settings.FILE_SIZE_LIMIT
-    if args["size"] > limit:
-        raise ToolError(
-            "too_large", f"The file is larger than this server's limit of {limit} bytes.", 413, field="size"
-        )
+    if args["size"] > UPLOAD_MAX:
+        raise too_large()
     entity_type, field = TARGETS[args["target"]]
     if entity_type and args["content_type"] not in IMAGE_TYPES:
         raise ToolError("invalid_argument", "Inline images must be PNG, JPEG, WebP or GIF.", field="content_type")
@@ -163,6 +220,7 @@ def create_upload(request, args, token_id):
     asset = FileAsset.objects.filter(**scope, external_source="hercules-mcp", external_id=external_id).first()
     replayed = asset is not None
     if asset is None:
+        check_target(request, args)
         data = {"name": args["name"], "type": args["content_type"], "size": args["size"]}
         if entity_type is None:
             path = PROJECT_PATH.format(**args) + f"work-items/{args['target_id']}/attachments/"
@@ -171,15 +229,8 @@ def create_upload(request, args, token_id):
                     request, "POST", path, data={**data, "external_source": "hercules-mcp", "external_id": external_id}
                 )
             except ToolError as exc:
-                if (
-                    exc.body["code"] == "not_found"
-                    and not Issue.objects.filter(
-                        pk=args["target_id"], workspace__slug=args["workspace"], project_id=args["project_id"]
-                    ).exists()
-                ):
-                    raise ToolError(
-                        "invalid_argument", "The target does not exist in this project.", field="target_id"
-                    ) from exc
+                if exc.body["code"] == "not_found":
+                    raise missing_target() from exc
                 raise
         else:
             path = f"/api/assets/v2/workspaces/{args['workspace']}/projects/{args['project_id']}/"
@@ -191,14 +242,12 @@ def create_upload(request, args, token_id):
                     data={**data, "entity_type": entity_type, "entity_identifier": args["target_id"]},
                 )
             except ToolError as exc:
-                if exc.body["code"] == "invalid_argument":
-                    raise ToolError(
-                        "invalid_argument", "The target does not exist in this project.", field="target_id"
-                    ) from exc
+                if exc.body["code"] in ("not_found", "invalid_argument"):
+                    raise missing_target() from exc
                 raise
         asset = FileAsset.objects.get(pk=body["asset_id"], **scope)
         if getattr(asset, field) is None or getattr(asset, field) != parse_uuid(args["target_id"]):
-            raise ToolError("invalid_argument", "The target does not exist in this project.", field="target_id")
+            raise missing_target()
         asset.attributes = {**asset.attributes, "sha256": args["sha256"]}
         asset.external_source, asset.external_id = "hercules-mcp", external_id
         asset.save(update_fields=["attributes", "external_source", "external_id"])
@@ -233,11 +282,18 @@ def finalize_upload(request, args):
         raise ToolError("not_found", "The file does not exist or is not visible to this agent.", 404)
     if not can_modify_asset(user, asset):
         raise ToolError("permission_denied", "This agent's role does not allow this action; no change was made.", 403)
-    if asset.is_uploaded:
-        raise ToolError("already_finalized", "This upload is already finished; use its asset_id.", 409)
+    if uploaded(asset):
+        raise ToolError(
+            "already_finalized",
+            "This upload is already finished; use its asset_id with get_file or read_image, or its inline_html as "
+            "an image src.",
+            409,
+        )
     expected = asset.attributes.get("sha256")
     if not expected:
-        raise ToolError("invalid_argument", "This file was not started with create_upload.", field="asset_id")
+        raise ToolError(
+            "invalid_argument", "This file was not started with create_upload; start a new upload.", field="asset_id"
+        )
     s = storage(request)
     bucket, final, staged = s.aws_storage_bucket_name, asset.asset.name, asset.asset.name + ".upload"
     try:
@@ -245,7 +301,9 @@ def finalize_upload(request, args):
     except ClientError as exc:
         if exc.response.get("Error", {}).get("Code") in ("NoSuchKey", "404"):
             raise ToolError(
-                "upload_missing", "No uploaded file was found; POST it to the upload form, then retry.", 409
+                "upload_missing",
+                "No uploaded file was found; POST the file to the upload form, then call finalize_upload again.",
+                409,
             ) from exc
         raise
     size, digest = stream_digest(s.s3_client, bucket, final)
@@ -253,7 +311,8 @@ def finalize_upload(request, args):
         s.s3_client.delete_object(Bucket=bucket, Key=final)
         raise ToolError(
             "checksum_mismatch",
-            f"The uploaded file has {size} bytes and a different sha256; upload the right file again.",
+            f"The uploaded file has {size} bytes and a different sha256; POST the right bytes, then call "
+            "finalize_upload again.",
             409,
             field="sha256",
         )
@@ -293,21 +352,36 @@ def authorized_asset(request, args):
     ):
         raise ToolError("not_found", "The file does not exist or is not visible to this agent.", 404)
     if asset.entity_type == "ISSUE_ATTACHMENT" and asset.project_id:
-        call(request, "GET", PROJECT_PATH.format(**args) + f"work-items/{asset.issue_id}/attachments/{asset.id}/")
+        try:
+            call(request, "GET", PROJECT_PATH.format(**args) + f"work-items/{asset.issue_id}/attachments/{asset.id}/")
+        except ToolError as exc:
+            if not uploaded(asset) and exc.body["code"] == "invalid_argument" and exc.body.get("field") == "status":
+                return asset
+            raise
     else:
         path = f"/api/assets/v2/workspaces/{args['workspace']}/"
         if asset.project_id:
             path += f"projects/{asset.project_id}/"
-        call(request, "GET", path + f"{asset.id}/")
+        try:
+            call(request, "GET", path + f"{asset.id}/")
+        except ToolError as exc:
+            if not uploaded(asset) and exc.body["code"] == "not_found":
+                check_owner(request, args, asset)
+                return asset
+            raise
         check_owner(request, args, asset)
     return asset
 
 
 def existing_file(request, args):
     asset = authorized_asset(request, args)
+    if not uploaded(asset):
+        raise ToolError("upload_not_finished", "This upload is not finished; call finalize_upload first.", 409)
     s = storage(request)
     if s.get_object_metadata(asset.asset.name) is None:
-        raise ToolError("file_missing", "The stored file is missing; upload it again.", 404)
+        raise ToolError(
+            "file_missing", "The stored file is missing; start a new upload with a new idempotency_key.", 404
+        )
     return asset, s
 
 
@@ -345,45 +419,84 @@ def read_image(request, args):
         )
     expected = asset.attributes.get("sha256")
     if expected and hashlib.sha256(body).hexdigest() != expected:
-        raise ToolError("file_changed", "The stored file no longer matches its checksum.", 409)
+        raise ToolError(
+            "file_changed",
+            "The stored file no longer matches its checksum; start a new upload with a new idempotency_key.",
+            409,
+        )
     return {
         "file": metadata(asset),
         "_image": {"type": "image", "data": base64.b64encode(body).decode(), "mimeType": kind},
     }
 
 
+def tag_signature(tag, attrs):
+    return (tag, tuple(sorted((name.lower(), value or "") for name, value in attrs)))
+
+
 class InlineContent(HTMLParser):
-    def __init__(self):
+    def __init__(self, field=None):
         super().__init__()
-        self.images = set()
+        self.field = field
+        self.images = []
+        self.tags = set()
 
     def handle_starttag(self, tag, attrs):
+        tag = tag.lower()
+        if tag not in ("image-component", "issue-embed-component"):
+            return
+        names = [name.lower() for name, _ in attrs]
+        if len(set(names)) != len(names):
+            if self.field is not None:
+                raise ToolError(
+                    "invalid_argument",
+                    "An image or embed tag repeats an attribute; keep one value per attribute.",
+                    field=self.field,
+                )
+            return
+        if self.field is None:
+            self.tags.add(tag_signature(tag, attrs))
+            return
         if tag == "issue-embed-component":
             raise ToolError(
                 "invalid_argument",
                 "This version cannot show work-item embeds; link the work item's url instead.",
-                field="description_html",
+                field=self.field,
             )
-        if tag == "image-component":
-            self.images.add(dict(attrs).get("src") or "")
+        self.images.append(
+            (dict((name.lower(), value or "") for name, value in attrs).get("src") or "", tag_signature(tag, attrs))
+        )
 
 
-def check_inline(args):
-    html = args.get("description_html")
+def stored_tags(html):
+    parser = InlineContent()
+    parser.feed(html or "")
+    parser.close()
+    return parser.tags
+
+
+def check_inline(args, field="description_html", stored_html=""):
+    html = args.get(field)
     if not html:
         return
-    content = InlineContent()
+    existing = stored_tags(stored_html)
+    content = InlineContent(field)
     content.feed(html)
     content.close()
     if not content.images:
         return
     ids = {}
-    for src in content.images:
+    for src, signature in content.images:
+        if signature in existing:
+            continue
         try:
             image_id = parse_uuid(src)
             ids[src] = image_id if str(image_id) == src else None
         except ValueError:
             ids[src] = None
+    types = ["ISSUE_DESCRIPTION", "PAGE_DESCRIPTION"]
+    if field == "comment_html":
+        types.append("COMMENT_DESCRIPTION")
     uploaded = set(
         FileAsset.objects.filter(
             pk__in=[pk for pk in ids.values() if pk],
@@ -391,14 +504,14 @@ def check_inline(args):
             project_id=args["project_id"],
             is_uploaded=True,
             is_deleted=False,
-            entity_type__in=("ISSUE_DESCRIPTION", "PAGE_DESCRIPTION"),
+            entity_type__in=types,
         ).values_list("pk", flat=True)
     )
-    for src, pk in sorted(ids.items()):
-        if pk not in uploaded:
-            raise ToolError(
-                "invalid_argument", f"Image {src} is not a finished upload in this project.", field="description_html"
-            )
+    for src, signature in sorted(content.images):
+        if signature in existing:
+            continue
+        if ids.get(src) not in uploaded:
+            raise ToolError("invalid_argument", f"Image {src} is not a finished upload in this project.", field=field)
 
 
 def list_attachments(request, args):
@@ -417,15 +530,17 @@ def upload_result(request, asset):
     return {
         "asset_id": str(asset.id),
         "file": metadata(asset),
-        "upload": None if asset.is_uploaded else upload_form(request, asset),
+        "upload": None if uploaded(asset) else upload_form(request, asset),
     }
 
 
 def check_upload_replay(request, args, asset):
+    if args["size"] > UPLOAD_MAX:
+        raise too_large()
+    check_target(request, args)
     user = request.mcp_auth[0]
     if not asset.is_project_accessible_to(user):
         raise ToolError("not_found", "The file does not exist or is not visible to this agent.", 404)
-    check_owner(request, args, asset)
     if not can_modify_asset(user, asset):
         raise ToolError("permission_denied", "This agent's role does not allow this action.", 403)
     file = metadata(asset)

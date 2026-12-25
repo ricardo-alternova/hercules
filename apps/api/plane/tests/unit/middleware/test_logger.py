@@ -57,9 +57,7 @@ class TestAPITokenLogMiddleware:
     def test_token_identifier_is_hashed_not_plaintext(self, middleware, request_factory):
         log_data = self._captured_log_data(middleware, request_factory)
 
-        expected_hash = hmac.new(
-            settings.SECRET_KEY.encode(), self.API_KEY.encode(), hashlib.sha256
-        ).hexdigest()
+        expected_hash = hmac.new(settings.SECRET_KEY.encode(), self.API_KEY.encode(), hashlib.sha256).hexdigest()
         assert log_data["token_identifier"] == expected_hash
         assert self.API_KEY not in log_data["token_identifier"]
 
@@ -71,6 +69,17 @@ class TestAPITokenLogMiddleware:
         assert self.AUTHORIZATION not in log_data["headers"]
         assert self.COOKIE not in log_data["headers"]
         assert "[REDACTED]" in log_data["headers"]
+
+    def test_v1_response_is_logged_without_mcp_redaction(self, middleware, request_factory):
+        request = request_factory.get("/api/v1/workspaces/", HTTP_X_API_KEY=self.API_KEY)
+        request.user = AnonymousUser()
+        request.api_key_authenticated = True
+        body = b'{"download_url":"http://localhost/x?X-Amz-Signature=SIGSECRET","policy":"POLICYSECRET"}'
+        with patch("plane.middleware.logger.process_logs") as process_logs:
+            middleware.process_request(request, HttpResponse(body, content_type="application/json"), request_body=b"")
+            assert process_logs.delay.called
+            log_data = process_logs.delay.call_args.kwargs["log_data"]
+        assert log_data["response_body"] == body.decode()
 
     def test_no_log_without_api_key(self, middleware, request_factory):
         request = request_factory.get("/api/v1/workspaces/")

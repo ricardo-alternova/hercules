@@ -4,6 +4,11 @@
 # and never migrates or bootstraps. Guaranteed here: migrator is profile "fresh" so compose up
 # never starts it, and api's command replaces bin/docker-entrypoint-api.sh and omits
 # register_instance, configure_instance and create_bucket.
+# Page history is now written on every live save (coalesced per author within 600 s, at most 20
+# rows per page, pruned daily by stock cleanup). Stock v1.5.3 recorded none, so earlier history
+# cannot be recovered.
+# Abandoned MCP uploads leave <key>.upload objects in the uploads bucket. Preflight ignores
+# them, but they count toward bucket size and backups until an operator removes them.
 services:
   web: {image: "hercules/web:${HERCULES_TAG:?}"}
   space: {image: "hercules/space:${HERCULES_TAG:?}"}

@@ -46,7 +46,11 @@ V1 = "/api/v1/workspaces/{workspace}/"
 PROJECT_PATH = V1 + "projects/{project_id}/"
 APP = PROJECT_PATH.replace("/api/v1/", "/api/")
 ARRAY = {"type": "array", "items": OBJECT}
-HTML = {**STRING, "description": "HTML; tags not allowed are stripped."}
+HTML = {
+    **STRING,
+    "description": "HTML; unsupported tags are stripped. Place an image with a finished file's inline_html "
+    + "(an <image-component>); work-item embeds are refused, link the work item's url instead.",
+}
 QUERY = {**STRING, "description": "Name contains, case-insensitive."}
 
 
@@ -361,7 +365,7 @@ register(
         **ITEM,
         "comment_html": {
             **NAME,
-            "description": "Comment HTML; must not be empty.",
+            "description": "Comment HTML; must not be empty. Same image and embed rules as description_html.",
         },
         "idempotency_key": KEY,
     },

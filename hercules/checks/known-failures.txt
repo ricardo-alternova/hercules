@@ -2535,7 +2535,3 @@ trivy license:Apache-2.0 playwright-core hercules/baseline/package-lock.json # r
 semgrep python.lang.security.audit.dangerous-subprocess-use-audit hercules/inventory/inventory.py
 semgrep python.lang.security.audit.dynamic-urllib-use-detected hercules/fixture/seed.py
 
-# W3.3 ruling 80: is_uploaded is a BooleanField; these three accesses need no call.
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/mcp/files.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/mcp/files.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/mcp/files.py

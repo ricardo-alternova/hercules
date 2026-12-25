@@ -12,7 +12,12 @@ schema fingerprint (columns and full types, identity and sequences, constraints,
 definitions with names ignored, extensions, triggers, functions, views), the uploads bucket
 and uploaded objects.
 Exit 0 compatible, 2 refused, 1 usage or tool error. On exit 2 do not start Hercules and do
-not change the database; resolve the named checks and rerun."""
+not change the database; resolve the named checks and rerun.
+Page history is now written on every live save (coalesced per author within 600 s, at most 20
+rows per page, pruned daily by stock cleanup). Stock v1.5.3 recorded none, so earlier history
+cannot be recovered.
+Abandoned MCP uploads leave <key>.upload objects in the uploads bucket. Preflight ignores
+them, but they count toward bucket size and backups until an operator removes them."""
 from collections import Counter
 import hashlib
 from pathlib import Path

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Read-only checkpoints of a fenced stack: checkpoint [--detail] PROJECT OUT; compare [--deltas FILE] BEFORE AFTER; equal BEFORE AFTER. A compare passes only if schema, ledger, ledger applied times, beat schedules, earlier IDs, foreign keys and earlier objects are unchanged. equal requires every checkpoint fact (counts, IDs, foreign keys, permissions, object hashes, links) to be identical. Identifiers, emails and webhook URLs are recorded as digests by default; --detail records them raw in WORK only. Exit 0 PASS, 1 FAIL."""
+"""Read-only checkpoints of a fenced stack: checkpoint [--detail] PROJECT OUT; compare [--deltas FILE] BEFORE AFTER; equal BEFORE AFTER. A compare passes only if schema, ledger, ledger applied times, beat schedules, earlier IDs, foreign keys and earlier objects are unchanged. equal requires every checkpoint fact (counts, IDs, foreign keys, permissions, object hashes, links) to be identical. Compare accepts page_version rows removed by stock cleanup (beyond 20 per page) and reports them separately. Identifiers, emails and webhook URLs are recorded as digests by default; --detail records them raw in WORK only. Exit 0 PASS, 1 FAIL."""
 import argparse
 import collections
 import hashlib
@@ -81,6 +81,9 @@ LEFT JOIN django_celery_beat_crontabschedule c ON c.id = p.crontab_id
 LEFT JOIN django_celery_beat_intervalschedule i ON i.id = p.interval_id
 ORDER BY 1
 """,
+    "page_versions": r"""
+SELECT 'pv '||page_id||' '||to_char(created_at AT TIME ZONE 'UTC', 'YYYYMMDDHH24MISSUS')||' '||id FROM page_versions ORDER BY 1
+""",
     "links": r"""
 SELECT 'issue_link '||id||' '||issue_id||' '||coalesce(title,'')||' '||url||' '||md5(metadata::text) FROM issue_links ORDER BY 1;
 SELECT 'module_link '||id||' '||module_id||' '||coalesce(title,'')||' '||url||' '||md5(metadata::text) FROM module_links ORDER BY 1;
@@ -122,6 +125,17 @@ def digest_ids(text):
     for row in text.splitlines():
         table, value = row.split(" ", 1)
         rows.append(f"{table} {digest_token(value)}")
+    return "\n".join(rows)
+
+
+def digest_page_versions(text):
+    rows = []
+    for row in text.splitlines():
+        parts = row.split(" ")
+        if len(parts) == 4:
+            rows.append(f"{parts[0]} {digest_token(parts[1])} {parts[2]} {digest_token(parts[3])}")
+        else:
+            rows.append(digest_token(row))
     return "\n".join(rows)
 
 
@@ -199,6 +213,8 @@ def checkpoint(project, out, detail=False):
                 result = digest_ids(result)
             elif name == "perms":
                 result = digest_perms(result)
+            elif name == "page_versions":
+                result = digest_page_versions(result)
         (out / f"{name}.txt").write_text(result + "\n")
 
     store = container(project, "plane-minio")
@@ -224,6 +240,20 @@ def checkpoint(project, out, detail=False):
 
 def lines(directory, name):
     return (directory / f"{name}.txt").read_text().splitlines()
+
+
+def optional_lines(directory, name):
+    path = directory / f"{name}.txt"
+    return path.read_text().splitlines() if path.exists() else []
+
+
+def page_version_times(directory):
+    rows = {}
+    for row in optional_lines(directory, "page_versions"):
+        parts = row.split(" ")
+        if len(parts) == 4 and parts[0] == "pv":
+            rows[parts[3]] = (parts[1], parts[2])
+    return rows
 
 def compare(before, after, deltas_path=None):
     failed = []
@@ -279,7 +309,28 @@ def compare(before, after, deltas_path=None):
             check("beat", False, "schedule definitions changed")
     old_ids, new_ids = set(lines(before, "ids")), set(lines(after, "ids"))
     lost = sorted(old_ids - new_ids)
-    check("identity", not lost, f"{len(old_ids)} earlier IDs, {len(lost)} missing {lost[:5]}")
+    unexpected, pruned = [], []
+    if lost:
+        old_times, new_times = page_version_times(before), page_version_times(after)
+        surviving = {}
+        for row in new_ids:
+            table, _, token = row.partition(" ")
+            if table == "page_versions" and token in new_times:
+                page, when = new_times[token]
+                surviving.setdefault(page, []).append(when)
+        for row in lost:
+            table, _, token = row.partition(" ")
+            meta = old_times.get(token) if table == "page_versions" else None
+            if meta is not None:
+                page, when = meta
+                times = sorted(surviving.get(page, []), reverse=True)
+                if len(times) >= 20 and when <= times[19]:
+                    pruned.append(row)
+                    continue
+            unexpected.append(row)
+        if pruned:
+            print(f"page_version rows removed by stock cleanup: {len(pruned)} (expected, not an identity loss)")
+    check("identity", not unexpected, f"{len(old_ids)} earlier IDs, {len(unexpected)} missing {unexpected[:5]}")
     additions = collections.Counter(row.split()[0] for row in new_ids - old_ids)
     print("new ids: " + ", ".join(f"{table} +{count}" for table, count in sorted(additions.items())))
     edges = lines(after, "fk")
@@ -304,7 +355,10 @@ def compare(before, after, deltas_path=None):
     return int(bool(failed))
 
 
-EQUAL_FILES = ("schema", "ledger", "ledger-applied", "beat", "ids", "fk", "objects", "perms", "counts", "live", "links", "instance")
+EQUAL_FILES = (
+    "schema", "ledger", "ledger-applied", "beat", "ids", "fk", "objects", "perms", "counts", "live", "links",
+    "instance", "page_versions",
+)
 
 
 def equal(before, after):

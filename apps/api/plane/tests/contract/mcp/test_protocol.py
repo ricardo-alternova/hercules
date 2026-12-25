@@ -38,6 +38,23 @@ def test_initialize_and_schemas(rpc, asked, protocol):
     ]
     assert "timezone" in by_name["create_cycle"]["inputSchema"]["properties"]["start_date"]["description"]
     assert "list_workspaces" in by_name
+    from plane.mcp import files as mcp_files
+
+    upload = by_name["create_upload"]
+    assert "multipart/form-data" in upload["description"]
+    assert "upload.expires_in" in upload["description"]
+    assert str(mcp_files.UPLOAD_MAX) in upload["description"]
+    assert "upload is null" in upload["description"]
+    assert f"at most {mcp_files.UPLOAD_MAX}." in upload["inputSchema"]["properties"]["size"]["description"]
+    assert "page_image" in upload["inputSchema"]["properties"]["target_id"]["description"]
+    assert "PNG, JPEG, WebP or GIF" in upload["inputSchema"]["properties"]["content_type"]["description"]
+    assert "Upload form {url, fields, expires_in}" in upload["outputSchema"]["properties"]["upload"]["description"]
+    assert "sha256 (null for web uploads)" in upload["outputSchema"]["properties"]["file"]["description"]
+    page_html = by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
+    assert "inline_html" in page_html and "work-item embeds are refused" in page_html
+    comment_html = by_name["add_comment"]["inputSchema"]["properties"]["comment_html"]["description"]
+    assert "Same image and embed rules" in comment_html
+    assert "not description images" in by_name["list_attachments"]["description"]
     for tool in tools:
         for name in ("inputSchema", "outputSchema"):
             Draft202012Validator.check_schema(tool[name])

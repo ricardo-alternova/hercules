@@ -10,8 +10,10 @@ from uuid import uuid4
 
 import pytest
 from botocore.exceptions import ClientError
+from django.conf import settings
 
-from plane.db.models import FileAsset, Issue
+from plane.db.models import FileAsset, Issue, Page
+from plane.mcp import files as mcp_files
 from plane.mcp.idempotency import redis_instance
 from plane.tests.factories import ProjectFactory
 
@@ -55,9 +57,8 @@ def test_form_replay_and_scope(tool, upload_args, storage, settings, api_token):
         tool("create_upload", ("invalid_argument", 400), **{**args, "sha256": args["sha256"] + "\n"})["field"]
         == "sha256"
     )
-    assert (
-        tool("create_upload", ("too_large", 413), **{**args, "size": settings.FILE_SIZE_LIMIT + 1})["field"] == "size"
-    )
+    error = tool("create_upload", ("too_large", 413), **{**args, "size": mcp_files.UPLOAD_MAX + 1})
+    assert error["field"] == "size" and str(mcp_files.UPLOAD_MAX) in error["message"]
     assert not FileAsset.objects.exists()
     assert (
         tool(
@@ -73,18 +74,16 @@ def test_form_replay_and_scope(tool, upload_args, storage, settings, api_token):
     )
     other_project = ProjectFactory()
     other_issue = Issue.objects.create(name="Other", project=other_project, workspace=other_project.workspace)
-    assert (
-        tool(
-            "create_upload",
-            ("invalid_argument", 400),
-            **{
-                **args,
-                "target": "work_item_image",
-                "target_id": str(other_issue.id),
-            },
-        )["field"]
-        == "target_id"
+    error = tool(
+        "create_upload",
+        ("not_found", 404),
+        **{
+            **args,
+            "target": "work_item_image",
+            "target_id": str(other_issue.id),
+        },
     )
+    assert error["field"] == "target_id"
     result = tool("create_upload", **args)
     pk = result["asset_id"]
     form = storage.presign_client.generate_presigned_post.call_args.kwargs
@@ -242,3 +241,236 @@ def test_inline_image_requires_a_finished_upload(tool, project_scope, upload_arg
         idempotency_key="unfinished-inline",
     )
     assert error["field"] == "description_html"
+
+
+def test_upload_headroom_at_issuance_and_replay(tool, project_scope, upload_args, storage, api_token):
+    from plane.mcp.revision import canonical
+
+    args = {**upload_args, "size": mcp_files.UPLOAD_MAX, "idempotency_key": "max"}
+    result = tool("create_upload", **args)
+    form = storage.presign_client.generate_presigned_post.call_args.kwargs
+    assert ["content-length-range", mcp_files.UPLOAD_MAX, mcp_files.UPLOAD_MAX] in form["Conditions"]
+    row = FileAsset.objects.get(pk=result["asset_id"])
+    row.size = settings.FILE_SIZE_LIMIT
+    row.save(update_fields=["size"])
+    replayed_args = {**args, "size": settings.FILE_SIZE_LIMIT}
+    payload = hashlib.sha256(
+        canonical({key: value for key, value in replayed_args.items() if key != "idempotency_key"}).encode()
+    ).hexdigest()
+    cache_key = "hercules:mcp:idem:" + hashlib.sha256(f"{api_token.id}|create_upload|max".encode()).hexdigest()
+    redis_instance().set(
+        cache_key,
+        canonical({"state": "done", "payload": payload, "ref": {"type": "asset", "id": result["asset_id"]}}),
+        ex=60,
+    )
+    error = tool("create_upload", ("too_large", 413), **replayed_args)
+    assert error["field"] == "size" and str(mcp_files.UPLOAD_MAX) in error["message"]
+
+
+def test_comment_inline_rules(tool, project_scope, upload_args, storage, workspace, create_user, item):
+    unfinished = tool(
+        "create_upload", **{**upload_args, "target": "work_item_image", "idempotency_key": "comment-src"}
+    )["asset_id"]
+    scope = {**project_scope, "id": item["work_item"]["id"]}
+    error = tool(
+        "add_comment",
+        ("invalid_argument", 400),
+        **scope,
+        comment_html=f'<p>x</p><image-component src="{unfinished}"></image-component>',
+        idempotency_key="comment-foreign",
+    )
+    assert error["field"] == "comment_html"
+    error = tool(
+        "add_comment",
+        ("invalid_argument", 400),
+        **scope,
+        comment_html="<p>x</p><issue-embed-component></issue-embed-component>",
+        idempotency_key="comment-embed",
+    )
+    assert error["field"] == "comment_html"
+    error = tool(
+        "add_comment",
+        ("invalid_argument", 400),
+        **scope,
+        comment_html=(
+            f'<p>x</p><image-component src="{unfinished}" src="https://example.invalid/x.png"></image-component>'
+        ),
+        idempotency_key="comment-duplicate",
+    )
+    assert error["field"] == "comment_html" and "repeats an attribute" in error["message"]
+    asset = FileAsset(
+        project_id=scope["project_id"],
+        workspace=workspace,
+        entity_type="COMMENT_DESCRIPTION",
+        issue_id=scope["id"],
+        created_by=create_user,
+        attributes={"name": "comment.png", "type": "image/png"},
+        size=1,
+        asset="comment/source.png",
+        is_uploaded=True,
+    )
+    asset.save(disable_auto_set_user=True)
+    result = tool(
+        "add_comment",
+        **scope,
+        comment_html=f'<p>x</p><image-component src="{asset.id}"></image-component>',
+        idempotency_key="comment-existing-asset",
+    )
+    assert asset.id.__str__() in result["comment"]["comment_html"]
+
+
+@pytest.mark.parametrize("resource", ["page", "work_item"])
+@pytest.mark.parametrize(
+    "html",
+    [
+        '<image-component src="https://a.invalid/x.png" src="https://b.invalid/y.png"></image-component>',
+        '<issue-embed-component entity_name="issue" entity_name="page"></issue-embed-component>',
+    ],
+)
+def test_duplicate_inline_attributes_refused(tool, project_scope, resource, html):
+    error = tool(
+        f"create_{resource}",
+        ("invalid_argument", 400),
+        **project_scope,
+        name="Duplicate attributes",
+        description_html=html,
+        idempotency_key=f"dup-{resource}",
+    )
+    assert error["field"] == "description_html" and "repeats an attribute" in error["message"]
+
+
+@pytest.mark.parametrize("resource", ["work_item", "page"])
+def test_existing_external_image_is_kept_on_update(tool, project_scope, item, page, resource, monkeypatch):
+    legacy = '<p>legacy</p><image-component src="https://example.invalid/legacy.png" width="10"></image-component>'
+    if resource == "work_item":
+        pk = item["work_item"]["id"]
+        Issue.objects.filter(pk=pk).update(description_html=legacy)
+        scope = {**project_scope, "id": pk}
+        current = tool("get_work_item", **scope)
+        html = current["work_item"]["description_html"]
+        updated = tool(
+            "update_work_item",
+            **scope,
+            description_html=html.replace("<p>legacy</p>", "<p>legacy kept</p>"),
+            revision=current["revision"],
+            idempotency_key="legacy-keep",
+        )
+        assert 'src="https://example.invalid/legacy.png"' in updated["work_item"]["description_html"]
+        assert "legacy kept" in updated["work_item"]["description_html"]
+        current = tool("get_work_item", **scope)
+        html = current["work_item"]["description_html"]
+        for key, candidate in (
+            ("new", html + '<image-component src="https://example.invalid/new.png"></image-component>'),
+            ("data", '<p>new</p><image-component src="data:image/png;base64,AAAA"></image-component>'),
+            ("attrs", html.replace('width="10"', 'width="20"')),
+        ):
+            error = tool(
+                "update_work_item",
+                ("invalid_argument", 400),
+                **scope,
+                description_html=candidate,
+                revision=current["revision"],
+                idempotency_key=f"refuse-{key}",
+            )
+            assert error["field"] == "description_html"
+    else:
+        pk = page["page"]["id"]
+        Page.objects.filter(pk=pk).update(description_html=legacy)
+        scope = {**project_scope, "page_id": pk}
+        monkeypatch.setattr(
+            "plane.mcp.revision.sync_with_external_service",
+            lambda _kind, _html: {
+                "description_binary": base64.b64encode(b"synthetic-document").decode(),
+                "description_json": {"type": "doc", "content": []},
+            },
+        )
+        current = tool("get_page", **scope)
+        html = current["page"]["description_html"]
+        updated = tool(
+            "update_page",
+            **scope,
+            description_html=html.replace("<p>legacy</p>", "<p>legacy kept</p>"),
+            revision=current["revision"],
+            idempotency_key="legacy-keep",
+        )
+        assert 'src="https://example.invalid/legacy.png"' in updated["page"]["description_html"]
+        assert "legacy kept" in updated["page"]["description_html"]
+        current = tool("get_page", **scope)
+        html = current["page"]["description_html"]
+        for key, candidate in (
+            ("new", html + '<image-component src="https://example.invalid/new.png"></image-component>'),
+            ("data", '<p>new</p><image-component src="data:image/png;base64,AAAA"></image-component>'),
+            ("attrs", html.replace('width="10"', 'width="20"')),
+        ):
+            error = tool(
+                "update_page",
+                ("invalid_argument", 400),
+                **scope,
+                description_html=candidate,
+                revision=current["revision"],
+                idempotency_key=f"refuse-{key}",
+            )
+            assert error["field"] == "description_html"
+
+
+def test_unfinished_reads_after_authorization(tool, rpc, project_scope, upload_args, storage):
+    result = tool("create_upload", **upload_args)
+    args = {**project_scope, "asset_id": result["asset_id"]}
+    for name in ("get_file", "read_image"):
+        error = tool(name, ("upload_not_finished", 409), **args)
+        assert error["message"] == "This upload is not finished; call finalize_upload first."
+        assert "field" not in error
+        response = rpc("tools/call", {"name": name, "arguments": args}).json()["result"]
+        assert response["isError"] and response["structuredContent"]["error"]["code"] == "upload_not_finished"
+    image = tool("create_upload", **{**upload_args, "target": "work_item_image", "idempotency_key": "pending-image"})
+    image_args = {**project_scope, "asset_id": image["asset_id"]}
+    for name in ("get_file", "read_image"):
+        error = tool(name, ("upload_not_finished", 409), **image_args)
+        assert "field" not in error
+
+
+def test_activity_log_redacts_file_responses(rpc, tool, project_scope, upload_args, storage, monkeypatch):
+    from plane.bgtasks.logger_task import log_to_postgres
+    from plane.db.models import APIActivityLog
+
+    monkeypatch.setattr("plane.middleware.logger.process_logs.delay", lambda log_data: log_to_postgres(log_data))
+    storage.generate_presigned_url.return_value = (
+        "http://localhost/file?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=CREDSECRET%2F20261225"
+        "&X-Amz-Date=20261225T000000Z&X-Amz-Expires=300&X-Amz-SignedHeaders=host&X-Amz-Signature=SIGSECRET"
+    )
+    storage.presign_client.generate_presigned_post.return_value = {
+        "url": "http://localhost/upload",
+        "fields": {
+            "key": "staging.upload",
+            "Content-Type": "image/png",
+            "policy": "POLICYSECRET",
+            "x-amz-signature": "FORMSIGSECRET",
+            "x-amz-credential": "CREDSECRET",
+            "x-amz-algorithm": "AWS4-HMAC-SHA256",
+            "x-amz-date": "20261225T000000Z",
+        },
+    }
+    created = tool("create_upload", **upload_args)
+    args = {**project_scope, "asset_id": created["asset_id"]}
+    tool("finalize_upload", **args, idempotency_key="finish")
+    link = tool("get_file", **args)
+    assert "SIGSECRET" in link["download_url"]
+    response = rpc("tools/call", {"name": "read_image", "arguments": args}).json()["result"]
+    assert base64.b64decode(response["content"][1]["data"]) == PAYLOAD
+    rows = list(APIActivityLog.objects.all())
+    assert rows
+    bodies = "\n".join(row.response_body or "" for row in rows)
+    for secret in (
+        "SIGSECRET",
+        "POLICYSECRET",
+        "FORMSIGSECRET",
+        "CREDSECRET",
+        base64.b64encode(PAYLOAD).decode(),
+    ):
+        assert secret not in bodies
+    assert "REDACTED" in bodies
+    assert str(len(PAYLOAD)) in bodies
+    assert hashlib.sha256(PAYLOAD).hexdigest() in bodies
+    ordinary = rpc("tools/call", {"name": "get_me", "arguments": {}})
+    logged = APIActivityLog.objects.filter(body__contains="get_me").order_by("-created_at").first()
+    assert logged.response_body == ordinary.content.decode()

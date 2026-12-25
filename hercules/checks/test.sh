@@ -776,7 +776,7 @@ fi
 grep -q 'checkpoint --detail' "$root/hercules/existing/roundtrip.sh" && pass "roundtrip keeps detail mode" || fail "roundtrip keeps detail mode"
 parity_tmp=$tmp/parity
 mkdir -p "$parity_tmp/a" "$parity_tmp/b"
-for name in schema ledger ledger-applied ids fk objects perms counts live links instance; do : > "$parity_tmp/a/$name.txt"; : > "$parity_tmp/b/$name.txt"; done
+for name in schema ledger ledger-applied ids fk objects perms counts live links instance page_versions; do : > "$parity_tmp/a/$name.txt"; : > "$parity_tmp/b/$name.txt"; done
 printf 'beat test.task task=a enabled=true\n' > "$parity_tmp/a/beat.txt"
 printf 'beat test.task task=b enabled=true\n' > "$parity_tmp/b/beat.txt"
 printf 'fk sample_table sample_fk 0\n' > "$parity_tmp/a/fk.txt"
@@ -824,7 +824,7 @@ fi
 parity_pair() {
     local d=$1 name
     mkdir -p "$d/a" "$d/b"
-    for name in schema ledger ledger-applied ids fk objects perms counts live links instance; do
+    for name in schema ledger ledger-applied ids fk objects perms counts live links instance page_versions; do
         : > "$d/a/$name.txt"
         : > "$d/b/$name.txt"
     done
@@ -896,7 +896,7 @@ else
 fi
 parity_equal=$parity_tmp/equal
 mkdir -p "$parity_equal/base"
-for name in schema ledger ledger-applied beat ids fk objects perms counts live links instance; do
+for name in schema ledger ledger-applied beat ids fk objects perms counts live links instance page_versions; do
     printf '%s one two\n' "$name" > "$parity_equal/base/$name.txt"
 done
 cp -a "$parity_equal/base" "$parity_equal/same"
@@ -906,7 +906,7 @@ if output=$(python3 "$parity" equal "$parity_equal/base" "$parity_equal/same") &
 else
     fail "parity equal accepts identical checkpoints"
 fi
-for name in schema ledger ledger-applied beat ids fk objects perms counts live links instance; do
+for name in schema ledger ledger-applied beat ids fk objects perms counts live links instance page_versions; do
     rm -rf "$parity_equal/mod"
     cp -a "$parity_equal/base" "$parity_equal/mod"
     printf 'three\n' >> "$parity_equal/mod/$name.txt"
@@ -917,6 +917,56 @@ for name in schema ledger ledger-applied beat ids fk objects perms counts live l
         pass "parity equal fails on $name difference"
     fi
 done
+# Parity: page_version rows removed by stock cleanup are reported separately; other losses still fail.
+parity_pair "$parity_tmp/page-pruned"
+printf 'beat test.task task=a enabled=true\n' > "$parity_tmp/page-pruned/b/beat.txt"
+for minute in $(seq 1 25); do
+    stamp=$(printf '2026010100%02d00' "$minute")
+    printf 'page_versions v%02d\n' "$minute" >> "$parity_tmp/page-pruned/a/ids.txt"
+    printf 'pv page1 %s v%02d\n' "$stamp" "$minute" >> "$parity_tmp/page-pruned/a/page_versions.txt"
+done
+printf 'issues keep\n' >> "$parity_tmp/page-pruned/a/ids.txt"
+printf 'issues keep\n' >> "$parity_tmp/page-pruned/b/ids.txt"
+for minute in $(seq 6 25); do
+    stamp=$(printf '2026010100%02d00' "$minute")
+    printf 'page_versions v%02d\n' "$minute" >> "$parity_tmp/page-pruned/b/ids.txt"
+    printf 'pv page1 %s v%02d\n' "$stamp" "$minute" >> "$parity_tmp/page-pruned/b/page_versions.txt"
+done
+if output=$(python3 "$parity" compare "$parity_tmp/page-pruned/a" "$parity_tmp/page-pruned/b") &&
+    [[ $output == *'page_version rows removed by stock cleanup: 5 (expected, not an identity loss)'* &&
+       $output == *'ok identity:'* && $output == *'PASS: schema and ledger unchanged'* ]]; then
+    pass "parity reports stock-pruned page versions without an identity loss"
+else
+    fail "parity reports stock-pruned page versions without an identity loss"
+fi
+parity_pair "$parity_tmp/page-newest-lost"
+cp -a "$parity_tmp/page-pruned/a/." "$parity_tmp/page-newest-lost/a/"
+cp -a "$parity_tmp/page-pruned/a/." "$parity_tmp/page-newest-lost/b/"
+sed -i '/page_versions v25$/d; /pv page1 .* v25$/d; /page_versions v02$/d; /pv page1 .* v02$/d' "$parity_tmp/page-newest-lost/b/ids.txt" "$parity_tmp/page-newest-lost/b/page_versions.txt"
+if output=$(python3 "$parity" compare "$parity_tmp/page-newest-lost/a" "$parity_tmp/page-newest-lost/b") ||
+    [[ $output != *'FAIL identity:'* ]]; then
+    fail "parity fails on a newer page version lost below the keep window"
+else
+    pass "parity fails on a newer page version lost below the keep window"
+fi
+parity_pair "$parity_tmp/page-short-lost"
+printf 'beat test.task task=a enabled=true\n' > "$parity_tmp/page-short-lost/b/beat.txt"
+for minute in $(seq 1 5); do
+    stamp=$(printf '2026010100%02d00' "$minute")
+    printf 'page_versions v%02d\n' "$minute" >> "$parity_tmp/page-short-lost/a/ids.txt"
+    printf 'pv page1 %s v%02d\n' "$stamp" "$minute" >> "$parity_tmp/page-short-lost/a/page_versions.txt"
+done
+for minute in $(seq 2 5); do
+    stamp=$(printf '2026010100%02d00' "$minute")
+    printf 'page_versions v%02d\n' "$minute" >> "$parity_tmp/page-short-lost/b/ids.txt"
+    printf 'pv page1 %s v%02d\n' "$stamp" "$minute" >> "$parity_tmp/page-short-lost/b/page_versions.txt"
+done
+if output=$(python3 "$parity" compare "$parity_tmp/page-short-lost/a" "$parity_tmp/page-short-lost/b") ||
+    [[ $output != *'FAIL identity:'* ]]; then
+    fail "parity fails on a page version lost below 20 survivors"
+else
+    pass "parity fails on a page version lost below 20 survivors"
+fi
 
 if python3 - "$root/hercules/existing/preflight.py" "$tmp/preflight" <<'PY'
 import contextlib
@@ -1477,6 +1527,21 @@ for missing in (["HERCULES_URL"], ["HERCULES_API_KEY"], ["HERCULES_URL", "HERCUL
     assert "stdio.py: set " in result.stderr and all(name in result.stderr for name in missing), result.stderr
 PYTEST
 then pass "stdio framing, negotiation, missing variables and transport failures"; else fail "stdio framing, negotiation, missing variables and transport failures"; fi
+
+if grep -q 'Page history is now written on every live save' "$root/hercules/existing/existing.yml" &&
+    grep -q 'Abandoned MCP uploads leave <key>.upload objects' "$root/hercules/existing/existing.yml" &&
+    grep -q 'Page history is now written on every live save' "$root/hercules/existing/preflight.py" &&
+    grep -q 'Abandoned MCP uploads leave <key>.upload objects' "$root/hercules/existing/preflight.py"; then
+    pass "existing-instance notes state page history and staging objects"
+else
+    fail "existing-instance notes state page history and staging objects"
+fi
+if grep -q 'typeof versionDetails?.description_html !== "string"' "$root/apps/web/components/pages/version/main-content.tsx" &&
+    ! grep -q '?? "<p></p>"' "$root/apps/web/components/pages/version/main-content.tsx"; then
+    pass "version restore waits for details and never falls back to an empty paragraph"
+else
+    fail "version restore waits for details and never falls back to an empty paragraph"
+fi
 
 if grep -q 'HERCULES_LIVE_URL: http://live:3000' "$root/hercules/existing/existing.yml" &&
     ! grep -q 'LIVE_BASE_URL' "$root/hercules/existing/existing.yml" &&

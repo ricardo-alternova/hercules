@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # See the LICENSE file for details.
 
+import base64
 from copy import copy
 from datetime import date, datetime, time as datetime_time
+import hashlib
 import json
 import logging
 import math
@@ -26,7 +28,7 @@ from rest_framework.exceptions import AuthenticationFailed
 
 from plane.api.middleware.api_authentication import APIKeyAuthentication
 from plane.api.rate_limit import ApiKeyRateThrottle
-from plane.db.models import APIToken, IssueComment, Project, ProjectMember
+from plane.db.models import APIToken, Issue, IssueComment, Page, Project, ProjectMember
 from plane.middleware.logger import APITokenLogMiddleware
 
 from .dispatch import ToolError, array_page, call, cursor_args, tool_path
@@ -47,6 +49,51 @@ FIELD_MAP = {
     "work_item_ids": "issues",
 }
 DATE_ONLY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+SIGNED_QUERY = re.compile(r"([?&](?:X-Amz-[A-Za-z0-9-]+|policy|signature)=)([^&#\s\"']*)", re.IGNORECASE)
+
+
+def redact_value(value):
+    """Return a log-only copy with signed query values, upload form secrets and image bytes masked."""
+    if isinstance(value, dict):
+        if value.get("type") == "image" and isinstance(value.get("data"), str):
+            data = value["data"]
+            raw = base64.b64decode(data + "=" * (-len(data) % 4))
+            cleaned = {key: redact_value(item) for key, item in value.items() if key != "data"}
+            cleaned["size"] = len(raw)
+            cleaned["sha256"] = hashlib.sha256(raw).hexdigest()
+            return cleaned
+        result = {}
+        for key, item in value.items():
+            lowered = key.lower()
+            if lowered in ("policy", "signature") or lowered.startswith("x-amz-"):
+                result[key] = "REDACTED"
+            elif key == "text" and isinstance(item, str):
+                try:
+                    parsed = json.loads(item)
+                except ValueError:
+                    result[key] = SIGNED_QUERY.sub(r"\1REDACTED", item)
+                else:
+                    result[key] = json.dumps(redact_value(parsed))
+            elif isinstance(item, str):
+                result[key] = SIGNED_QUERY.sub(r"\1REDACTED", item)
+            else:
+                result[key] = redact_value(item)
+        return result
+    if isinstance(value, list):
+        return [redact_value(item) for item in value]
+    if isinstance(value, str):
+        return SIGNED_QUERY.sub(r"\1REDACTED", value)
+    return value
+
+
+def stored_description(kind, args):
+    if kind == "work_item":
+        queryset = Issue.objects.filter(pk=args["id"], workspace__slug=args["workspace"], project_id=args["project_id"])
+    else:
+        queryset = Page.objects.filter(
+            pk=args["page_id"], workspace__slug=args["workspace"], projects__id=args["project_id"]
+        )
+    return queryset.values_list("description_html", flat=True).first() or ""
 
 
 def error_data(request, code, status, *, retryable=False, **extra):
@@ -139,7 +186,9 @@ def perform_write(request, name, tool, args, token_id):
     if kind == "cycle":
         args = normalize_cycle_dates(args)
     if kind in ("work_item", "page"):
-        files.check_inline(args)
+        files.check_inline(args, "description_html", stored_description(kind, args) if tool.method == "PATCH" else "")
+    elif kind == "comment":
+        files.check_inline(args, "comment_html")
     path = tool_path(tool, args)
     data = {FIELD_MAP.get(field, field): args[field] for field in tool.fields if field in args}
     if tool.method == "PATCH":
@@ -269,9 +318,15 @@ class MCPView(View):
             activity_request.headers = HttpHeaders(
                 {key: value for key, value in request.META.items() if key != "HTTP_X_REQUEST_ID"}
             )
-            activity_response = (
-                HttpResponse(status=response.status_code) if getattr(response, "mcp_error", False) else response
-            )
+            if getattr(response, "mcp_error", False):
+                activity_response = HttpResponse(status=response.status_code)
+            elif getattr(response, "mcp_redact_body", False):
+                redacted = redact_value(json.loads(response.content))
+                activity_response = HttpResponse(
+                    json.dumps(redacted), status=response.status_code, content_type="application/json"
+                )
+            else:
+                activity_response = response
             APITokenLogMiddleware(None).process_request(activity_request, activity_response, request.body)
             request.api_key_authenticated = False
         response["X-Request-Id"] = request.mcp_id
@@ -446,4 +501,5 @@ class MCPView(View):
             },
         )
         response.mcp_error = error is not None
+        response.mcp_redact_body = True
         return response
