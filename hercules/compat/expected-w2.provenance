@@ -4,7 +4,8 @@
 # bash hercules/compat/compat.sh WORK plane (fixture tag w2); do not edit by hand.
 # Legend: image <service> <pinned stock digest from hercules/baseline/pin.yml>;
 # fixture_manifest <sha256 of the stopped fixture manifest captured under the copy lock>;
-# matrix <sha256 of hercules/compat/matrix.py>.
+# matrix <sha256 of hercules/compat/matrix.py>;
+# agent <sha256 of hercules/agent/calls.py>.
 # Output words in expected-w2.txt: n=<rows in a 200 response>; kept|stripped (page embed);
 # not-created (the create this write depends on was refused); failed lookups are recorded as
 # their status code or failed; a missing seeded target fails with
@@ -24,3 +25,4 @@ image web makeplane/plane-frontend@sha256:bcc142874c9aafc9d44e21348cce55482f5fbc
 image worker makeplane/plane-backend@sha256:089694ff9a074367a621fcf535d5b855b8a15d03cdac77fd3ff0c50a44030f6a
 fixture_manifest b0efa9b85674302535ac5e69d40341212251636317a7912deaca68032de8c22d
 matrix c0242c60861d6c67efc6df10f9ba288d488bc7ca6c78ed37f78f0b0c1dcb67da
+agent 285c6e958b261fb66b4864fd5cdff60d5ddf86e183555dbf62e66cc2161841f7

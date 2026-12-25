@@ -1,0 +1,2 @@
+# One approved fact change per line: <case> <field> <old json> -> <new json> # <Task>, ruling <n>
+# Use <missing> for an absent fact. NEW and UNUSED fail; DELTA is an observed approved change.

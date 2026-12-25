@@ -8,6 +8,7 @@
 # adds about 5 min and makes the hercules images for that SHA. Writes only copy volumes and WORK
 # (mode 700); source volumes stay read-only. Even reads write sessions and activity, so never
 # target a running installation. "plane" records stock v1.5.3 (pinned images) as expected-w2.txt;
+# Fixture runs record agent.txt after the matrix; stock reproduces the agent oracle.
 # "hercules" compares the images built for the current HEAD (or HERCULES_TAG=<tag>).
 # expected-w2.txt and targets-w2.json are fixture data: do not edit them by hand.
 # PASS proves only that both sides return the same status and row count for the probes and
@@ -53,6 +54,7 @@ else
     expected=$work/expected-installation.txt
 fi
 deltas=$compat/deltas.txt
+agent=$compat/../agent
 [[ -r $targets ]] || die "missing $targets; see the header for the targets file"
 [[ -r $fixture/plane.env ]] ||
     die "missing $fixture/plane.env; export COMPAT_SOURCE_STATE to the stopped source copy state directory"
@@ -98,8 +100,11 @@ trap 'exit 143' TERM
 prepare_copy
 pin=$existing/../baseline/pin.yml
 matrix_hash=$(sha256sum "$compat/matrix.py" | awk '{print $1}')
+if $source_project_is_fixture; then
+    agent_hash=$(sha256sum "$agent/calls.py" | awk '{print $1}')
+fi
 if $source_project_is_fixture && [[ $side == hercules ]]; then
-    check_provenance "$pin" "$compat/expected-w2.provenance" "$fixture_manifest_hash" "$matrix_hash"
+    check_provenance "$pin" "$compat/expected-w2.provenance" "$fixture_manifest_hash" "$matrix_hash" "$agent_hash"
 fi
 check_config plane
 check_config "$side"
@@ -156,6 +161,15 @@ if [[ $side == plane ]]; then
 fi
 if $source_project_is_fixture; then export COMPAT_PASSWORD=$(<"$state/password"); fi
 python3 -I "$compat/matrix.py" run "$base" "$targets" "$work/matrix.txt"
+if $source_project_is_fixture; then
+    storage_key=$(sed -n 's/^AWS_ACCESS_KEY_ID=//p' "$state/plane.env")
+    [[ -n $storage_key ]] || die "missing storage access key for the agent credential check"
+    AGENT_PASSWORD=$COMPAT_PASSWORD AGENT_STORAGE_KEY=$storage_key \
+        python3 -I "$agent/calls.py" run "$base" "$work/agent.txt"
+    unset storage_key
+else
+    echo "agent: skipped (fixture oracle only)"
+fi
 unset COMPAT_PASSWORD
 bash "$existing/switch.sh" "$state" stop > "$work/fence.txt" 2>&1
 checkpoint c1 > "$work/checkpoint-c1.txt"
@@ -179,7 +193,11 @@ fi
 if [[ $side == plane ]]; then
     echo "Recorded stock Plane v1.5.3 matrix at $work/matrix.txt"
     if $source_project_is_fixture; then
-        write_provenance "$pin" "$work/stock-images.txt" "$compat/expected-w2.provenance" "$fixture_manifest_hash" "$matrix_hash"
+        if [[ -e $agent/expected-w3.txt ]]; then
+            cmp -s "$agent/expected-w3.txt" "$work/agent.txt" ||
+                die "stock agent recording differs from expected-w3.txt; inspect $work/agent.txt"
+        fi
+        write_provenance "$pin" "$work/stock-images.txt" "$compat/expected-w2.provenance" "$fixture_manifest_hash" "$matrix_hash" "$agent_hash"
     fi
 else
     result=0
@@ -187,6 +205,10 @@ else
     cat "$work/compare-matrix.txt"
     ((result == 0)) || exit "$result"
     if $source_project_is_fixture; then
+        python3 -I "$agent/calls.py" compare "$agent/expected-w3.txt" "$work/agent.txt" "$agent/deltas.txt" \
+            > "$work/compare-agent.txt" || result=$?
+        cat "$work/compare-agent.txt"
+        ((result == 0)) || exit "$result"
         echo "PASS: Hercules matches Plane v1.5.3 on a disposable copy of the w2 fixture; this does not prove the installation"
     else
         echo "PASS: Hercules matches Plane v1.5.3 on the installation copy; this does not prove the installation"

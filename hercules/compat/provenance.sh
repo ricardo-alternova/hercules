@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Oracle provenance helpers for compat.sh. Source after switch.sh (which defines die).
 # The provenance file records the pinned stock images, the fixture manifest hash captured
-# under the copy lock and the matrix.py hash of the recording commit.
+# under the copy lock and the matrix.py and agent/calls.py hashes of the recording commit.
 
 pin_images() {
     python3 -I - "$1" <<'PY'
@@ -25,7 +25,7 @@ PY
 }
 
 write_provenance() {
-    local pin=$1 images=$2 out=$3 manifest=$4 matrix=$5 actual expected tmp
+    local pin=$1 images=$2 out=$3 manifest=$4 matrix=$5 agent=$6 actual expected tmp
     actual=$(LC_ALL=C sort -- "$images")
     expected=$(pin_images "$pin")
     [[ $actual == "$expected" ]] || die "stock images do not match $pin"
@@ -37,7 +37,8 @@ write_provenance() {
             '# bash hercules/compat/compat.sh WORK plane (fixture tag w2); do not edit by hand.' \
             '# Legend: image <service> <pinned stock digest from hercules/baseline/pin.yml>;' \
             '# fixture_manifest <sha256 of the stopped fixture manifest captured under the copy lock>;' \
-            '# matrix <sha256 of hercules/compat/matrix.py>.' \
+            '# matrix <sha256 of hercules/compat/matrix.py>;' \
+            '# agent <sha256 of hercules/agent/calls.py>.' \
             '# Output words in expected-w2.txt: n=<rows in a 200 response>; kept|stripped (page embed);' \
             '# not-created (the create this write depends on was refused); failed lookups are recorded as' \
             '# their status code or failed; a missing seeded target fails with' \
@@ -45,13 +46,14 @@ write_provenance() {
         pin_images "$pin" | sed 's/^/image /'
         printf 'fixture_manifest %s\n' "$manifest"
         printf 'matrix %s\n' "$matrix"
+        printf 'agent %s\n' "$agent"
     } > "$tmp"
     chmod 644 -- "$tmp"
     mv -- "$tmp" "$out"
 }
 
 check_provenance() {
-    local pin=$1 prov=$2 manifest=$3 matrix=$4 actual expected recorded
+    local pin=$1 prov=$2 manifest=$3 matrix=$4 agent=$5 actual expected recorded
     [[ -r $prov ]] || die "missing $prov; re-record: bash hercules/compat/compat.sh WORK plane"
     actual=$(grep '^image ' "$prov" | LC_ALL=C sort || true)
     expected=$(pin_images "$pin" | LC_ALL=C sort | sed 's/^/image /')
@@ -63,4 +65,7 @@ check_provenance() {
     recorded=$(sed -n 's/^matrix //p' "$prov")
     [[ $recorded == "$matrix" ]] ||
         die "expected-w2.provenance does not match matrix.py hash; re-record: bash hercules/compat/compat.sh WORK plane"
+    recorded=$(sed -n 's/^agent //p' "$prov")
+    [[ $recorded == "$agent" ]] ||
+        die "expected-w2.provenance does not match agent/calls.py hash; re-record: bash hercules/compat/compat.sh WORK plane"
 }

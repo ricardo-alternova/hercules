@@ -595,7 +595,7 @@ compat_test() (
         [[ $out == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
         echo fixture > "$home/.local/state/hercules/fixture/$name"
     done
-    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix; details in compat/compare-matrix.txt" ]] || return 1
+    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix and agent calls; details in compat/compare-matrix.txt and compat/compare-agent.txt" ]] || return 1
     diff_status=1 git_stderr="simulated git error"
     out=$(compat_lane)
     [[ $out == *'compat FAIL '*"could not determine changed paths: git diff base..sha failed (simulated git error); run: git diff --name-only base sha" ]]
@@ -610,17 +610,25 @@ compat_build_test() (
     bash() {
         case $1 in
             *build.sh) return 0;;
-            *compat.sh) mkdir -p "$work/compat"; printf '%s\n' "$COMPAT_RESULT" > "$work/compat/compare-matrix.txt"; return 0;;
+            *compat.sh)
+                mkdir -p "$work/compat"
+                printf '%s\n' "$COMPAT_RESULT" > "$work/compat/compare-matrix.txt"
+                printf '%s\n' "$AGENT_RESULT" > "$work/compat/compare-agent.txt"
+                ;;
             *) return 1;;
         esac
     }
     work=$dir/work sha=abc123
     COMPAT_RESULT='SI-1 PASS (1 lines compared, 0 listed deltas)'
+    AGENT_RESULT='AGENT PASS (1 facts compared, 0 listed deltas)'
     compat_build_and_run || return 1
     COMPAT_RESULT='SI-1 FAIL (1 lines compared, 0 listed deltas)'
+    if compat_build_and_run; then return 1; fi
+    COMPAT_RESULT='SI-1 PASS (1 lines compared, 0 listed deltas)'
+    AGENT_RESULT=''
     ! compat_build_and_run
 )
-if compat_build_test; then pass "compat_build_and_run requires SI-1 PASS"; else fail "compat_build_and_run requires SI-1 PASS"; fi
+if compat_build_test; then pass "compat_build_and_run requires SI-1 and AGENT PASS"; else fail "compat_build_and_run requires SI-1 and AGENT PASS"; fi
 
 matrix=$root/hercules/compat/matrix.py
 printf 'R ATL.issues viewer 200 n=0\nR ATL.issues admin 200 n=5\n' > "$tmp/matrix-stock"
@@ -1173,13 +1181,14 @@ services:
 YAML
 printf 'api makeplane/api@sha256:bbb\nweb makeplane/web@sha256:aaa\n' > "$prov_tmp/images.txt"
 if ( source "$root/hercules/compat/provenance.sh"; die() { printf 'error: %s\n' "$*" >&2; exit 1; }
-    write_provenance "$prov_tmp/pin.yml" "$prov_tmp/images.txt" "$prov_tmp/expected-w2.provenance" "manifest123" "matrix456" ) &&
+    write_provenance "$prov_tmp/pin.yml" "$prov_tmp/images.txt" "$prov_tmp/expected-w2.provenance" "manifest123" "matrix456" "agent789" ) &&
     printf '%s\n' '# Copyright (c) 2026 the Hercules contributors' '# SPDX-License-Identifier: AGPL-3.0-only' \
         '# Stock Plane v1.5.3 oracle provenance for hercules/compat/expected-w2.txt, recorded by' \
         | cmp - <(head -4 "$prov_tmp/expected-w2.provenance" | head -3) &&
     grep -q '^image api makeplane/api@sha256:bbb$' "$prov_tmp/expected-w2.provenance" &&
     grep -q '^fixture_manifest manifest123$' "$prov_tmp/expected-w2.provenance" &&
     grep -q '^matrix matrix456$' "$prov_tmp/expected-w2.provenance" &&
+    grep -q '^agent agent789$' "$prov_tmp/expected-w2.provenance" &&
     grep -q 'failed lookups' "$prov_tmp/expected-w2.provenance"; then
     pass "provenance writes legend and pins"
 else
@@ -1187,7 +1196,7 @@ else
 fi
 prov_check() {
     ( source "$root/hercules/compat/provenance.sh"; die() { printf 'error: %s\n' "$*" >&2; exit 1; }
-      check_provenance "$prov_tmp/pin.yml" "$1" "$2" "$3" )
+      check_provenance "$prov_tmp/pin.yml" "$1" "$2" "$3" "${4:-agent789}" )
 }
 if prov_check "$prov_tmp/expected-w2.provenance" manifest123 matrix456; then
     pass "provenance matching passes"
@@ -1212,6 +1221,85 @@ if output=$(prov_check "$prov_tmp/expected-w2.provenance" manifest123 changed 2>
     fail "provenance matrix mismatch refused"
 else
     pass "provenance matrix mismatch refused"
+fi
+
+if output=$(prov_check "$prov_tmp/expected-w2.provenance" manifest123 matrix456 changed 2>&1) ||
+    [[ $output != *'expected-w2.provenance does not match agent/calls.py hash'* ]]; then
+    fail "provenance agent mismatch refused"
+else
+    pass "provenance agent mismatch refused"
+fi
+
+if python3 -I - "$root/hercules/agent/calls.py" <<'PY_AGENT'
+import base64
+import runpy
+import sys
+
+calls = runpy.run_path(sys.argv[1])
+rec = calls["Recorder"]()
+first = "0ea328b8-3c6e-4098-9de5-f3869cae54cf"
+second = "a2e7416b-7d5c-43ef-9491-0cd40c17e2b0"
+assert rec.norm(f"{first} 2026-12-25T14:20:00.000000Z {second} {first}") == "<id:1> <ts> <id:2> <id:1>"
+rec.flat("case", "body.upload_data.fields", {"key": "object", "x-amz-credential": "access", "Content-Type": "image/png"})
+rec.flat("case", "body.logo_props.icon", {"name": "star", "color": "blue", "shape": "square"})
+assert rec.lines == [
+    'case body.upload_data.fields.Content-Type "image/png"',
+    'case body.upload_data.fields.key "<signed>"',
+    'case body.upload_data.fields.x-amz-credential "<signed>"',
+    'case body.logo_props.icon.color "<random>"',
+    'case body.logo_props.icon.name "<random>"',
+    'case body.logo_props.icon.shape "square"',
+]
+assert calls["binary_body"](b"x" * 256) == {"<bytes>": base64.b64encode(b"x" * 256).decode()}
+assert calls["binary_body"](b"x" * 257) == {"<bytes>": "257 bytes"}
+guard = calls["reject_secrets"]
+guard("clean facts", "fixture-password", "fixture-access-key")
+for marker in ("fixture-password", "fixture-access-key", "plane_api_synthetic"):
+    try:
+        guard(f"case body {marker}", "fixture-password", "fixture-access-key")
+    except calls["RecordingError"]:
+        continue
+    raise AssertionError("credential marker was accepted")
+PY_AGENT
+then
+    pass "agent normalization and credential guard"
+else
+    fail "agent normalization and credential guard"
+fi
+
+agent_dir=$tmp/agent
+mkdir -p "$agent_dir"
+agent_compare() {
+    python3 -I "$root/hercules/agent/calls.py" compare "$agent_dir/expected" "$agent_dir/actual" "$agent_dir/deltas"
+}
+printf '%s\n' 'test status 404' 'test body null' > "$agent_dir/expected"
+printf '%s\n' 'test status 502' > "$agent_dir/actual"
+: > "$agent_dir/deltas"
+if output=$(agent_compare) ||
+    [[ $output != *'NEW test status 404 -> 502'* || $output != *'NEW test body null -> <missing>'* ]]; then
+    fail "agent reports new and missing facts"
+else
+    pass "agent reports new and missing facts"
+fi
+printf '%s\n' 'test status 404 -> 502 # Synthetic control, ruling 66' \
+    'test body null -> <missing> # Synthetic control, ruling 66' > "$agent_dir/deltas"
+if output=$(agent_compare) &&
+    [[ $output == *'DELTA test status 404 -> 502'* && $output == *'AGENT PASS (2 facts compared, 2 listed deltas)'* ]]; then
+    pass "agent accepts listed deltas"
+else
+    fail "agent accepts listed deltas"
+fi
+cp "$agent_dir/expected" "$agent_dir/actual"
+if output=$(agent_compare) || [[ $output != *'UNUSED test status 404 -> 502'* ]]; then
+    fail "agent rejects unused deltas"
+else
+    pass "agent rejects unused deltas"
+fi
+printf '%s\n' '# Legend' 'test status 404 -> bad # Synthetic control, ruling 66' > "$agent_dir/deltas"
+if output=$(agent_compare 2>&1) || [[ $output != *'deltas: line 2:'* ]]; then
+    fail "agent names malformed delta file and line"
+else
+    pass "agent names malformed delta file and line"
 fi
 
 exit $result
