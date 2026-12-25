@@ -35,8 +35,8 @@ side=$2
 [[ $side == plane || $side == hercules ]] || die "side must be plane (stock v1.5.3) or hercules (built SHA); see the header"
 root=$(git -C "$compat" rev-parse --show-toplevel)
 work=$(realpath -m -- "$1")
-[[ $work != / && $work != *[[:space:]]* && $work/ != "$root/"* && $root/ != "$work/"* ]] ||
-    die "WORK must be outside the checkout and contain no whitespace"
+[[ $work != *[[:space:]]* ]] || die "WORK path '$1' contains whitespace; pass a path without spaces"
+[[ $work != / && $work != "$root" && $work/ != "$root/"* && $root/ != "$work/"* ]] || die "WORK $1 must be outside the checkout $root"
 source_project=${3:-hercules-fixture}
 [[ $source_project =~ ^[a-z0-9][a-z0-9_-]*$ ]] || die "invalid compose source project"
 source_project_is_fixture=false
@@ -108,7 +108,8 @@ dc plane up -d --no-deps "${data[@]}" > "$work/data.log" 2>&1
 deadline=$((SECONDS + 90))
 until [[ $(psql 'SELECT 1' 2>/dev/null || true) == 1 ]] &&
     dc plane exec -T plane-mq rabbitmq-diagnostics -q ping >/dev/null 2>&1; do
-    ((SECONDS < deadline)) || die "data services unavailable after 90 s"
+    ((SECONDS < deadline)) ||
+        die "project $project: data services not ready after 90 s (psql SELECT 1 on plane-db and rabbitmq ping on plane-mq); logs: docker compose -p $project --env-file $state/plane.env -f $state/docker-compose.yml -f $state/copy.yml logs plane-db plane-mq"
     sleep 2
 done
 checkpoint() { python3 -B "$existing/parity.py" checkpoint "$project" "$work/$1"; }

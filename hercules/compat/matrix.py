@@ -13,7 +13,7 @@ import urllib.parse
 import urllib.request
 
 
-OUTCOME = r"(?:[0-9]{3,4}(?: n=[0-9]+| (?:kept|stripped))?|not-created|none|missing|failed)"
+OUTCOME = r"(?:[0-9]{3,4}(?: n=[0-9]+| (?:kept|stripped))?|absent|not-created|none|missing|failed)"
 PROBE = r"[RSW] [a-zA-Z0-9_.-]+ [a-zA-Z0-9_:-]+"
 ROW = re.compile(rf"({PROBE}) ({OUTCOME})")
 
@@ -28,15 +28,22 @@ def require_target(project, kind, value):
     return value
 
 
+def target(fixture, project, kind, value):
+    if value is None and fixture:
+        return require_target(project, kind, value)
+    return value
+
+
 def outcomes(path):
     result = {}
-    for line in Path(path).read_text().splitlines():
+    path = Path(path)
+    for number, line in enumerate(path.read_text().splitlines(), 1):
         match = ROW.fullmatch(line)
         if not match or match[1] in result:
-            raise ValueError("invalid or duplicate matrix line")
+            raise ValueError(f"{path.name}: line {number}: invalid or duplicate matrix line")
         result[match[1]] = match[2]
     if not result:
-        raise ValueError("empty matrix")
+        raise ValueError(f"{path.name}: empty matrix")
     return result
 
 
@@ -177,31 +184,31 @@ def run(base, targets_path, out):
         code, data = lookup(f"/api/workspaces/{slug}/analytic-view/")
         if code == 200:
             view = target_id(rows(data), "Analytics overview" if fixture else None)
-            analytic_ids[slug] = require_target(slug, "analytic-view", view)
+            analytic_ids[slug] = target(fixture, slug, "analytic-view", view)
         else:
             analytic_failure[slug] = code
 
     X = {}
     for ident in ("ATL", "BOR", "CIN", "DEL"):
-        target = PROJECTS[ident]
-        slug = target["workspace"]
-        pid = projects[slug][target["identifier"]]
+        project = PROJECTS[ident]
+        slug = project["workspace"]
+        pid = projects[slug][project["identifier"]]
         bp = f"/api/workspaces/{slug}/projects/{pid}"
-        name = target.get("fixture_name")
+        name = project.get("fixture_name")
         pages = rows(get(f"{bp}/pages/"))
-        item = require_target(ident, "item", target_id(rows(get(f"{bp}/issues/?per_page=500")), f"{name} item 01" if name else None))
-        cycle = require_target(ident, "cycle", target_id(rows(get(f"{bp}/cycles/")), "Sprint 1" if name else None))
-        module = require_target(ident, "module", target_id(rows(get(f"{bp}/modules/")), "Launch" if name else None))
-        page = require_target(ident, "page", target_id(pages, "Handbook" if name else None))
-        private = require_target(ident, "page-private", target_id(pages, "Private notes" if name else None, private=True))
-        att = rows(get(f"{bp}/issues/{item}/issue-attachments/"))
-        asset = require_target(ident, "asset", att[0]["id"] if att else None)
-        comments = rows(get(f"{bp}/issues/{item}/comments/"))
-        comment = require_target(ident, "comment", comments[0]["id"] if comments else None)
+        item = target(fixture, ident, "item", target_id(rows(get(f"{bp}/issues/?per_page=500")), f"{name} item 01" if name else None))
+        cycle = target(fixture, ident, "cycle", target_id(rows(get(f"{bp}/cycles/")), "Sprint 1" if name else None))
+        module = target(fixture, ident, "module", target_id(rows(get(f"{bp}/modules/")), "Launch" if name else None))
+        page = target(fixture, ident, "page", target_id(pages, "Handbook" if name else None))
+        private = target(fixture, ident, "page-private", target_id(pages, "Private notes" if name else None, private=True))
+        att = rows(get(f"{bp}/issues/{item}/issue-attachments/")) if item else []
+        asset = target(fixture, ident, "asset", att[0]["id"] if att else None)
+        comments = rows(get(f"{bp}/issues/{item}/comments/")) if item else []
+        comment = target(fixture, ident, "comment", comments[0]["id"] if comments else None)
         estimates = rows(get(f"{bp}/estimates/"))
-        estimate = require_target(ident, "estimate", estimates[0]["id"] if estimates else None)
+        estimate = target(fixture, ident, "estimate", estimates[0]["id"] if estimates else None)
         states = rows(get(f"{bp}/states/"))
-        completed = require_target(ident, "state", next((row["id"] for row in states if row["group"] == "completed"), None))
+        completed = target(fixture, ident, "state", next((row["id"] for row in states if row["group"] == "completed"), None))
         X[ident] = {
             "slug": slug, "pid": pid, "bp": bp, "item": item, "cycle": cycle, "module": module,
             "page": page, "private": private, "asset": asset, "comment": comment,
@@ -225,17 +232,20 @@ def run(base, targets_path, out):
     def project_reads(ident):
         x = X[ident]
         bp, it = x["bp"], x["item"]
-        r = [("issues", f"{bp}/issues/?per_page=500"), ("issue", f"{bp}/issues/{it}/"),
-             ("comments", f"{bp}/issues/{it}/comments/"), ("links", f"{bp}/issues/{it}/issue-links/"),
-             ("relations", f"{bp}/issues/{it}/issue-relation/"), ("sub-issues", f"{bp}/issues/{it}/sub-issues/"),
-             ("attachments", f"{bp}/issues/{it}/issue-attachments/"), ("history", f"{bp}/issues/{it}/history/"),
+        def dep(value, path):
+            return path if value is not None else "absent"
+        r = [("issues", f"{bp}/issues/?per_page=500"), ("issue", dep(it, f"{bp}/issues/{it}/")),
+             ("comments", dep(it, f"{bp}/issues/{it}/comments/")), ("links", dep(it, f"{bp}/issues/{it}/issue-links/")),
+             ("relations", dep(it, f"{bp}/issues/{it}/issue-relation/")), ("sub-issues", dep(it, f"{bp}/issues/{it}/sub-issues/")),
+             ("attachments", dep(it, f"{bp}/issues/{it}/issue-attachments/")), ("history", dep(it, f"{bp}/issues/{it}/history/")),
              ("archived-issues", f"{bp}/archived-issues/"), ("modules", f"{bp}/modules/"), ("cycles", f"{bp}/cycles/"),
              ("views", f"{bp}/views/"), ("states", f"{bp}/states/"), ("labels", f"{bp}/issue-labels/"),
              ("estimates", f"{bp}/estimates/"), ("members", f"{bp}/members/"), ("pages", f"{bp}/pages/"),
              ("intake", f"{bp}/intake-issues/?status=-2,-1,0,1,2"), ("deploy-board", f"{bp}/project-deploy-boards/"),
-             ("cycle-issues", f"{bp}/cycles/{x['cycle']}/cycle-issues/"), ("module-issues", f"{bp}/modules/{x['module']}/issues/"),
-             ("page", f"{bp}/pages/{x['page']}/"), ("page-private", f"{bp}/pages/{x['private']}/"),
-             ("asset", f"/api/assets/v2/workspaces/{x['slug']}/projects/{x['pid']}/issues/{it}/attachments/{x['asset']}/"),
+             ("cycle-issues", dep(x["cycle"], f"{bp}/cycles/{x['cycle']}/cycle-issues/")),
+             ("module-issues", dep(x["module"], f"{bp}/modules/{x['module']}/issues/")),
+             ("page", dep(x["page"], f"{bp}/pages/{x['page']}/")), ("page-private", dep(x["private"], f"{bp}/pages/{x['private']}/")),
+             ("asset", dep(x["asset"], f"/api/assets/v2/workspaces/{x['slug']}/projects/{x['pid']}/issues/{it}/attachments/{x['asset']}/") if it else "absent"),
              ("advance-analytics", f"/api/workspaces/{x['slug']}/projects/{x['pid']}/advance-analytics/"),
              ("advance-analytics-stats", f"/api/workspaces/{x['slug']}/projects/{x['pid']}/advance-analytics-stats/?type=work-items"),
              ("advance-analytics-charts", f"/api/workspaces/{x['slug']}/projects/{x['pid']}/advance-analytics-charts/?type=work-items")]
@@ -243,8 +253,9 @@ def run(base, targets_path, out):
 
     def v1_reads(ident):
         x = X[ident]; bp = f"/api/v1/workspaces/{x['slug']}/projects/{x['pid']}"
+        comments = f"{bp}/issues/{x['item']}/comments/" if x["item"] is not None else "absent"
         return [(f"{ident}.v1.project", f"{bp}/"), (f"{ident}.v1.issues", f"{bp}/issues/"),
-                (f"{ident}.v1.comments", f"{bp}/issues/{x['item']}/comments/")]
+                (f"{ident}.v1.comments", comments)]
 
     def ws_reads(slug, tag):
         w = f"/api/workspaces/{slug}"
@@ -253,8 +264,13 @@ def run(base, targets_path, out):
             ("views", "views/"), ("favorites", "user-favorites/"), ("drafts", "draft-issues/"),
             ("notifications", "users/notifications/"), ("webhooks", "webhooks/"), ("exports", "export-issues/?per_page=100&cursor=100:0:0"),
             ("search", "search/?search=item"), ("stickies", "stickies/"))]
-        detail = f"{w}/analytic-view/{analytic_ids[slug]}/" if slug in analytic_ids else analytic_failure.get(slug, "failed")
-        saved = f"{w}/saved-analytic-view/{analytic_ids[slug]}/" if slug in analytic_ids else analytic_failure.get(slug, "failed")
+        aid = analytic_ids.get(slug)
+        if aid is not None:
+            detail, saved = f"{w}/analytic-view/{aid}/", f"{w}/saved-analytic-view/{aid}/"
+        elif slug in analytic_ids:
+            detail = saved = "absent"
+        else:
+            detail = saved = analytic_failure.get(slug, "failed")
         reads += [
             (f"{tag}.analytics", f"{w}/analytics/?x_axis=priority&y_axis=issue_count"),
             (f"{tag}.analytic-views", f"{w}/analytic-view/"),
@@ -277,30 +293,39 @@ def run(base, targets_path, out):
                     "ATL.public.reactions", "ATL.public.comment-reactions", "ATL.public.votes"]
     code, board = lookup(f"{X['ATL']['bp']}/project-deploy-boards/")
     if code == 200:
-        anchor = require_target("ATL", "board", board.get("anchor") if isinstance(board, dict) else None)
-        pub = f"/api/public/anchor/{anchor}"
+        anchor = target(fixture, "ATL", "board", board.get("anchor") if isinstance(board, dict) else None)
         it, comment = X["ATL"]["item"], X["ATL"]["comment"]
-        PUBLIC = list(zip(public_names, (
-            f"{pub}/settings/", f"{pub}/issues/", f"{pub}/issues/{it}/", f"{pub}/issues/{it}/comments/",
-            f"{pub}/issues/{it}/reactions/", f"{pub}/comments/{comment}/reactions/", f"{pub}/issues/{it}/votes/")))
+        if anchor is None:
+            PUBLIC = [(probe, "absent") for probe in public_names]
+        else:
+            pub = f"/api/public/anchor/{anchor}"
+            def board_path(dep, suffix):
+                return f"{pub}/{suffix}" if dep is not None else "absent"
+            PUBLIC = list(zip(public_names, (
+                f"{pub}/settings/", f"{pub}/issues/", board_path(it, f"issues/{it}/"),
+                board_path(it, f"issues/{it}/comments/"), board_path(it, f"issues/{it}/reactions/"),
+                board_path(comment, f"comments/{comment}/reactions/"), board_path(it, f"issues/{it}/votes/"))))
     else:
         PUBLIC = [(probe, code) for probe in public_names]
 
     def read_matrix(phase, who_list, key_list):
         for who in who_list:
             for probe, path in READS:
-                if isinstance(path, str):
+                if isinstance(path, str) and path.startswith("/"):
                     code, j, _ = sessions[who].req("GET", path)
                     record(phase, probe, who, code, j)
                 else:
                     record(phase, probe, who, path)
         for who in key_list:
             for probe, path in V1:
-                code, j, _ = keys[who].req("GET", path)
-                record(phase, probe, "key:" + who, code, j)
+                if isinstance(path, str) and path.startswith("/"):
+                    code, j, _ = keys[who].req("GET", path)
+                    record(phase, probe, "key:" + who, code, j)
+                else:
+                    record(phase, probe, "key:" + who, path)
         if phase == "R":
             for probe, path in PUBLIC:
-                if isinstance(path, str):
+                if isinstance(path, str) and path.startswith("/"):
                     code, j, _ = sessions["anon"].req("GET", path)
                     record("R", probe, "anon", code, j)
                 else:
@@ -333,20 +358,20 @@ def run(base, targets_path, out):
         x = X[ident]
         bp, it = x["bp"], x["item"]
         return [
-            (f"{ident}.issue.create", "POST", f"{bp}/issues/", {"name": "compat write", "project_id": x["pid"], "state_id": x["completed"]}),
-            (f"{ident}.sub-issue.create", "POST", f"{bp}/issues/", {"name": "compat sub", "project_id": x["pid"], "parent_id": it}),
-            (f"{ident}.comment.create", "POST", f"{bp}/issues/{it}/comments/", {"comment_html": "<p>compat</p>"}),
-            (f"{ident}.link.create", "POST", f"{bp}/issues/{it}/issue-links/", {"title": "compat", "url": "https://docs.hercules.test/compat"}),
-            (f"{ident}.issue.update", "PATCH", f"{bp}/issues/{it}/", {"priority": "low"}),
-            (f"{ident}.attachment.presign", "POST", f"/api/assets/v2/workspaces/{x['slug']}/projects/{x['pid']}/issues/{it}/attachments/", {"name": "c.txt", "type": "text/plain", "size": 3}),
-            (f"{ident}.state.create", "POST", f"{bp}/states/", {"name": "compat", "color": "#123456", "group": "started"}),
-            (f"{ident}.label.create", "POST", f"{bp}/issue-labels/", {"name": "compat", "color": "#123456"}),
-            (f"{ident}.module.create", "POST", f"{bp}/modules/", {"name": "compat"}),
-            (f"{ident}.cycle.create", "POST", f"{bp}/cycles/", {"name": "compat", "project_id": x["pid"]}),
-            (f"{ident}.view.create", "POST", f"{bp}/views/", {"name": "compat", "filters": {}}),
-            (f"{ident}.page.create", "POST", f"{bp}/pages/", {"name": "compat", "access": 0}),
-            (f"{ident}.member.add-self-20", "POST", f"{bp}/members/", None),
-            (f"{ident}.intake.create", "POST", f"{bp}/intake-issues/", {"issue": {"name": "compat intake"}}),
+            (f"{ident}.issue.create", "POST", f"{bp}/issues/", {"name": "compat write", "project_id": x["pid"], "state_id": x["completed"]}, x["completed"] is not None),
+            (f"{ident}.sub-issue.create", "POST", f"{bp}/issues/", {"name": "compat sub", "project_id": x["pid"], "parent_id": it}, it is not None),
+            (f"{ident}.comment.create", "POST", f"{bp}/issues/{it}/comments/", {"comment_html": "<p>compat</p>"}, it is not None),
+            (f"{ident}.link.create", "POST", f"{bp}/issues/{it}/issue-links/", {"title": "compat", "url": "https://docs.hercules.test/compat"}, it is not None),
+            (f"{ident}.issue.update", "PATCH", f"{bp}/issues/{it}/", {"priority": "low"}, it is not None),
+            (f"{ident}.attachment.presign", "POST", f"/api/assets/v2/workspaces/{x['slug']}/projects/{x['pid']}/issues/{it}/attachments/", {"name": "c.txt", "type": "text/plain", "size": 3}, it is not None),
+            (f"{ident}.state.create", "POST", f"{bp}/states/", {"name": "compat", "color": "#123456", "group": "started"}, True),
+            (f"{ident}.label.create", "POST", f"{bp}/issue-labels/", {"name": "compat", "color": "#123456"}, True),
+            (f"{ident}.module.create", "POST", f"{bp}/modules/", {"name": "compat"}, True),
+            (f"{ident}.cycle.create", "POST", f"{bp}/cycles/", {"name": "compat", "project_id": x["pid"]}, True),
+            (f"{ident}.view.create", "POST", f"{bp}/views/", {"name": "compat", "filters": {}}, True),
+            (f"{ident}.page.create", "POST", f"{bp}/pages/", {"name": "compat", "access": 0}, True),
+            (f"{ident}.member.add-self-20", "POST", f"{bp}/members/", None, True),
+            (f"{ident}.intake.create", "POST", f"{bp}/intake-issues/", {"issue": {"name": "compat intake"}}, True),
         ]
     def write(client, probe, who, method, path, body=None):
         code, data, _ = client.req(method, path, body)
@@ -359,7 +384,10 @@ def run(base, targets_path, out):
             project = X[ident]
             bp, item = project["bp"], project["item"]
             created = {}
-            for probe, method, path, body in writes(ident):
+            for probe, method, path, body, ready in writes(ident):
+                if not ready:
+                    record("W", probe, who, "not-created")
+                    continue
                 if body is None:
                     body = {"members": [{"member_id": ids[who], "role": 20}]}
                 code, data = write(c, probe, who, method, path, body)
@@ -367,22 +395,28 @@ def run(base, targets_path, out):
                     created[probe] = data["id"]
             new_item = created.get(f"{ident}.issue.create")
             new_sub = created.get(f"{ident}.sub-issue.create")
-            for action, method, path, body, target in (
+            for action, method, path, body, needed in (
                 ("issue.archive", "POST", f"issues/{new_item}/archive/", {}, new_item),
                 ("issue.restore", "DELETE", f"issues/{new_item}/archive/", None, new_item),
-                ("relation.create", "POST", f"issues/{item}/issue-relation/", {"relation_type": "relates_to", "issues": [new_item]}, new_item),
-                ("module.add", "POST", f"modules/{project['module']}/issues/", {"issues": [new_item]}, new_item),
-                ("cycle.add", "POST", f"cycles/{project['cycle']}/cycle-issues/", {"issues": [new_item]}, new_item),
+                ("relation.create", "POST", f"issues/{item}/issue-relation/", {"relation_type": "relates_to", "issues": [new_item]}, new_item if item is not None else None),
+                ("module.add", "POST", f"modules/{project['module']}/issues/", {"issues": [new_item]}, new_item if project["module"] is not None else None),
+                ("cycle.add", "POST", f"cycles/{project['cycle']}/cycle-issues/", {"issues": [new_item]}, new_item if project["cycle"] is not None else None),
                 ("issue.delete", "DELETE", f"issues/{new_sub}/", None, new_sub),
             ):
                 probe = f"{ident}.{action}"
-                if target:
+                if needed:
                     write(c, probe, who, method, f"{bp}/{path}", body)
                 else:
                     record("W", probe, who, "not-created")
-            write(c, f"{ident}.comment.react", who, "POST", f"{bp}/comments/{project['comment']}/reactions/", {"reaction": "128077"})
-            write(c, f"{ident}.estimate-point.create", who, "POST", f"{bp}/estimates/{project['estimate']}/estimate-points/",
-                  {"key": 10 + WHO.index(who), "value": str(10 + WHO.index(who))})
+            if project["comment"] is not None:
+                write(c, f"{ident}.comment.react", who, "POST", f"{bp}/comments/{project['comment']}/reactions/", {"reaction": "128077"})
+            else:
+                record("W", f"{ident}.comment.react", who, "not-created")
+            if project["estimate"] is not None:
+                write(c, f"{ident}.estimate-point.create", who, "POST", f"{bp}/estimates/{project['estimate']}/estimate-points/",
+                      {"key": 10 + WHO.index(who), "value": str(10 + WHO.index(who))})
+            else:
+                record("W", f"{ident}.estimate-point.create", who, "not-created")
             if ident == "ATL" and who == "owner":
                 write(c, "ATL.intakes.create", who, "POST", f"{bp}/intakes/", {"name": "Compatibility intake"})
                 if created.get("ATL.page.create"):
@@ -438,9 +472,11 @@ if __name__ == "__main__":
     except MissingTarget as error:
         sys.exit(f"FAILED: {error}")
     except (AssertionError, KeyError, OSError, StopIteration, TypeError, ValueError) as error:
-        # Exceptions from HTTP or JSON can contain target URLs or credentials.
+        # Requests/OSError text can contain target URLs or credentials; our own ValueError messages are safe.
         if sys.argv[1] == "compare":
             sys.exit(f"FAILED: matrix compare: {error}")
         if isinstance(error, KeyError) and error.args:
             sys.exit(f"FAILED: matrix run: missing {error.args[0]} in targets or environment")
+        if isinstance(error, ValueError):
+            sys.exit(f"FAILED: matrix run: {error}")
         sys.exit(f"FAILED: matrix run ({type(error).__name__}); check targets and stack readiness")

@@ -152,7 +152,7 @@ for ((n=1; n<=runs; n++)); do
     dc up -d
     last_code=
     until [[ ${last_code:-} == 200 ]]; do
-        last_code=$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' "$base/api/instances/" || true)
+        last_code=$(curl --noproxy '*' -s --max-time 2 -o /dev/null -w '%{http_code}' "$base/api/instances/" || true)
         if [[ $last_code == 200 ]]; then break; fi
         (( SECONDS - t0 < 300 )) || fail "Run $n: API readiness timed out after 300 s at $base/api/instances/ (last HTTP code ${last_code:-none})"
         sleep 5

@@ -21,7 +21,7 @@ import zlib
 if len(sys.argv) != 4:
     sys.exit("Usage: roundtrip.py BASE STEP LEDGER.json (run through roundtrip.sh)")
 BASE, STEP, LEDGER = sys.argv[1].rstrip("/"), sys.argv[2], sys.argv[3]
-if BASE != "http://localhost:8388" or STEP not in ("p1", "h", "p2"):
+if BASE != "http://localhost:8388" or STEP not in ("p1", "h", "p2", "read"):
     sys.exit("error: run roundtrip.py through roundtrip.sh against the loopback copy")
 LEDGER = Path(LEDGER)
 PW = os.environ["RT_PASSWORD"]
@@ -134,7 +134,7 @@ def upload(c, presign, meta, data, ctype, confirm):
 
 
 ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
-prior = {"p1": [], "h": ["p1"], "p2": ["p1", "h"]}
+prior = {"p1": [], "h": ["p1"], "p2": ["p1", "h"], "read": ["p1", "h", "p2"]}
 if list(ledger) != prior[STEP]:
     sys.exit(f"error: unexpected ledger steps for {STEP}: {list(ledger)}")
 c = Client()
@@ -174,7 +174,7 @@ for step, w in ledger.items():
     assert [a["id"] for a in atts] == [w["attachment"]], atts
     got = hashlib.sha256(c.fetch(f"/api/assets/v2/workspaces/{SLUG}/projects/{pid}/issues/{w['item']}/attachments/{w['attachment']}/")).hexdigest()
     assert got == w["attachment_sha256"], (got, w["attachment_sha256"])
-    assert f"paragraph {step}" in html and w["image"] in html, f"page lacks {step}"
+    assert f"paragraph {step}" in html and w["image"] in html and f'<image-component src="{w["image"]}"' in html, f"page lacks {step} or its image-component"
     got = hashlib.sha256(c.fetch(f"/api/assets/v2/workspaces/{SLUG}/projects/{pid}/{w['image']}/")).hexdigest()
     assert got == w["image_sha256"], (got, w["image_sha256"])
     ident, email, role = MEMBERSHIP[step]
@@ -183,6 +183,10 @@ for step, w in ledger.items():
     roles = {x.get("role") for x in project_members(ws, proj, email)}
     assert roles == {role}, (step, ident, email, roles)
     print(f"READ {STEP} sees {step}: item, comment, attachment bytes, page paragraph and image bytes, {ident} {email} role {role}")
+
+if STEP == "read":
+    print(f"READ {STEP}: final read-only read-back complete; no writes made")
+    sys.exit(0)
 
 # Write this step.
 item = c.ok("POST", f"{bp}/issues/", {"name": f"Round trip {STEP}", "description_html": f"<p>written by {STEP}</p>", "project_id": pid})

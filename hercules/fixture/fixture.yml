@@ -1,18 +1,34 @@
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-x-hook: &hook
+x-hosts: &hosts
   extra_hosts:
     - "telemetry.plane.so:127.0.0.1"
     - "api.github.com:127.0.0.1"
     - "hooks.hercules.test:127.0.0.1"
     - "docs.hercules.test:127.0.0.1"
+  networks: [rehearsal]
+x-isolated: &isolated
+  networks: [rehearsal]
 services:
-  api: *hook
-  worker: *hook
-  beat-worker: *hook
-  migrator: *hook
+  api: *hosts
+  worker: *hosts
+  beat-worker: *hosts
+  migrator: *hosts
+  web: *isolated
+  space: *isolated
+  admin: *isolated
+  live: *isolated
+  plane-db: *isolated
+  plane-redis: *isolated
+  plane-mq: *isolated
+  plane-minio: *isolated
   proxy:
-    <<: *hook
+    <<: *hosts
+    networks: [rehearsal, edge]
     ports: !override
       - {target: 80, published: 8288, host_ip: 127.0.0.1, protocol: tcp, mode: host}
       - {target: 443, published: 8643, host_ip: 127.0.0.1, protocol: tcp, mode: host}
+networks:
+  rehearsal:
+    internal: true
+  edge: {}

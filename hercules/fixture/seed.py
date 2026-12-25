@@ -34,8 +34,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class Client:
-    def __init__(self, email):
-        self.email = email
+    def __init__(self):
         self.jar = http.cookiejar.CookieJar()
         self.op = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(self.jar), NoRedirect)
 
@@ -95,7 +94,7 @@ def ensure(client, label, list_path, payload, key="name", create_path=None, extr
 
 
 def sign_in(email, admin_signup=False):
-    c = Client(email)
+    c = Client()
     code, _, loc = c.req("POST", "/auth/sign-in/", form={"email": email, "password": PW, "next_path": ""})
     if code == 302 and "error_code" not in loc:
         return c, False
@@ -335,27 +334,62 @@ mod, cyc, rich = atlas_mod, atlas_cycle, atlas_rich
 a1, a5 = I["Atlas:1"], I["Atlas:5"]
 ensure(owner, "workspace view", f"/api/workspaces/{slug}/views/", {"name": "All open", "filters": {}, "display_filters": {"layout": "spreadsheet"}, "display_properties": {}, "access": 1})
 
-# intake: one request per status
+# intake: one request per status; a rerun repairs an existing request left with other fields
+def intake_matches(row, name):
+    for key in ("issue_detail", "issue"):
+        value = row.get(key)
+        if isinstance(value, dict) and value.get("name") == name:
+            return True
+    return row.get("name") == name
+
+
+def issue_identifier(row):
+    issue = row.get("issue")
+    if isinstance(issue, dict) and issue.get("id"):
+        return issue["id"]
+    if isinstance(issue, str) and issue:
+        return issue
+    if row.get("issue_id"):
+        return row["issue_id"]
+    detail = row.get("issue_detail")
+    if isinstance(detail, dict) and detail.get("id"):
+        return detail["id"]
+    return row["id"]
+
+
 STATUSES = {"pending": -2, "rejected": -1, "snoozed": 0, "accepted": 1, "duplicate": 2}
 ii = rows(owner.ok("GET", f"{bp}/intake-issues/?status=-2,-1,0,1,2&per_page=100"))
 for label, st in STATUSES.items():
     nm = f"Intake {label}"
-    if any((x.get("issue") or {}).get("name") == nm or x.get("name") == nm for x in ii):
-        continue
-    r = owner.ok("POST", f"{bp}/intake-issues/", {"issue": {"name": nm, "description_html": f"<p>{label} request</p>"}})
-    iid = (r.get("issue") or {}).get("id") if isinstance(r.get("issue"), dict) else r.get("issue_id") or r.get("id")
+    hit = next((x for x in ii if intake_matches(x, nm)), None)
+    if hit is None:
+        r = owner.ok("POST", f"{bp}/intake-issues/", {"issue": {"name": nm, "description_html": f"<p>{label} request</p>"}})
+        hit = {"id": issue_identifier(r), "status": -2}
+        created.append(f"intake {label}")
+    iid = issue_identifier(hit)
     patch = {"status": st}
+    needs = hit.get("status") != st
     if st == 0:
         patch["snoozed_till"] = "2030-01-01T00:00:00Z"
+        needs = needs or not str(hit.get("snoozed_till") or "").startswith("2030-01-01T00:00:00")
+    elif hit.get("snoozed_till"):
+        patch["snoozed_till"] = None
+        needs = True
     if st == 2:
         patch["duplicate_to"] = a5
-    if st != -2:
+        needs = needs or hit.get("duplicate_to") != a5
+    elif hit.get("duplicate_to"):
+        patch["duplicate_to"] = None
+        needs = True
+    if needs:
         owner.ok("PATCH", f"{bp}/intake-issues/{iid}/", patch)
-    created.append(f"intake {label}")
+        if hit.get("status") is not None and not any(c.startswith(f"intake {label}") for c in created):
+            created.append(f"intake repair {label}")
+    hit.update(patch)
 
 # publishing (decision D): deploy board with intake
-intake_id = (rows(owner.ok("GET", f"{bp}/intakes/")) or [owner.ok("GET", f"{bp}/intakes/")])[0]
-intake_id = intake_id.get("id") if isinstance(intake_id, dict) else None
+intake_rows = rows(owner.ok("GET", f"{bp}/intakes/"))
+intake_id = intake_rows[0].get("id") if intake_rows and isinstance(intake_rows[0], dict) else None
 if not (owner.ok("GET", f"{bp}/project-deploy-boards/") or {}).get("anchor"):
     owner.ok("POST", f"{bp}/project-deploy-boards/", {"is_comments_enabled": True, "is_reactions_enabled": True, "intake": intake_id})
     created.append("deploy board")

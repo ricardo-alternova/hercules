@@ -68,13 +68,47 @@ prepare_copy() {
     cp -- "$existing/../baseline/pin.yml" "$state/pin.yml"
     if [[ $source_project == hercules-fixture ]]; then install -m 600 "$fixture/password" "$state/password"; fi
     install -m 600 "$fixture/plane.env" "$state/plane.env"
-    sed -i -E "s@^(WEB_URL|CORS_ALLOWED_ORIGINS)=.*@\1=$base@; s/^LISTEN_HTTP_PORT=.*/LISTEN_HTTP_PORT=$http_port/; s/^LISTEN_HTTPS_PORT=.*/LISTEN_HTTPS_PORT=$https_port/" "$state/plane.env"
+    python3 -I - "$state/plane.env" "$base" "$http_port" "$https_port" <<'PY'
+import sys
+path, base, http_port, https_port = sys.argv[1:]
+forced = {
+    "WEB_URL": base, "CORS_ALLOWED_ORIGINS": base,
+    "LISTEN_HTTP_PORT": http_port, "LISTEN_HTTPS_PORT": https_port,
+    "SITE_ADDRESS": ":80", "CERT_EMAIL": "", "CERT_ACME_DNS": "",
+    # Caddy's acme_ca directive rejects an empty argument; point it at unreachable loopback so a
+    # domain-configured copy never uses its old CA or contacts ACME.
+    "CERT_ACME_CA": "http://127.0.0.1:1/directory",
+}
+lines = open(path, encoding="utf-8").read().splitlines()
+seen = set()
+out = []
+for line in lines:
+    key = line.partition("=")[0]
+    if key in forced:
+        out.append(f"{key}={forced[key]}")
+        seen.add(key)
+    elif key.startswith("EMAIL_") or key in ("ENABLE_SMTP", "DEFAULT_FROM_EMAIL"):
+        out.append("ENABLE_SMTP=0" if key == "ENABLE_SMTP" else f"{key}=")
+        seen.add(key)
+    else:
+        out.append(line)
+for key, value in forced.items():
+    if key not in seen:
+        out.append(f"{key}={value}")
+if "ENABLE_SMTP" not in seen:
+    out.append("ENABLE_SMTP=0")
+with open(path, "w", encoding="utf-8") as f:
+    f.write("\n".join(out) + "\n")
+PY
     printf '%s\n' "$project" > "$state/project"
     cat > "$state/copy.yml" <<YAML
 include:
   - pin.yml
 x-hosts: &hosts
   extra_hosts: ["telemetry.plane.so:127.0.0.1", "api.github.com:127.0.0.1", "hooks.hercules.test:127.0.0.1", "docs.hercules.test:127.0.0.1"]
+  networks: [rehearsal]
+x-isolated: &isolated
+  networks: [rehearsal]
 services:
   api: *hosts
   worker: *hosts
@@ -86,13 +120,22 @@ services:
   migrator: *hosts
   proxy:
     <<: *hosts
+    networks: [rehearsal, edge]
     ports: !override
       - {target: 80, published: $http_port, host_ip: 127.0.0.1, protocol: tcp, mode: host}
       - {target: 443, published: $https_port, host_ip: 127.0.0.1, protocol: tcp, mode: host}
   plane-db:
+    <<: *isolated
     command: postgres -c max_connections=1000 -c log_statement=mod -c "log_line_prefix=%m %h "
+  plane-redis: *isolated
+  plane-mq: *isolated
   plane-minio:
+    <<: *isolated
     volumes: ["silo_data:/data"]
+networks:
+  rehearsal:
+    internal: true
+  edge: {}
 volumes:
 YAML
     for name in "${names[@]}"; do
@@ -104,9 +147,14 @@ YAML
 check_config() {
     dc "$1" config --format json | python3 -c '
 import json, sys
-file = sys.argv[1]
-services = json.load(sys.stdin)["services"]
+file, env_file = sys.argv[1], sys.argv[2]
+data = json.load(sys.stdin)
+services = data["services"]
 hosts = {"telemetry.plane.so", "api.github.com", "hooks.hercules.test", "docs.hercules.test"}
+required = {"api", "worker", "beat-worker", "live", "web", "space", "admin", "proxy", "plane-db", "plane-redis", "plane-mq", "plane-minio"}
+for name in sorted(required):
+    if name not in services:
+        sys.exit(f"error: {file} is missing service {name}")
 for name in ("api", "worker", "beat-worker", "live", "web", "space", "admin", "proxy", "migrator"):
     if name not in services:
         continue
@@ -114,10 +162,39 @@ for name in ("api", "worker", "beat-worker", "live", "web", "space", "admin", "p
     for host in sorted(hosts):
         if mappings.get(host) != "127.0.0.1":
             sys.exit(f"error: {file} must map {host} to 127.0.0.1 on {name}")
+networks = data.get("networks", {})
+internal = {name for name, cfg in networks.items() if cfg.get("internal")}
+edge = set(networks) - internal
+if not internal or not edge:
+    sys.exit(f"error: {file} must define an internal rehearsal network and an edge network")
+for name, service in services.items():
+    attached = set(service.get("networks") or {})
+    if name == "proxy":
+        if not (attached & internal) or not (attached & edge):
+            sys.exit(f"error: {file} must attach proxy to the internal and edge networks")
+    elif not attached or attached - internal:
+        sys.exit(f"error: {file} must attach {name} only to the internal network")
 for name, service in services.items():
     for port in service.get("ports", []):
         ip = port.get("host_ip")
+        if name != "proxy":
+            sys.exit(f"error: {file} must publish ports only on proxy, found one on {name}")
         if ip != "127.0.0.1":
             sys.exit(f"error: {file} must publish ports on 127.0.0.1, found {ip} on {name}")
-' "$state/copy.yml"
+proxy_env = services["proxy"].get("environment") or {}
+for key, want in (("SITE_ADDRESS", ":80"), ("CERT_EMAIL", ""), ("CERT_ACME_CA", "http://127.0.0.1:1/directory"), ("CERT_ACME_DNS", "")):
+    if str(proxy_env.get(key) or "") != want:
+        sys.exit(f"error: {file} must set {key}={want!r} on proxy, found {proxy_env.get(key)!r}")
+env = {}
+for line in open(env_file, encoding="utf-8").read().splitlines():
+    if "=" in line and not line.startswith("#"):
+        key, value = line.split("=", 1)
+        env[key.strip()] = value
+for key, want in (("SITE_ADDRESS", ":80"), ("CERT_EMAIL", ""), ("CERT_ACME_CA", "http://127.0.0.1:1/directory"), ("CERT_ACME_DNS", ""), ("ENABLE_SMTP", "0")):
+    if env.get(key) != want:
+        sys.exit(f"error: {env_file} must set {key}={want!r}, found {env.get(key)!r}")
+for key, value in env.items():
+    if key.startswith(("EMAIL_", "DEFAULT_FROM_EMAIL")) and value:
+        sys.exit(f"error: {env_file} must clear {key}")
+' "$state/copy.yml" "$state/plane.env"
 }

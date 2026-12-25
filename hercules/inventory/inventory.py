@@ -79,7 +79,8 @@ def container(service):
     ids = run("docker", "ps", "-q", "--filter", f"label=com.docker.compose.project={PROJECT}",
               "--filter", f"label=com.docker.compose.service={service}").split()
     if len(ids) != 1:
-        sys.exit(f"error: expected one running {service} container in {PROJECT}, found {len(ids)}")
+        sys.exit(f"error: expected one running {service} container in {PROJECT}, found {len(ids)}; "
+                 f"start the stack services or check COMPOSE_PROJECT with: docker compose -p {PROJECT} ps")
     return ids[0]
 
 

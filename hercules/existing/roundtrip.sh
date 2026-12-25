@@ -14,7 +14,8 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/switch.sh"
 [[ $# == 1 ]] || die "Usage: roundtrip.sh WORK"
 root=$(git -C "$existing" rev-parse --show-toplevel)
 work=$(realpath -- "$1")
-[[ $work != *[[:space:]]* && $work/ != "$root/"* ]] || die "WORK must be outside the checkout and contain no whitespace"
+[[ $work != *[[:space:]]* ]] || die "WORK path '$1' contains whitespace; pass a path without spaces"
+[[ $work != / && $work != "$root" && $work/ != "$root/"* && $root/ != "$work/"* ]] || die "WORK $1 must be outside the checkout $root"
 [[ -f $work/images/images.txt ]] || die "missing $work/images/images.txt; run build.sh for the current HEAD first"
 sha=$(git -C "$root" rev-parse HEAD)
 export HERCULES_TAG=${sha:0:12}
@@ -163,7 +164,8 @@ dc plane up -d --no-deps "${data[@]}"
 deadline=$((SECONDS + 60))
 until [[ $(psql 'SELECT 1' 2>/dev/null) == 1 ]] &&
       dc plane exec -T plane-mq rabbitmq-diagnostics -q ping >/dev/null 2>&1; do
-    ((SECONDS < deadline)) || die "data services unavailable after 60 s"
+    ((SECONDS < deadline)) ||
+        die "project $project: data services not ready after 60 s (psql SELECT 1 on plane-db and rabbitmq ping on plane-mq); logs: docker compose -p $project --env-file $state/plane.env -f $state/docker-compose.yml -f $state/copy.yml logs plane-db plane-mq"
     sleep 2
 done
 checkpoint c0
@@ -202,6 +204,11 @@ switch plane
 ready
 hosts
 write_step p2 c3
+switch hercules
+ready
+hosts
+RT_PASSWORD=$(<"$state/password") python3 -E "$existing/roundtrip.py" "$base" read "$work/ledger.json" > "$work/readback-hercules.txt"
+switch stop > "$work/fence-read.txt" 2>&1
 compare c0 c1
 compare c1 c2
 compare c2 c3

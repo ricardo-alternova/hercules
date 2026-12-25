@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Read-only checkpoints of a fenced stack: checkpoint [--detail] PROJECT OUT; compare [--deltas FILE] BEFORE AFTER. A compare passes only if schema, ledger, ledger applied times, beat schedules, earlier IDs, foreign keys and earlier objects are unchanged. Identifiers, emails and webhook URLs are recorded as digests by default; --detail records them raw in WORK only. Exit 0 PASS, 1 FAIL."""
+"""Read-only checkpoints of a fenced stack: checkpoint [--detail] PROJECT OUT; compare [--deltas FILE] BEFORE AFTER; equal BEFORE AFTER. A compare passes only if schema, ledger, ledger applied times, beat schedules, earlier IDs, foreign keys and earlier objects are unchanged. equal requires every checkpoint fact (counts, IDs, foreign keys, permissions, object hashes, links) to be identical. Identifiers, emails and webhook URLs are recorded as digests by default; --detail records them raw in WORK only. Exit 0 PASS, 1 FAIL."""
 import argparse
 import collections
 import hashlib
@@ -80,6 +80,11 @@ FROM django_celery_beat_periodictask p
 LEFT JOIN django_celery_beat_crontabschedule c ON c.id = p.crontab_id
 LEFT JOIN django_celery_beat_intervalschedule i ON i.id = p.interval_id
 ORDER BY 1
+""",
+    "links": r"""
+SELECT 'issue_link '||id||' '||issue_id||' '||coalesce(title,'')||' '||url||' '||md5(metadata::text) FROM issue_links ORDER BY 1;
+SELECT 'module_link '||id||' '||module_id||' '||coalesce(title,'')||' '||url||' '||md5(metadata::text) FROM module_links ORDER BY 1;
+SELECT 'workspace_user_link '||id||' '||owner_id||' '||workspace_id||' '||coalesce(title,'')||' '||url||' '||md5(metadata::text) FROM workspace_user_links ORDER BY 1;
 """,
     "live": r"""
 WITH tables AS (
@@ -210,7 +215,7 @@ def checkpoint(project, out, detail=False):
     if not detail:
         rows = [f"object {digest_token(row.split(' ', 2)[1])} {row.split(' ', 2)[2]}" for row in rows]
     (out / "objects.txt").write_text("".join(row + "\n" for row in rows))
-    for name in ("schema", "ledger", "ids", "fk", "objects"):
+    for name in ("schema", "ledger", "ids", "fk", "objects", "links"):
         print(f"{name} {len(lines(out, name))} lines")
     beat_lines = lines(out, "beat")
     beat_digest = hashlib.sha256("\n".join(beat_lines).encode()).hexdigest()
@@ -299,6 +304,31 @@ def compare(before, after, deltas_path=None):
     return int(bool(failed))
 
 
+EQUAL_FILES = ("schema", "ledger", "ledger-applied", "beat", "ids", "fk", "objects", "perms", "counts", "live", "links", "instance")
+
+
+def equal(before, after):
+    failed = []
+    for name in EQUAL_FILES:
+        old = lines(before, name)
+        new = lines(after, name)
+        ok = old == new
+        print(f"{'ok' if ok else 'FAIL'} equal {name}: {len(new)} lines, {'identical' if ok else 'changed'}")
+        if not ok:
+            failed.append(name)
+            for line in list(dict.fromkeys(old + new)):
+                if line not in old:
+                    print(f"+ {line}")
+                    break
+            for line in list(dict.fromkeys(old)):
+                if line not in new:
+                    print(f"- {line}")
+                    break
+    print("PASS: checkpoint facts identical" if not failed
+          else "FAIL: checkpoint facts differ: " + ", ".join(failed) + "; do not trust this restore")
+    return int(bool(failed))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -310,10 +340,15 @@ if __name__ == "__main__":
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
     diff.add_argument("--deltas", type=Path)
+    strict = commands.add_parser("equal")
+    strict.add_argument("before", type=Path)
+    strict.add_argument("after", type=Path)
     args = parser.parse_args()
     try:
         if args.action == "checkpoint":
             checkpoint(args.project, args.out, args.detail)
+        elif args.action == "equal":
+            sys.exit(equal(args.before, args.after))
         else:
             sys.exit(compare(args.before, args.after, args.deltas))
     except (OSError, ValueError, subprocess.CalledProcessError) as error:

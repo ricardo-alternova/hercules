@@ -64,6 +64,10 @@ if [[ ${1:-} == --pre-push ]]; then
             exit 1
         fi
         base=$(sed -n 's/^base //p' "$record")
+        if [[ $base == "$sha" ]]; then
+            echo "refused: record for $sha at $record was tested against base $base equal to SHA; rerun the gate with the explicit base: bash hercules/checks/check.sh WORK $sha $hint" >&2
+            exit 1
+        fi
         if [[ $remote_ref == refs/heads/* && ! $remote_sha =~ ^0+$ && $base != "$remote_sha" ]]; then
             echo "refused: $sha was tested against base $base, but $remote_ref is now at $remote_sha; run: bash hercules/checks/check.sh WORK $sha $remote_sha" >&2
             exit 1
@@ -129,6 +133,8 @@ if [[ $work == / || $work == "$root" || $work == "$root/"* ]] ||
     echo "error: WORK $1 must be outside the checkout $root" >&2
     exit 2
 fi
+[[ $base != "$sha" ]] ||
+    { echo "error: BASE $base equals SHA $sha; pass the base commit you are pushing from (the current remote head)" >&2; exit 2; }
 git -C "$root" merge-base --is-ancestor "$base" "$sha" ||
     { echo "error: BASE $base is not an ancestor of SHA $sha; pass the remote head you are pushing to" >&2; exit 2; }
 [[ -n $(git -C "$root" for-each-ref --contains "$sha" --format='%(refname)' refs/heads refs/tags refs/remotes) ||
@@ -382,16 +388,26 @@ compat_doc_only() {
 }
 
 compat_lane() {
-    local version=compose=$docker_version fixture=$HOME/.local/state/hercules/fixture match
-    if ! match=$(git diff --name-only "$base" "$sha"); then
-        status compat FAIL 0 "$version" "could not determine changed paths"
+    local version=compose=$docker_version fixture=$HOME/.local/state/hercules/fixture match diff_error detail
+    diff_error=$(mktemp)
+    if ! match=$(git diff --name-only "$base" "$sha" 2>"$diff_error"); then
+        detail=$(tr '\n' ' ' < "$diff_error")
+        rm -f -- "$diff_error"
+        status compat FAIL 0 "$version" "could not determine changed paths: git diff $base..$sha failed (${detail:-no error text}); run: git diff --name-only $base $sha"
+    elif [[ -z $match ]]; then
+        rm -f -- "$diff_error"
+        status compat FAIL 0 "$version" "empty diff between BASE $base and SHA $sha; an empty diff is not docs-only; pass the base commit you are pushing from"
     elif compat_doc_only <<< "$match"; then
+        rm -f -- "$diff_error"
         status compat ok 0 "$version" "skipped: only docs and licence files changed since BASE"
     elif ! $docker_ready; then
+        rm -f -- "$diff_error"
         status compat PENDING 0 "$version" "Docker unavailable"
     elif [[ ! -s $fixture/manifest.txt || ! -s $fixture/plane.env || ! -s $fixture/password ]]; then
+        rm -f -- "$diff_error"
         status compat PENDING 0 "$version" "kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify"
     else
+        rm -f -- "$diff_error"
         run compat "$version" "SI-1 fixture matrix; details in compat/compare-matrix.txt" compat_build_and_run
     fi
 }

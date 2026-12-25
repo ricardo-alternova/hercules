@@ -9,7 +9,8 @@ root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 sha=$(git -C "$root" rev-parse --verify "$1^{commit}")
 tag=${sha:0:12}
 out=$(realpath -m -- "$2")
-[[ $out != *[[:space:]]* && $out/ != "$root/"* ]] || { echo "OUT must be outside the checkout and contain no whitespace" >&2; exit 1; }
+[[ $out != *[[:space:]]* ]] || { echo "error: OUT path '$2' contains whitespace; pass a path without spaces" >&2; exit 1; }
+[[ $out != / && $out != "$root" && $out/ != "$root/"* && $root/ != "$out/"* ]] || { echo "error: OUT $2 must be outside the checkout $root" >&2; exit 1; }
 mkdir -p -- "$out"
 mkdir -- "$out/src"
 git -C "$root" archive "$sha" | tar -x -C "$out/src"

@@ -78,7 +78,8 @@ WITH tables AS (
 ), preds AS (
     SELECT table_name,
            CASE WHEN soft AND isdel THEN ' WHERE deleted_at IS NULL AND NOT is_deleted'
-                WHEN soft THEN ' WHERE deleted_at IS NULL' ELSE '' END AS live,
+                WHEN soft THEN ' WHERE deleted_at IS NULL'
+                WHEN isdel THEN ' WHERE NOT is_deleted' ELSE '' END AS live,
            CASE WHEN soft AND isdel THEN ' WHERE deleted_at IS NOT NULL OR is_deleted'
                 WHEN soft THEN ' WHERE deleted_at IS NOT NULL'
                 WHEN isdel THEN ' WHERE is_deleted' END AS dead
@@ -175,7 +176,7 @@ case "$action" in
         start=$SECONDS
         dc up -d
         while :; do
-            code=$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' "$base/api/instances/" || true)
+            code=$(curl --noproxy '*' -s --max-time 2 -o /dev/null -w '%{http_code}' "$base/api/instances/" || true)
             [[ $code != 200 ]] || break
             (( SECONDS - start < 300 )) || fail "API readiness timed out after 300 s at $base/api/instances/ (last HTTP code ${code:-none})"
             sleep 5

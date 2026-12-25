@@ -93,10 +93,6 @@ def line(name, verdict="ok", detail=""):
     return f"{name} {verdict} 1s tool=1 | {detail}\n"
 
 
-def check_case(output, text):
-    return text in output
-
-
 def trivy_case(name, results):
     return run(name, [line("trivy")], {"trivy.json": json.dumps({"Results": results})})
 
@@ -211,6 +207,17 @@ rc, out = run("headers-exempt-upstream", [line("headers")], tree_files={
 })
 check("migrations and config ts are exempt", rc == 0 and "verdict PASS" in out, out)
 
+rc, out = run("headers-provenance-ok", [line("headers")], tree_files={
+    "hercules/compat/expected-w2.provenance": header_ok + "image api makeplane/api@sha256:aaa\n",
+})
+check("provenance file header passes", rc == 0 and "verdict PASS" in out, out)
+
+rc, out = run("headers-provenance-missing-line", [line("headers")], tree_files={
+    "hercules/compat/expected-w2.provenance": "# Copyright (c) 2026 the Hercules contributors\n",
+})
+check("provenance file missing header line fails",
+      rc == 1 and "NEW headers missing hercules/compat/expected-w2.provenance" in out and "verdict FAIL" in out, out)
+
 # Turbo detail formatting and verdict precedence
 unit_file = {
     "unit.log": " Tasks:    16 successful, 17 total\n@plane/blocks:test:       Tests  10 passed | 1 failed | 3 skipped (14)\n",
@@ -275,6 +282,7 @@ git -C "$repo" update-ref refs/heads/alt "$ALT"
     XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-space x" "$C" "$B" > "$hook_tmp/space.out" 2>&1; rc_space=$?
     XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$repo/inside" "$C" "$B" > "$hook_tmp/inside.out" 2>&1; rc_inside=$?
     XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-bad-base" "$B" "$C" > "$hook_tmp/bad-base.out" 2>&1; rc_base=$?
+    XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-equal-base" "$C" "$C" > "$hook_tmp/equal-base.out" 2>&1; rc_equal=$?
     unreachable=$(git -C "$repo" commit-tree "${B}^{tree}" -p "$B" -m unreachable)
     XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-unreach" "$unreachable" "$B" > "$hook_tmp/unreach.out" 2>&1; rc_unreach=$?
     XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-diff" "$ALT" "$C" > "$hook_tmp/diff.out" 2>&1; rc_diff=$?
@@ -282,6 +290,7 @@ git -C "$repo" update-ref refs/heads/alt "$ALT"
 grep -q "error: WORK path '$hook_tmp/work-space x' contains whitespace; pass a path without spaces" "$hook_tmp/space.out" && [[ $rc_space == 2 ]] && grep -q 'FAILED at setup (exit 2); no checks ran' "$hook_tmp/space.out" && pass "WORK whitespace error" || fail "WORK whitespace error"
 grep -qF "error: WORK $repo/inside must be outside the checkout $repo" "$hook_tmp/inside.out" && [[ $rc_inside == 2 ]] && pass "WORK inside checkout error" || fail "WORK inside checkout error"
 grep -q "error: BASE $C is not an ancestor of SHA $B; pass the remote head you are pushing to" "$hook_tmp/bad-base.out" && [[ $rc_base == 2 ]] && pass "bad BASE error" || fail "bad BASE error"
+grep -qF "error: BASE $C equals SHA $C; pass the base commit you are pushing from (the current remote head)" "$hook_tmp/equal-base.out" && [[ $rc_equal == 2 ]] && pass "BASE equal to SHA error" || fail "BASE equal to SHA error"
 grep -q "error: SHA $unreachable is not reachable from any branch, tag or HEAD" "$hook_tmp/unreach.out" && [[ $rc_unreach == 2 ]] && pass "unreachable SHA error" || fail "unreachable SHA error"
 grep -qF "error: this check.sh differs from $ALT; run hercules/checks/check.sh from that commit" "$hook_tmp/diff.out" && [[ $rc_diff == 2 ]] && pass "differing check.sh error" || fail "differing check.sh error"
 
@@ -303,6 +312,7 @@ tree_ALT=$(git -C "$repo" rev-parse "$ALT^{tree}")
 checker_ALT=$(git -C "$repo" rev-parse "$ALT:hercules/checks/check.sh")
 ok_line="check unit ok 45s turbo=2.10.11 |"
 make_state valid "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
+make_state equal_base "$C" "$C" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
 make_state wrong_checker "$C" "$B" "$tree_C" "$zero" "verdict PASS" "$ok_line"
 make_state wrong_tree "$C" "$B" "$zero" "$checker_C" "verdict PASS" "$ok_line"
 make_state fail_check "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "check unit FAIL 45s turbo=2.10.11 |"
@@ -395,11 +405,14 @@ if find "$hook_tmp/tmppush" -name 'hercules-pre-push.*' | grep -q .; then fail "
         XDG_STATE_HOME="$hook_tmp/state-valid" bash "$checker" --pre-push > "$hook_tmp/direct-tag.out" 2>&1
     printf 'refs/tags/alt-tag %s refs/tags/alt-tag %s\n' "$ALT" "$A" |
         XDG_STATE_HOME="$hook_tmp/state-alt" bash "$checker" --pre-push > "$hook_tmp/direct-tag-base.out" 2>&1
+    printf 'refs/heads/main %s refs/heads/main %s\n' "$C" "$zero" |
+        XDG_STATE_HOME="$hook_tmp/state-equal_base" bash "$checker" --pre-push > "$hook_tmp/direct-equal-base.out" 2>&1
 )
 grep -q 'refused: deleting refs/heads/victim is not allowed; push a commit instead' "$hook_tmp/direct-delete.out" && pass "direct checker refuses deletion" || fail "direct checker refuses deletion"
 grep -qF "push $C -> refs/heads/main: tested, record" "$hook_tmp/direct-no-newline.out" && pass "direct checker handles a last line without newline" || fail "direct checker handles a last line without newline"
 grep -qF "push $C -> refs/tags/hook-annot: tested, record" "$hook_tmp/direct-tag.out" && pass "direct checker peels annotated tags" || fail "direct checker peels annotated tags"
 grep -qF "push $ALT -> refs/tags/alt-tag: tested, record" "$hook_tmp/direct-tag-base.out" && pass "tag updates ignore branch base" || fail "tag updates ignore branch base"
+grep -q "refused: record for $C .* tested against base $C equal to SHA" "$hook_tmp/direct-equal-base.out" && pass "hook refuses BASE equal to SHA" || fail "hook refuses BASE equal to SHA"
 
 # Unit retry predicate and guards.
 unit_tmp=$tmp/unit
@@ -540,7 +553,7 @@ retry_line=$(grep -n '^unit_retry$' "$checker" | cut -d: -f1)
 if [[ -n $wait_line && -n $retry_line && $wait_line -lt $retry_line ]]; then pass "unit_retry runs after the API lane finishes"; else fail "unit_retry runs after the API lane finishes"; fi
 
 compat_test() (
-    local home=$tmp/compat-home
+    local home=$tmp/compat-home out
     mkdir -p "$home"
     export HOME=$home
     source <(sed -n '/^compat_doc_only() {/,/^}/p; /^compat_lane() {/,/^}/p' "$checker")
@@ -549,12 +562,17 @@ compat_test() (
     run() { printf 'ran %s | %s\n' "$1" "$3"; }
     git() {
         [[ $1 == diff && $2 == --name-only && $3 == base && $4 == sha ]] || return 2
+        printf '%s' "$git_stderr" >&2
         printf '%s' "$changed"
         return "$diff_status"
     }
-    changed= diff_status=0
-    [[ $(compat_lane) == *'compat ok '*"skipped: only docs and licence files changed since BASE" ]] || return 1
+    changed= diff_status=0 git_stderr=
+    [[ $(compat_lane) == *'compat FAIL '*"empty diff between BASE base and SHA sha; an empty diff is not docs-only; pass the base commit you are pushing from" ]] || return 1
     changed=$'README.md\nCOPYRIGHT.txt'
+    [[ $(compat_lane) == *"skipped: only docs and licence files changed since BASE" ]] || return 1
+    changed=$'docs/deep/README.md\ndocs/deep/NOTICE'
+    [[ $(compat_lane) == *"skipped: only docs and licence files changed since BASE" ]] || return 1
+    changed=$'README.MD\nNOTICE'
     [[ $(compat_lane) == *"skipped: only docs and licence files changed since BASE" ]] || return 1
     changed=pnpm-lock.yaml
     [[ $(compat_lane) == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
@@ -563,6 +581,7 @@ compat_test() (
     changed=$'README.md\npnpm-lock.yaml'
     [[ $(compat_lane) == *'compat PENDING '*"kept fixture unavailable"* ]] || return 1
     docker_ready=false
+    changed=hercules/compat/matrix.py
     [[ $(compat_lane) == *'compat PENDING '*"Docker unavailable" ]] || return 1
     docker_ready=true
     mkdir -p "$home/.local/state/hercules/fixture"
@@ -570,15 +589,42 @@ compat_test() (
         echo fixture > "$home/.local/state/hercules/fixture/$name"
     done
     changed=hercules/compat/matrix.py
+    for name in manifest.txt plane.env password; do
+        rm "$home/.local/state/hercules/fixture/$name"
+        out=$(compat_lane)
+        [[ $out == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
+        echo fixture > "$home/.local/state/hercules/fixture/$name"
+    done
     [[ $(compat_lane) == "ran compat | SI-1 fixture matrix; details in compat/compare-matrix.txt" ]] || return 1
-    diff_status=1
-    [[ $(compat_lane) == *'compat FAIL '*"could not determine changed paths" ]]
+    diff_status=1 git_stderr="simulated git error"
+    out=$(compat_lane)
+    [[ $out == *'compat FAIL '*"could not determine changed paths: git diff base..sha failed (simulated git error); run: git diff --name-only base sha" ]]
 )
 if compat_test; then pass "compat lane fails safe and selection"; else fail "compat lane fails safe and selection"; fi
 
+compat_build_test() (
+    local dir=$tmp/compat-build
+    mkdir -p "$dir/work"
+    cd "$dir" || exit 1
+    source <(sed -n '/^compat_build_and_run() {/,/^}/p' "$checker")
+    bash() {
+        case $1 in
+            *build.sh) return 0;;
+            *compat.sh) mkdir -p "$work/compat"; printf '%s\n' "$COMPAT_RESULT" > "$work/compat/compare-matrix.txt"; return 0;;
+            *) return 1;;
+        esac
+    }
+    work=$dir/work sha=abc123
+    COMPAT_RESULT='SI-1 PASS (1 lines compared, 0 listed deltas)'
+    compat_build_and_run || return 1
+    COMPAT_RESULT='SI-1 FAIL (1 lines compared, 0 listed deltas)'
+    ! compat_build_and_run
+)
+if compat_build_test; then pass "compat_build_and_run requires SI-1 PASS"; else fail "compat_build_and_run requires SI-1 PASS"; fi
+
 matrix=$root/hercules/compat/matrix.py
-printf 'R ATL.issues viewer 200 n=0\n' > "$tmp/matrix-stock"
-printf 'R ATL.issues viewer 200 n=12\n' > "$tmp/matrix-changed"
+printf 'R ATL.issues viewer 200 n=0\nR ATL.issues admin 200 n=5\n' > "$tmp/matrix-stock"
+printf 'R ATL.issues viewer 200 n=12\nR ATL.issues admin 200 n=5\n' > "$tmp/matrix-changed"
 printf '# legend comment\n\nR ATL.issues viewer 200 n=0 -> 200 n=12 # Test delta, ruling 54\nbeat some.task task=a enabled=true -> task=b enabled=true # Test, ruling 58\n' > "$tmp/matrix-deltas"
 if output=$(python3 "$matrix" compare "$tmp/matrix-stock" "$tmp/matrix-changed" /dev/null) ||
     [[ $output != *'NEW R ATL.issues viewer 200 n=0 -> 200 n=12'* ]] ||
@@ -608,8 +654,32 @@ elif [[ $output != *'FAILED: matrix compare: matrix-bad-delta: line 1: expected'
 else
     pass "malformed matrix delta names its line"
 fi
-printf 'R ATL.issues viewer 200 n=0\nW ATL.issue.archive admin not-created\nR ATL.public.comments anon 200 n=0\nW ATL.page.embed owner 200 stripped\n' > "$tmp/matrix-outcomes-stock"
-printf 'R ATL.issues viewer failed\nW ATL.issue.archive admin not-created\nR ATL.public.comments anon 200 n=1\nW ATL.page.embed owner 200 kept\n' > "$tmp/matrix-outcomes-actual"
+printf 'R ATL.issues viewer 200 n=0 -> 200 n=12 # \n' > "$tmp/matrix-empty-reason"
+if output=$(python3 "$matrix" compare "$tmp/matrix-stock" "$tmp/matrix-changed" "$tmp/matrix-empty-reason" 2>&1); then
+    fail "matrix delta empty reason refused"
+elif [[ $output != *"FAILED: matrix compare: matrix-empty-reason: line 1: expected '<probe> <outcome> -> <outcome> # <Task>, ruling <n>'"* ]]; then
+    fail "matrix delta empty reason refused"
+else
+    pass "matrix delta empty reason refused"
+fi
+printf 'R ATL.issues viewer 200 n=0\nR ATL.issues viewer 200 n=0\n' > "$tmp/matrix-dup"
+if output=$(python3 "$matrix" compare "$tmp/matrix-stock" "$tmp/matrix-dup" /dev/null 2>&1); then
+    fail "duplicate matrix line names file and line"
+elif [[ $output != *'FAILED: matrix compare: matrix-dup: line 2: invalid or duplicate matrix line'* ]]; then
+    fail "duplicate matrix line names file and line"
+else
+    pass "duplicate matrix line names file and line"
+fi
+printf 'R ATL.issues viewer 200 n=0\nbad matrix line\n' > "$tmp/matrix-invalid"
+if output=$(python3 "$matrix" compare "$tmp/matrix-stock" "$tmp/matrix-invalid" /dev/null 2>&1); then
+    fail "invalid matrix line names file and line"
+elif [[ $output != *'FAILED: matrix compare: matrix-invalid: line 2: invalid or duplicate matrix line'* ]]; then
+    fail "invalid matrix line names file and line"
+else
+    pass "invalid matrix line names file and line"
+fi
+printf 'R ATL.issues viewer 200 n=0\nW ATL.issue.archive admin not-created\nR ATL.public.comments anon 200 n=0\nW ATL.page.embed owner 200 stripped\nR ATL.page-private owner absent\n' > "$tmp/matrix-outcomes-stock"
+printf 'R ATL.issues viewer failed\nW ATL.issue.archive admin not-created\nR ATL.public.comments anon 200 n=1\nW ATL.page.embed owner 200 kept\nR ATL.page-private owner absent\n' > "$tmp/matrix-outcomes-actual"
 if output=$(python3 "$matrix" compare "$tmp/matrix-outcomes-stock" "$tmp/matrix-outcomes-actual" /dev/null); then
     fail "new matrix outcome words parse"
 elif [[ $output != *'NEW R ATL.issues viewer 200 n=0 -> failed'* ]] ||
@@ -644,7 +714,16 @@ except module.MissingTarget as error:
     assert str(error) == "missing seeded target BOR.page; reseed the fixture", error
 else:
     raise SystemExit("missing target accepted")
-print("missing seeded target refused")
+try:
+    module.target(True, "BOR", "page", None)
+except module.MissingTarget:
+    pass
+else:
+    raise SystemExit("fixture missing target accepted")
+assert module.target(False, "BOR", "page", None) is None
+assert module.target(True, "BOR", "page", "id1") == "id1"
+assert module.target(False, "BOR", "page", "id1") == "id1"
+print("missing seeded target refused; installation mode records absent")
 PY
 ); then
     pass "missing seeded target fails"
@@ -684,7 +763,7 @@ fi
 grep -q 'checkpoint --detail' "$root/hercules/existing/roundtrip.sh" && pass "roundtrip keeps detail mode" || fail "roundtrip keeps detail mode"
 parity_tmp=$tmp/parity
 mkdir -p "$parity_tmp/a" "$parity_tmp/b"
-for name in schema ledger ledger-applied ids fk objects perms counts live; do : > "$parity_tmp/a/$name.txt"; : > "$parity_tmp/b/$name.txt"; done
+for name in schema ledger ledger-applied ids fk objects perms counts live links instance; do : > "$parity_tmp/a/$name.txt"; : > "$parity_tmp/b/$name.txt"; done
 printf 'beat test.task task=a enabled=true\n' > "$parity_tmp/a/beat.txt"
 printf 'beat test.task task=b enabled=true\n' > "$parity_tmp/b/beat.txt"
 printf 'fk sample_table sample_fk 0\n' > "$parity_tmp/a/fk.txt"
@@ -717,11 +796,368 @@ if output=$(python3 "$parity" compare --deltas "$parity_tmp/beat-delta-bad" "$pa
 else
     pass "parity malformed beat delta named"
 fi
+if output=$(python3 "$parity" compare --deltas "$parity_tmp/beat-delta-no-comment" "$parity_tmp/a" "$parity_tmp/b" 2>&1) ||
+    [[ $output != *"expected 'beat <name> <old definition> -> <new definition> # <Task>, ruling <n>'"* ]]; then
+    fail "parity beat delta without comment refused"
+else
+    pass "parity beat delta without comment refused"
+fi
 if output=$(python3 "$parity" compare --deltas "$parity_tmp/matrix-only-delta" "$parity_tmp/a" "$parity_tmp/a") &&
     [[ $output == *'ok beat:'* ]]; then
     pass "parity skips matrix delta lines"
 else
     fail "parity skips matrix delta lines"
+fi
+parity_pair() {
+    local d=$1 name
+    mkdir -p "$d/a" "$d/b"
+    for name in schema ledger ledger-applied ids fk objects perms counts live links instance; do
+        : > "$d/a/$name.txt"
+        : > "$d/b/$name.txt"
+    done
+    printf 'fk sample_table sample_fk 0\n' > "$d/a/fk.txt"
+    printf 'fk sample_table sample_fk 0\n' > "$d/b/fk.txt"
+    printf 'beat test.task task=a enabled=true\n' > "$d/a/beat.txt"
+    printf 'beat test.task task=b enabled=true\n' > "$d/b/beat.txt"
+}
+for name in schema ledger ledger-applied; do
+    parity_pair "$parity_tmp/fail-$name"
+    echo changed >> "$parity_tmp/fail-$name/b/$name.txt"
+    if output=$(python3 "$parity" compare "$parity_tmp/fail-$name/a" "$parity_tmp/fail-$name/b") ||
+        [[ $output != *"FAIL $name:"* ]]; then
+        fail "parity fails on changed $name"
+    else
+        pass "parity fails on changed $name"
+    fi
+done
+parity_pair "$parity_tmp/fail-ids"
+printf 'issues id1\nissues id2\n' > "$parity_tmp/fail-ids/a/ids.txt"
+printf 'issues id1\n' > "$parity_tmp/fail-ids/b/ids.txt"
+if output=$(python3 "$parity" compare "$parity_tmp/fail-ids/a" "$parity_tmp/fail-ids/b"); then
+    fail "parity fails on lost IDs"
+elif [[ $output != *'FAIL identity:'* ]]; then
+    fail "parity fails on lost IDs"
+else
+    pass "parity fails on lost IDs"
+fi
+parity_pair "$parity_tmp/fail-fk"
+printf 'fk sample_table sample_fk 1\n' > "$parity_tmp/fail-fk/b/fk.txt"
+if output=$(python3 "$parity" compare "$parity_tmp/fail-fk/a" "$parity_tmp/fail-fk/b"); then
+    fail "parity fails on orphan foreign keys"
+elif [[ $output != *'FAIL fk closure:'* ]]; then
+    fail "parity fails on orphan foreign keys"
+else
+    pass "parity fails on orphan foreign keys"
+fi
+parity_pair "$parity_tmp/fail-objects"
+printf 'object key1 hash1\n' > "$parity_tmp/fail-objects/a/objects.txt"
+if output=$(python3 "$parity" compare "$parity_tmp/fail-objects/a" "$parity_tmp/fail-objects/b"); then
+    fail "parity fails on missing object"
+elif [[ $output != *'FAIL objects:'* ]]; then
+    fail "parity fails on missing object"
+else
+    pass "parity fails on missing object"
+fi
+printf 'beat test.task task=a enabled=true -> task=wrong enabled=true # Test, ruling 58\n' > "$parity_tmp/beat-new-wrong"
+if output=$(python3 "$parity" compare --deltas "$parity_tmp/beat-new-wrong" "$parity_tmp/a" "$parity_tmp/b") ||
+    [[ $output != *'FAIL beat: schedule definitions changed'* ]] || [[ $output == *'DELTA beat test.task'* ]]; then
+    fail "parity listed beat delta checks new definition"
+else
+    pass "parity listed beat delta checks new definition"
+fi
+printf 'beat test.task task=wrong enabled=true -> task=b enabled=true # Test, ruling 58\n' > "$parity_tmp/beat-old-wrong"
+if output=$(python3 "$parity" compare --deltas "$parity_tmp/beat-old-wrong" "$parity_tmp/a" "$parity_tmp/b") ||
+    [[ $output != *'FAIL beat: schedule definitions changed'* ]] || [[ $output == *'DELTA beat test.task'* ]]; then
+    fail "parity listed beat delta checks old definition"
+else
+    pass "parity listed beat delta checks old definition"
+fi
+parity_pair "$parity_tmp/beat-keep"
+printf 'beat keep.task task=k enabled=true\nbeat test.task task=a enabled=true\n' > "$parity_tmp/beat-keep/a/beat.txt"
+printf 'beat keep.task task=k enabled=true\nbeat test.task task=b enabled=true\n' > "$parity_tmp/beat-keep/b/beat.txt"
+if output=$(python3 "$parity" compare --deltas "$parity_tmp/beat-delta" "$parity_tmp/beat-keep/a" "$parity_tmp/beat-keep/b") &&
+    [[ $output == *'DELTA beat test.task'* && $output == *'ok beat: 2 schedule definitions, 1 listed deltas'* ]]; then
+    pass "parity accepts unchanged beat definition beside a listed delta"
+else
+    fail "parity accepts unchanged beat definition beside a listed delta"
+fi
+parity_equal=$parity_tmp/equal
+mkdir -p "$parity_equal/base"
+for name in schema ledger ledger-applied beat ids fk objects perms counts live links instance; do
+    printf '%s one two\n' "$name" > "$parity_equal/base/$name.txt"
+done
+cp -a "$parity_equal/base" "$parity_equal/same"
+if output=$(python3 "$parity" equal "$parity_equal/base" "$parity_equal/same") &&
+    [[ $output == *'PASS: checkpoint facts identical'* ]]; then
+    pass "parity equal accepts identical checkpoints"
+else
+    fail "parity equal accepts identical checkpoints"
+fi
+for name in schema ledger ledger-applied beat ids fk objects perms counts live links instance; do
+    rm -rf "$parity_equal/mod"
+    cp -a "$parity_equal/base" "$parity_equal/mod"
+    printf 'three\n' >> "$parity_equal/mod/$name.txt"
+    if output=$(python3 "$parity" equal "$parity_equal/base" "$parity_equal/mod") ||
+        [[ $output != *"FAIL equal $name:"* ]] || [[ $output != *"FAIL: checkpoint facts differ: $name"* ]]; then
+        fail "parity equal fails on $name difference"
+    else
+        pass "parity equal fails on $name difference"
+    fi
+done
+
+if python3 - "$root/hercules/existing/preflight.py" "$tmp/preflight" <<'PY'
+import contextlib
+import importlib.util
+import io
+import subprocess
+import sys
+import types
+from pathlib import Path
+
+PATH, SCRATCH = sys.argv[1], Path(sys.argv[2])
+SCRATCH.mkdir(parents=True, exist_ok=True)
+failures = 0
+
+
+def check(name, condition, output=""):
+    global failures
+    print(f"{'PASS' if condition else 'FAIL'} {name}")
+    if not condition:
+        failures += 1
+        if output:
+            print("\n".join(str(output).splitlines()[:15]))
+
+
+def load():
+    spec = importlib.util.spec_from_file_location("preflight_unit", PATH)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+expected = SCRATCH / "expected.txt"
+expected.write_text("migration app 0001\nmigration app 0002\npostgres 15\n"
+                    "instance 1.5.3 PLANE_COMMUNITY\nschema deadbeef\nbucket uploads\n")
+env_ok = SCRATCH / "plane.env"
+env_ok.write_text("SECRET_KEY=real1\nLIVE_SERVER_SECRET_KEY=real2\n"
+                  "AWS_ACCESS_KEY_ID=real3\nAWS_SECRET_ACCESS_KEY=real4\n")
+
+
+def scenario(**over):
+    module = load()
+    envfile = Path(over.get("envfile", str(env_ok)))
+    ledger = over.get("ledger", "app 0001\napp 0002")
+    schema = over.get("schema", ("deadbeef", 2))
+    pg_major = over.get("pg", "150007")
+    instance = over.get("instance", "1.5.3 PLANE_COMMUNITY")
+    running = over.get("running", [])
+    image_migrations = over.get("image_migrations")
+    connections = over.get("connections", "0")
+    bucket_rc = over.get("bucket_rc", 0)
+    bucket_out = over.get("bucket_out", "/export/uploads/x:\nxl.meta\n")
+    assets = over.get("assets", "")
+    minio_count = over.get("minio_count", 1)
+    module.container = lambda project, service: "db"
+    module.read_only = lambda db: None
+    module.environment_file = lambda db: envfile
+
+    def cids(project, service):
+        if service == "plane-db":
+            return ["db"]
+        if service == "plane-minio":
+            return ["minio"] * minio_count
+        return ["c1"] if service in running else []
+
+    module.container_ids = cids
+
+    def query(db, sql):
+        if "pg_stat_activity" in sql:
+            return connections
+        if "server_version_num" in sql:
+            return pg_major
+        if "current_version" in sql:
+            return instance
+        if "django_migrations" in sql:
+            return ledger
+        if "SELECT asset" in sql:
+            return assets
+        return "x"
+
+    module.query = query
+    module.schema_fingerprint = lambda db: schema
+    orig_run, orig_co = subprocess.run, subprocess.check_output
+
+    def fake_run(cmd, **kw):
+        return types.SimpleNamespace(returncode=bucket_rc, stdout=bucket_out, stderr="")
+
+    def fake_co(cmd, **kw):
+        return image_migrations if image_migrations is not None else "app 0001\napp 0002\n"
+
+    subprocess.run, subprocess.check_output = fake_run, fake_co
+    try:
+        image = "img" if image_migrations is not None else None
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            rc = module.preflight("proj", str(expected), image)
+        return rc, buffer.getvalue()
+    finally:
+        subprocess.run, subprocess.check_output = orig_run, orig_co
+
+
+def expect_refused(name, check_name, **over):
+    rc, out = scenario(**over)
+    check(f"preflight refuses {name}", rc == 2 and f"REFUSED {check_name}:" in out and "REFUSED:" in out, out)
+
+
+rc, out = scenario()
+check("preflight passes compatible target", rc == 0 and "PASS: compatible" in out, out)
+expect_refused("image migrations", "image", image_migrations="app 0001\n")
+bad_env = SCRATCH / "bad.env"
+bad_env.write_text("SECRET_KEY=change-this-key-on-deployment\nLIVE_SERVER_SECRET_KEY=real2\n"
+                   "AWS_ACCESS_KEY_ID=real3\nAWS_SECRET_ACCESS_KEY=real4\n")
+expect_refused("missing or default secrets", "secrets", envfile=str(bad_env))
+expect_refused("running writer", "writers", running=["api"])
+expect_refused("other connection", "connections", connections="1")
+expect_refused("Postgres major", "postgres", pg="160000")
+expect_refused("instance version", "instance", instance="1.5.2 PLANE_COMMUNITY")
+expect_refused("missing migration", "migrations", ledger="app 0001")
+expect_refused("extra migration", "migrations", ledger="app 0001\napp 0002\napp 0003")
+expect_refused("schema mismatch", "schema", schema=("bad", 2))
+expect_refused("missing bucket", "bucket", bucket_rc=1)
+expect_refused("missing MinIO container", "bucket", minio_count=0)
+expect_refused("missing object", "objects", assets="missing-key")
+
+module = load()
+vals = {"SECRET_KEY": "change-this-key-on-deployment", "LIVE_SERVER_SECRET_KEY": "r2",
+        "AWS_ACCESS_KEY_ID": "r3", "AWS_SECRET_ACCESS_KEY": "r4"}
+check("bad_secrets catches default required secret", "SECRET_KEY" in module.bad_secrets(vals))
+vals["SECRET_KEY"] = "r1"
+vals["MINIO_ROOT_USER"] = "access-key"
+check("bad_secrets catches default MinIO secret", "MINIO_ROOT_USER" in module.bad_secrets(vals))
+check("bad_secrets catches missing secret",
+      "SECRET_KEY" in module.bad_secrets({k: v for k, v in vals.items() if k != "SECRET_KEY"}))
+orig_psql = module.psql
+try:
+    module.psql = lambda db, sql: types.SimpleNamespace(returncode=0, stderr="")
+    try:
+        module.read_only("db")
+        check("read_only refuses writable database", False, "accepted")
+    except ValueError:
+        check("read_only refuses writable database", True)
+    module.psql = lambda db, sql: types.SimpleNamespace(returncode=1, stderr="cannot execute UPDATE in a read-only transaction")
+    try:
+        module.read_only("db")
+        check("read_only accepts refused probe", True)
+    except ValueError as error:
+        check("read_only accepts refused probe", False, error)
+finally:
+    module.psql = orig_psql
+module = load()
+module.container_ids = lambda project, service: []
+try:
+    module.container("proj", "plane-db")
+    check("container error gives next command", False, "accepted")
+except ValueError as error:
+    check("container error gives next command", "docker compose -p proj ps" in str(error), error)
+sys.exit(1 if failures else 0)
+PY
+then :; else result=1; fi
+
+env_tmp=$tmp/env
+mkdir -p "$env_tmp"
+cat > "$env_tmp/template.env" <<'EOF'
+APP_RELEASE=
+WEB_URL=
+CORS_ALLOWED_ORIGINS=
+LISTEN_HTTP_PORT=
+LISTEN_HTTPS_PORT=
+WEBHOOK_ALLOWED_HOSTS=
+AUTHENTICATION_RATE_LIMIT=10/minute
+SECRET_KEY=change-this-key-on-deployment
+EOF
+env_run() {
+    local out=$1
+    shift
+    env SECRET_KEY=sk LIVE_SERVER_SECRET_KEY=lsk AWS_ACCESS_KEY_ID=ak AWS_SECRET_ACCESS_KEY=ask \
+        POSTGRES_PASSWORD=pg RABBITMQ_PASSWORD=mq \
+        python3 -I "$root/hercules/baseline/env.py" v1.5.3 http://localhost:8288 "$env_tmp/template.env" "$out" "$@"
+}
+if env_run "$env_tmp/out.env" LISTEN_HTTP_PORT=8288 LISTEN_HTTPS_PORT=8643 \
+        WEBHOOK_ALLOWED_HOSTS=hooks.hercules.test AUTHENTICATION_RATE_LIMIT=100/minute &&
+    grep -qx 'WEBHOOK_ALLOWED_HOSTS=hooks.hercules.test' "$env_tmp/out.env" &&
+    grep -qx 'AUTHENTICATION_RATE_LIMIT=100/minute' "$env_tmp/out.env"; then
+    pass "env.py accepts fixture-only overrides"
+else
+    fail "env.py accepts fixture-only overrides"
+fi
+if output=$(env_run "$env_tmp/bad.env" EMAIL_HOST=example.com 2>&1); then
+    fail "env.py refuses unsupported override"
+elif [[ $output != *'error: unsupported non-secret override: EMAIL_HOST'* ]]; then
+    fail "env.py refuses unsupported override"
+else
+    pass "env.py refuses unsupported override"
+fi
+
+rw_tmp=$tmp/readwrites
+mkdir -p "$rw_tmp"
+awk '/^read_start_writes\(\) \{/{capture=1} capture{print} capture && /^\}$/{exit}' \
+    "$root/hercules/existing/roundtrip.sh" > "$rw_tmp/fn.sh"
+printf '10.0.0.2 beat-worker\n10.0.0.3 worker\n10.0.0.4 api\n' > "$rw_tmp/ips.txt"
+rw_case() {
+    local name=$1 logfile=$2
+    (
+        cd "$rw_tmp" || exit 1
+        since=start db=dbid
+        docker() { cat "$logfile"; }
+        source "$rw_tmp/fn.sh"
+        read_start_writes "$rw_tmp/ips.txt"
+    ) > "$rw_tmp/$name.out" 2>&1
+}
+cat > "$rw_tmp/allowed.log" <<'EOF'
+2026-01-01 00:00:00.000 UTC 10.0.0.2 LOG:  statement: UPDATE "django_celery_beat_periodictask" SET enabled = true
+2026-01-01 00:00:00.000 UTC 10.0.0.3 LOG:  statement: INSERT INTO "webhook_logs" (id) VALUES (1)
+2026-01-01 00:00:00.000 UTC 10.0.0.4 LOG:  statement: BEGIN
+2026-01-01 00:00:00.000 UTC [local] LOG:  statement: UPDATE instances SET instance_name = instance_name WHERE false
+2026-01-01 00:00:00.000 UTC 10.0.0.4 LOG:  statement: COMMIT
+EOF
+if rw_case allowed "$rw_tmp/allowed.log" &&
+    grep -q 'beat-worker UPDATE django_celery_beat_periodictask 1' "$rw_tmp/allowed.out" &&
+    grep -q 'worker INSERT INTO webhook_logs 1' "$rw_tmp/allowed.out"; then
+    pass "startup write audit accepts beat schedules, webhook logs and the read-only probe"
+else
+    fail "startup write audit accepts beat schedules, webhook logs and the read-only probe"
+fi
+cat > "$rw_tmp/bad-write.log" <<'EOF'
+2026-01-01 00:00:00.000 UTC 10.0.0.2 LOG:  statement: UPDATE "django_celery_beat_periodictask" SET enabled = true
+2026-01-01 00:00:00.000 UTC 10.0.0.4 LOG:  statement: UPDATE "users" SET is_active = is_active WHERE false
+EOF
+if rw_case bad-write "$rw_tmp/bad-write.log"; then
+    fail "startup write audit rejects an api write"
+elif [[ $(cat "$rw_tmp/bad-write.out") != *'FAIL: unexpected startup write from api during the audit window: UPDATE users'* ]]; then
+    fail "startup write audit rejects an api write"
+else
+    pass "startup write audit rejects an api write"
+fi
+cat > "$rw_tmp/bad-statement.log" <<'EOF'
+2026-01-01 00:00:00.000 UTC 10.0.0.2 LOG:  statement: UPDATE "django_celery_beat_periodictask" SET enabled = true
+2026-01-01 00:00:00.000 UTC 10.0.0.4 LOG:  statement: CREATE INDEX x ON issues(name)
+EOF
+if rw_case bad-statement "$rw_tmp/bad-statement.log"; then
+    fail "startup write audit rejects other statements"
+elif [[ $(cat "$rw_tmp/bad-statement.out") != *'FAIL: unexpected logged statement from api during the audit window'* ]]; then
+    fail "startup write audit rejects other statements"
+else
+    pass "startup write audit rejects other statements"
+fi
+cat > "$rw_tmp/no-beat.log" <<'EOF'
+2026-01-01 00:00:00.000 UTC 10.0.0.3 LOG:  statement: INSERT INTO "webhook_logs" (id) VALUES (1)
+EOF
+if rw_case no-beat "$rw_tmp/no-beat.log"; then
+    fail "startup write audit requires beat schedule updates"
+elif [[ $(cat "$rw_tmp/no-beat.out") != *'FAIL: no beat-worker schedule updates seen during the audit window'* ]]; then
+    fail "startup write audit requires beat schedule updates"
+else
+    pass "startup write audit requires beat schedule updates"
 fi
 
 # Provenance: pinned stock images, fixture manifest and matrix hash.

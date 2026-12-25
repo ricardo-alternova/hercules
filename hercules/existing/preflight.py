@@ -113,7 +113,8 @@ def container_ids(project, service):
 def container(project, service):
     ids = container_ids(project, service)
     if len(ids) != 1:
-        raise ValueError(f"expected one running {service} in {project}, found {len(ids)}")
+        raise ValueError(f"expected one running {service} in {project}, found {len(ids)}; "
+                         f"start the stack services or check COMPOSE_PROJECT with: docker compose -p {project} ps")
     return ids[0]
 
 
@@ -265,7 +266,8 @@ def preflight(project, expected_file, image=None):
         absent = [key for key in keys if key not in stored]
         check("objects", not absent, f"{len(keys)} uploaded assets, {len(absent)} without an object {absent[:3]}")
     else:
-        check("bucket", False, f"expected one running plane-minio in {project}, found {len(stores)}")
+        check("bucket", False, f"expected one running plane-minio in {project}, found {len(stores)}; "
+              f"start the stack services or check COMPOSE_PROJECT with: docker compose -p {project} ps")
     return result()
 
 
