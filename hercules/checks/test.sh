@@ -595,7 +595,7 @@ compat_test() (
         [[ $out == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
         echo fixture > "$home/.local/state/hercules/fixture/$name"
     done
-    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls and MCP workflow; details in compat/compare-matrix.txt, compat/compare-agent.txt and compat/mcp.txt" ]] || return 1
+    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow and W3 exit test; details in compat/compare-matrix.txt, compat/compare-agent.txt, compat/mcp.txt and compat/exit.txt" ]] || return 1
     diff_status=1 git_stderr="simulated git error"
     out=$(compat_lane)
     [[ $out == *'compat FAIL '*"could not determine changed paths: git diff base..sha failed (simulated git error); run: git diff --name-only base sha" ]]
@@ -615,6 +615,7 @@ compat_build_test() (
                 printf '%s\n' "$COMPAT_RESULT" > "$work/compat/compare-matrix.txt"
                 printf '%s\n' "$AGENT_RESULT" > "$work/compat/compare-agent.txt"
                 printf '%s\n' "$MCP_RESULT" > "$work/compat/mcp.txt"
+                printf '%s\n' "$EXIT_RESULT" > "$work/compat/exit.txt"
                 ;;
             *) return 1;;
         esac
@@ -623,6 +624,7 @@ compat_build_test() (
     COMPAT_RESULT='SI-1 PASS (1 lines compared, 0 listed deltas)'
     AGENT_RESULT='AGENT PASS (1 facts compared, 0 listed deltas)'
     MCP_RESULT='MCP PASS (10 cases)'
+    EXIT_RESULT='EXIT PASS (synthetic, 12 steps)'
     compat_build_and_run || return 1
     COMPAT_RESULT='SI-1 FAIL (1 lines compared, 0 listed deltas)'
     if compat_build_and_run; then return 1; fi
@@ -631,9 +633,47 @@ compat_build_test() (
     if compat_build_and_run; then return 1; fi
     AGENT_RESULT='AGENT PASS (1 facts compared, 0 listed deltas)'
     MCP_RESULT=''
+    if compat_build_and_run; then return 1; fi
+    MCP_RESULT='MCP PASS (10 cases)'
+    EXIT_RESULT=''
     ! compat_build_and_run
 )
-if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT and MCP PASS"; else fail "compat_build_and_run requires SI-1, AGENT and MCP PASS"; fi
+if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP and EXIT PASS"; else fail "compat_build_and_run requires SI-1, AGENT, MCP and EXIT PASS"; fi
+
+exit_flow=$root/hercules/agent/exit_flow.py
+if output=$(python3 -I "$exit_flow" http://example.test:8488 2>&1) || [[ $output != Usage:* ]]; then
+    fail "exit flow refuses a non-loopback base"
+else
+    pass "exit flow refuses a non-loopback base"
+fi
+if output=$(env -u EXIT_PASSWORD python3 -I "$exit_flow" http://localhost:8488 2>&1) ||
+    [[ $output != *"EXIT_PASSWORD is required"* ]]; then
+    fail "exit flow requires a password"
+else
+    pass "exit flow requires a password"
+fi
+
+browser_pin_test() (
+    export XDG_CACHE_HOME=$tmp/altered-cache
+    mkdir -p "$XDG_CACHE_HOME/hercules-check/playwright-browsers"
+    printf 'altered\n' > "$XDG_CACHE_HOME/hercules-check/playwright-browsers/browser"
+    # Let run.sh reach the pin check without touching Compose, ports or npm.
+    git() {
+        if [[ $* == *"status --porcelain"* ]]; then return 0; fi
+        command git "$@"
+    }
+    docker() { [[ $* == "compose -p hercules-baseline down -v --remove-orphans" ]]; }
+    ss() { return 0; }
+    npm() { [[ $* == ci ]]; }
+    export -f git docker ss npm
+    local output
+    if output=$(bash "$root/hercules/baseline/run.sh" "$tmp/altered-browser" 1 2>&1); then
+        return 1
+    fi
+    [[ $output == *"error: Playwright browser checksum "* &&
+       $output == *"the cached browser under $XDG_CACHE_HOME/hercules-check/playwright-browsers was altered or incomplete"* ]]
+)
+if browser_pin_test; then pass "baseline refuses an altered browser cache"; else fail "baseline refuses an altered browser cache"; fi
 
 matrix=$root/hercules/compat/matrix.py
 printf 'R ATL.issues viewer 200 n=0\nR ATL.issues admin 200 n=5\n' > "$tmp/matrix-stock"

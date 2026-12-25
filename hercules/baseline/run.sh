@@ -7,27 +7,12 @@
 set -euo pipefail
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
-browser_digest() {
-    python3 -I - "$1" <<'PY'
-import hashlib
-import pathlib
-import sys
-
-root = pathlib.Path(sys.argv[1])
-digest = hashlib.sha256()
-for path in sorted(root.rglob("*")):
-    rel = path.relative_to(root)
-    if path.is_file() and ".links" not in rel.parts:
-        digest.update(str(rel).encode() + b"\0")
-        digest.update(hashlib.sha256(path.read_bytes()).digest())
-print(digest.hexdigest())
-PY
-}
 step=setup
 
 [[ $# -ge 1 && $# -le 2 && ${2:-2} =~ ^[1-9][0-9]*$ ]] || fail "Usage: run.sh WORK [RUNS=2]; see the header comment"
 runs=${2:-2}
 baseline=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+source "$baseline/browser.sh"
 root=$(git -C "$baseline" rev-parse --show-toplevel)
 [[ -z $(git -C "$root" status --porcelain --untracked-files=all) ]] || fail "Checkout must be clean"
 work=$(realpath -m -- "$1")
@@ -35,7 +20,6 @@ case "$work/" in "$root/"*) fail "WORK must be outside the checkout";; esac
 base=http://localhost:8088
 release=v1.5.3
 tag=r1
-browser_pin=d6871e9f442f34d188aed246ae145e86d6f8f49661e3eb1ffb8a33ceedbab507
 commit=$(git -C "$root" rev-parse HEAD)
 umask 077
 mkdir -p -- "$work"
@@ -52,7 +36,6 @@ env_file=$work/plane.env
 mkdir -p -- "$stack" "$browser"
 cp -- "$root"/deployments/cli/community/{docker-compose.yml,variables.env} "$stack/"
 cp -- "$baseline/pin.yml" "$stack/"
-cp -- "$baseline"/{package.json,package-lock.json,render.mjs} "$browser/"
 
 dc() (
     # Compose normally gives inherited variables precedence over --env-file.
@@ -98,20 +81,7 @@ AWS_ACCESS_KEY_ID=$aws_access_key_id AWS_SECRET_ACCESS_KEY=$aws_secret_access_ke
 POSTGRES_PASSWORD=$postgres_password RABBITMQ_PASSWORD=$rabbitmq_password \
 python3 -I "$baseline/env.py" "$release" "$base" "$stack/variables.env" "$env_file"
 
-(cd "$browser" && npm ci)
-cache=${XDG_CACHE_HOME:-$HOME/.cache}/hercules-check
-browsers=$cache/playwright-browsers
-mkdir -p -- "$cache"
-if [[ ! -d $browsers ]]; then
-    (cd "$browser" && PLAYWRIGHT_BROWSERS_PATH="$browsers" npx playwright-core install --only-shell chromium)
-fi
-got_browser=$(browser_digest "$browsers")
-[[ $got_browser == "$browser_pin" ]] || fail "error: Playwright browser checksum $got_browser, expected $browser_pin; the cached browser under $browsers was altered or incomplete"
-rm -rf -- "$work/browsers"
-cp -a -- "$browsers" "$work/browsers"
-got_browser=$(browser_digest "$work/browsers")
-[[ $got_browser == "$browser_pin" ]] || fail "error: Playwright browser copy checksum $got_browser, expected $browser_pin"
-export PLAYWRIGHT_BROWSERS_PATH="$work/browsers"
+setup_browser "$browser" "$baseline/render.mjs"
 
 record=$work/record.txt
 {

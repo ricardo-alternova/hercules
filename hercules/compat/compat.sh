@@ -193,6 +193,13 @@ if $source_project_is_fixture; then
         MCP_PASSWORD=$COMPAT_PASSWORD MCP_PROJECT=$project python3 -I "$agent/mcp_flow.py" "$base" > "$work/mcp.txt" ||
             die "MCP workflow failed; inspect $work/mcp.txt"
         cat "$work/mcp.txt"
+        source "$compat/../baseline/browser.sh"
+        setup_browser "$work/browser" "$agent/human.mjs" > "$work/browser.txt" 2>&1 ||
+            die "browser setup failed; inspect $work/browser.txt"
+        EXIT_PASSWORD=$COMPAT_PASSWORD MCP_PROJECT=$project \
+            python3 -I "$agent/exit_flow.py" "$base" > "$work/exit.txt" ||
+            die "exit test failed; inspect $work/exit.txt"
+        cat "$work/exit.txt"
     fi
 else
     echo "agent: skipped (fixture oracle only)"

@@ -373,7 +373,8 @@ compat_build_and_run() {
     HERCULES_TAG=${sha:0:12} bash hercules/compat/compat.sh "$work/compat" hercules || return
     grep -qE '^SI-1 PASS ' "$work/compat/compare-matrix.txt" &&
         grep -qE '^AGENT PASS ' "$work/compat/compare-agent.txt" &&
-        grep -qE '^MCP PASS ' "$work/compat/mcp.txt"
+        grep -qE '^MCP PASS ' "$work/compat/mcp.txt" &&
+        grep -qE '^EXIT PASS ' "$work/compat/exit.txt"
 }
 
 compat_doc_only() {
@@ -410,7 +411,7 @@ compat_lane() {
         status compat PENDING 0 "$version" "kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify"
     else
         rm -f -- "$diff_error"
-        run compat "$version" "SI-1 fixture matrix, agent calls and MCP workflow; details in compat/compare-matrix.txt, compat/compare-agent.txt and compat/mcp.txt" compat_build_and_run
+        run compat "$version" "SI-1 fixture matrix, agent calls, MCP workflow and W3 exit test; details in compat/compare-matrix.txt, compat/compare-agent.txt, compat/mcp.txt and compat/exit.txt" compat_build_and_run
     fi
 }
 
