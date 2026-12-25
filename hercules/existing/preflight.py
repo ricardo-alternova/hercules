@@ -3,8 +3,16 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Read-only compatibility check on the Docker host before starting Hercules.
 Usage: preflight.py COMPOSE_PROJECT EXPECTED_FILE [IMAGE]
-The target needs only its data services running. IMAGE is a trusted local backend.
-Exit 0 compatible, 2 refused, 1 usage or tool error."""
+EXPECTED_FILE is v1.5.3.txt beside this script; IMAGE is the Hercules backend image to check.
+The target needs only its data services running; the check never writes, migrates or upgrades.
+It checks the installation secrets (SECRET_KEY, LIVE_SERVER_SECRET_KEY, AWS keys and MinIO root
+credentials), the image's migrations, a read-only session, no running writers or other DB
+connections, Postgres 15, instance 1.5.3 PLANE_COMMUNITY, the 167-row migration ledger, the
+schema fingerprint (columns and full types, identity and sequences, constraints, index
+definitions with names ignored, extensions, triggers, functions, views), the uploads bucket
+and uploaded objects.
+Exit 0 compatible, 2 refused, 1 usage or tool error. On exit 2 do not start Hercules and do
+not change the database; resolve the named checks and rerun."""
 from collections import Counter
 import hashlib
 from pathlib import Path
@@ -14,18 +22,73 @@ import sys
 
 WRITERS = ("api", "worker", "beat-worker", "live", "web", "space", "admin", "proxy", "migrator")
 READ_ONLY = "PGOPTIONS=-c default_transaction_read_only=on"
+REQUIRED_SECRETS = ("SECRET_KEY", "LIVE_SERVER_SECRET_KEY", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")
+OPTIONAL_MINIO_SECRETS = ("MINIO_ROOT_USER", "MINIO_ROOT_PASSWORD")
+SECRET_DEFAULTS = {
+    "SECRET_KEY": {"", "change-this-key-on-deployment"},
+    "LIVE_SERVER_SECRET_KEY": {"", "change-this-key-on-deployment"},
+    "AWS_ACCESS_KEY_ID": {"", "access-key"},
+    "AWS_SECRET_ACCESS_KEY": {"", "secret-key"},
+    "MINIO_ROOT_USER": {"", "access-key"},
+    "MINIO_ROOT_PASSWORD": {"", "secret-key"},
+}
 CONNECTIONS = """SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()
 AND pid <> pg_backend_pid() AND backend_type = 'client backend'"""
 LEDGER = "SELECT app || ' ' || name FROM django_migrations"
-SCHEMA = r"""
-SELECT 'col ' || table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable || ' ' || coalesce(column_default, '') FROM information_schema.columns WHERE table_schema = 'public'
-UNION ALL SELECT 'con ' || conrelid::regclass || ' ' || contype::text || ' ' || pg_get_constraintdef(oid) FROM pg_constraint WHERE connamespace = 'public'::regnamespace
-UNION ALL SELECT 'idx ' || tablename || ' ' || regexp_replace(indexdef, '^CREATE (UNIQUE )?INDEX \\S+ ON ', 'CREATE \\1INDEX ON ') FROM pg_indexes WHERE schemaname = 'public'
-UNION ALL SELECT 'ext ' || extname || ' ' || extversion FROM pg_extension
-UNION ALL SELECT 'trg ' || tgrelid::regclass || ' ' || pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal
-UNION ALL SELECT 'fn ' || pg_get_functiondef(oid) FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prokind IN ('f', 'p')
-UNION ALL SELECT 'view ' || viewname || ' ' || definition FROM pg_views WHERE schemaname = 'public'
-ORDER BY 1"""
+COLUMN_SQL = r"""SELECT 'col ' || c.table_name || '.' || c.column_name
+    || ' type=' || c.data_type
+    || ' udt=' || c.udt_name
+    || ' fmt=' || format_type(a.atttypid, a.atttypmod)
+    || ' len=' || coalesce(c.character_maximum_length::text, '-')
+    || ' nprec=' || coalesce(c.numeric_precision::text, '-')
+    || ' nscale=' || coalesce(c.numeric_scale::text, '-')
+    || ' nradix=' || coalesce(c.numeric_precision_radix::text, '-')
+    || ' dtprec=' || coalesce(c.datetime_precision::text, '-')
+    || ' elem=' || coalesce((SELECT format_type(t2.oid, NULL) FROM pg_type t2 WHERE t2.oid = t.typelem AND t.typelem <> 0), '-')
+    || ' null=' || c.is_nullable
+    || ' default=' || coalesce(c.column_default, '')
+    || ' identity=' || c.is_identity
+    || ' gen=' || coalesce(c.identity_generation, '')
+    || ' idstart=' || coalesce(c.identity_start, '')
+    || ' idinc=' || coalesce(c.identity_increment, '')
+    || ' idmin=' || coalesce(c.identity_minimum, '')
+    || ' idmax=' || coalesce(c.identity_maximum, '')
+    || ' idcycle=' || c.identity_cycle
+    || ' generated=' || c.is_generated
+    || ' genexpr=' || coalesce(c.generation_expression, '')
+FROM information_schema.columns c
+JOIN pg_namespace ns ON ns.nspname = c.table_schema
+JOIN pg_class cl ON cl.relnamespace = ns.oid AND cl.relname = c.table_name
+JOIN pg_attribute a ON a.attrelid = cl.oid AND a.attname = c.column_name AND a.attnum > 0 AND NOT a.attisdropped
+JOIN pg_type t ON t.oid = a.atttypid
+WHERE c.table_schema = 'public'"""
+SEQUENCE_SQL = r"""SELECT 'seq ' || s.sequencename
+    || ' type=' || s.data_type
+    || ' start=' || s.start_value
+    || ' min=' || s.min_value
+    || ' max=' || s.max_value
+    || ' inc=' || s.increment_by
+    || ' cycle=' || s.cycle
+    || ' cache=' || s.cache_size
+    || ' ownedby=' || coalesce((
+        SELECT d.refobjid::regclass || '.' || a.attname
+        FROM pg_class sc
+        JOIN pg_namespace sn ON sn.oid = sc.relnamespace
+        JOIN pg_depend d ON d.classid = 'pg_class'::regclass AND d.objid = sc.oid AND d.deptype IN ('a', 'i')
+        JOIN pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
+        WHERE sc.relkind = 'S' AND sc.relname = s.sequencename AND sn.nspname = s.schemaname
+        LIMIT 1), '-')
+FROM pg_sequences s WHERE s.schemaname = 'public'"""
+SCHEMA = "\nUNION ALL ".join([
+    COLUMN_SQL,
+    r"""SELECT 'con ' || conrelid::regclass || ' ' || contype::text || ' ' || pg_get_constraintdef(oid) FROM pg_constraint WHERE connamespace = 'public'::regnamespace""",
+    r"""SELECT 'idx ' || tablename || ' ' || regexp_replace(indexdef, '^CREATE (UNIQUE )?INDEX \S+ ON ', 'CREATE \1INDEX ON ') FROM pg_indexes WHERE schemaname = 'public'""",
+    r"""SELECT 'ext ' || extname || ' ' || extversion FROM pg_extension""",
+    r"""SELECT 'trg ' || tgrelid::regclass || ' ' || pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal""",
+    r"""SELECT 'fn ' || pg_get_functiondef(oid) FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prokind IN ('f', 'p')""",
+    SEQUENCE_SQL,
+    r"""SELECT 'view ' || viewname || ' ' || definition FROM pg_views WHERE schemaname = 'public'""",
+]) + "\nORDER BY 1"
 IMAGE_MIGRATIONS = """
 import os
 os.environ["DJANGO_SETTINGS_MODULE"] = "plane.settings.production"
@@ -52,6 +115,46 @@ def container(project, service):
     if len(ids) != 1:
         raise ValueError(f"expected one running {service} in {project}, found {len(ids)}")
     return ids[0]
+
+
+def label(db, name):
+    return subprocess.check_output(["docker", "inspect", "--format", '{{index .Config.Labels "' + name + '"}}', db],
+                                   text=True).strip()
+
+
+def environment_file(db):
+    path = Path(label(db, "com.docker.compose.project.environment_file").split(",")[0])
+    if str(path) not in ("", ".") and path.is_file():
+        return path
+    working = label(db, "com.docker.compose.project.working_dir")
+    if working:
+        for name in ("plane.env", ".env"):
+            candidate = Path(working) / name
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def read_env(path):
+    values = {}
+    if not path:
+        return values
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        values[key.strip()] = value
+    return values
+
+
+def bad_secrets(values):
+    bad = [key for key in REQUIRED_SECRETS if key not in values or values[key] in SECRET_DEFAULTS[key]]
+    bad += [key for key in OPTIONAL_MINIO_SECRETS if key in values and values[key] in SECRET_DEFAULTS[key]]
+    return bad
 
 
 def psql(db, sql):
@@ -114,7 +217,8 @@ def preflight(project, expected_file, image=None):
 
     def result():
         if refusals:
-            print(f"REFUSED: {', '.join(refusals)}; target is not a compatible Plane v1.5.3 instance; nothing was started")
+            print(f"REFUSED: {', '.join(refusals)}; target is not a compatible Plane v1.5.3 instance; "
+                  "nothing was started. Do not start Hercules or change the database; resolve the named checks and rerun")
             return 2
         print("PASS: compatible Plane v1.5.3 instance; no write was made")
         return 0
@@ -131,6 +235,10 @@ def preflight(project, expected_file, image=None):
     db = container(project, "plane-db")
     read_only(db)
     check("read-only", True, "probe write refused by the server")
+    missing_secrets = bad_secrets(read_env(environment_file(db)))
+    check("secrets", not missing_secrets,
+          f"missing or default in plane.env: {', '.join(missing_secrets)}; set real values and rerun"
+          if missing_secrets else "installation secrets set in plane.env")
     running = [service for service in WRITERS if container_ids(project, service)]
     check("writers", not running, "running: " + " ".join(running) if running else "no application service running")
     others = query(db, CONNECTIONS)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Capture and compare read-only checkpoints of a fenced round-trip stack."""
+"""Read-only checkpoints of a fenced stack: checkpoint PROJECT OUT; compare BEFORE AFTER. A compare passes only if schema, ledger, ledger applied times, beat schedules, earlier IDs, foreign keys and earlier objects are unchanged. Exit 0 PASS, 1 FAIL."""
 import argparse
 import collections
 import hashlib
@@ -9,19 +9,19 @@ from pathlib import Path
 import subprocess
 import sys
 
-from preflight import CONNECTIONS, WRITERS, container, container_ids, object_keys, query, read_only
+from preflight import COLUMN_SQL, CONNECTIONS, SEQUENCE_SQL, WRITERS, container, container_ids, object_keys, query, read_only
 
 QUERIES = {
-    "schema": r"""
-SELECT 'col '||table_name||'.'||column_name||' '||data_type||' '||is_nullable||' '||coalesce(column_default,'') FROM information_schema.columns WHERE table_schema='public' ORDER BY 1;
-SELECT 'idx '||indexname||' '||indexdef FROM pg_indexes WHERE schemaname='public' ORDER BY 1;
-SELECT 'con '||conrelid::regclass||' '||conname||' '||pg_get_constraintdef(oid) FROM pg_constraint WHERE connamespace='public'::regnamespace ORDER BY 1;
-SELECT 'ext '||extname||' '||extversion FROM pg_extension ORDER BY 1;
-SELECT 'trg '||tgrelid::regclass||' '||pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal ORDER BY 1;
-SELECT 'fn '||pg_get_functiondef(p.oid) FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.prokind IN ('f', 'p') ORDER BY 1;
-SELECT 'seq '||sequencename FROM pg_sequences WHERE schemaname='public' ORDER BY 1;
-SELECT 'view '||viewname||' '||definition FROM pg_views WHERE schemaname='public' ORDER BY 1;
-""",
+    "schema": "\n".join([
+        f"{COLUMN_SQL} ORDER BY 1;",
+        "SELECT 'idx '||indexname||' '||indexdef FROM pg_indexes WHERE schemaname='public' ORDER BY 1;",
+        "SELECT 'con '||conrelid::regclass||' '||conname||' '||pg_get_constraintdef(oid) FROM pg_constraint WHERE connamespace='public'::regnamespace ORDER BY 1;",
+        "SELECT 'ext '||extname||' '||extversion FROM pg_extension ORDER BY 1;",
+        "SELECT 'trg '||tgrelid::regclass||' '||pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal ORDER BY 1;",
+        "SELECT 'fn '||pg_get_functiondef(p.oid) FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.prokind IN ('f', 'p') ORDER BY 1;",
+        f"{SEQUENCE_SQL} ORDER BY 1;",
+        "SELECT 'view '||viewname||' '||definition FROM pg_views WHERE schemaname='public' ORDER BY 1;",
+    ]),
     "ids": r"""
 SELECT format('SELECT %L||id::text FROM public.%I', table_name||' ', table_name) FROM information_schema.columns WHERE table_schema='public' AND column_name='id' AND table_name IN (SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE') ORDER BY 1
 \gexec
@@ -59,7 +59,27 @@ SELECT app||' '||name||' '||applied||' '||id FROM django_migrations ORDER BY app
 SELECT md5(row_to_json(instances)::text) FROM instances ORDER BY id
 """,
     "beat": r"""
-SELECT name||' '||task||' '||enabled||' '||coalesce(crontab_id::text,'-')||' '||coalesce(interval_id::text,'-') FROM django_celery_beat_periodictask ORDER BY 1
+SELECT 'beat ' || p.name
+    || ' task=' || p.task
+    || ' enabled=' || p.enabled
+    || ' args=' || p.args
+    || ' kwargs=' || p.kwargs
+    || ' queue=' || coalesce(p.queue, '-')
+    || ' exchange=' || coalesce(p.exchange, '-')
+    || ' routing_key=' || coalesce(p.routing_key, '-')
+    || ' priority=' || coalesce(p.priority::text, '-')
+    || ' expires=' || coalesce(p.expires::text, '-')
+    || ' one_off=' || p.one_off
+    || ' start_time=' || coalesce(p.start_time::text, '-')
+    || ' crontab=' || coalesce(c.id::text, '-')
+    || ':' || coalesce(c.minute, '-') || ' ' || coalesce(c.hour, '-') || ' ' || coalesce(c.day_of_week, '-')
+    || ' ' || coalesce(c.day_of_month, '-') || ' ' || coalesce(c.month_of_year, '-') || ' ' || coalesce(c.timezone, '-')
+    || ' interval=' || coalesce(i.id::text, '-')
+    || ':' || coalesce(i.every::text, '-') || ' ' || coalesce(i.period, '-')
+FROM django_celery_beat_periodictask p
+LEFT JOIN django_celery_beat_crontabschedule c ON c.id = p.crontab_id
+LEFT JOIN django_celery_beat_intervalschedule i ON i.id = p.interval_id
+ORDER BY 1
 """,
     "live": r"""
 WITH tables AS (
@@ -73,7 +93,8 @@ WITH tables AS (
 ), preds AS (
     SELECT table_name,
            CASE WHEN soft AND isdel THEN ' WHERE deleted_at IS NULL AND NOT is_deleted'
-                WHEN soft THEN ' WHERE deleted_at IS NULL' ELSE '' END AS live,
+                WHEN soft THEN ' WHERE deleted_at IS NULL'
+                WHEN isdel THEN ' WHERE NOT is_deleted' ELSE '' END AS live,
            CASE WHEN soft AND isdel THEN ' WHERE deleted_at IS NOT NULL OR is_deleted'
                 WHEN soft THEN ' WHERE deleted_at IS NOT NULL'
                 WHEN isdel THEN ' WHERE is_deleted' END AS dead
@@ -112,6 +133,9 @@ def checkpoint(project, out):
             print(f"object {key} {hashlib.sha256(data).hexdigest()}", file=objects)
     for name in ("schema", "ledger", "ids", "fk", "objects"):
         print(f"{name} {len(lines(out, name))} lines")
+    beat_lines = lines(out, "beat")
+    beat_digest = hashlib.sha256("\n".join(beat_lines).encode()).hexdigest()
+    print(f"beat {len(beat_lines)} definitions sha256 {beat_digest}")
 
 
 def lines(directory, name):
@@ -125,9 +149,17 @@ def compare(before, after):
         if not ok:
             failed.append(name)
 
-    for name in ("schema", "ledger", "ledger-applied", "beat"):
+    for name in ("schema", "ledger", "ledger-applied"):
         old, new = lines(before, name), lines(after, name)
         check(name, old == new, f"{len(new)} lines, {'identical' if old == new else 'changed'}")
+    old_beat, new_beat = lines(before, "beat"), lines(after, "beat")
+    old_digest = hashlib.sha256("\n".join(old_beat).encode()).hexdigest()
+    new_digest = hashlib.sha256("\n".join(new_beat).encode()).hexdigest()
+    print(f"beat digest {old_digest} -> {new_digest}")
+    if old_beat == new_beat:
+        check("beat", True, f"{len(new_beat)} schedule definitions, identical")
+    else:
+        check("beat", False, "schedule definitions changed")
     old_ids, new_ids = set(lines(before, "ids")), set(lines(after, "ids"))
     lost = sorted(old_ids - new_ids)
     check("identity", not lost, f"{len(old_ids)} earlier IDs, {len(lost)} missing {lost[:5]}")
@@ -150,7 +182,8 @@ def compare(before, after):
         for key in sorted(old.keys() | new.keys()):
             if old.get(key) != new.get(key):
                 print(f"{family} {key} {old.get(key)} -> {new.get(key)}")
-    print("FAIL: " + ", ".join(failed) if failed else "PASS: schema and ledger unchanged, identity kept, links closed, objects intact")
+    print("FAIL: " + ", ".join(failed) + "; do not switch this copy to Hercules" if failed
+          else "PASS: schema and ledger unchanged, earlier IDs kept, no orphan foreign keys, objects intact")
     return int(bool(failed))
 
 

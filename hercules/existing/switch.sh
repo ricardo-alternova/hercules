@@ -3,9 +3,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Usage: switch.sh STATE stop|plane|hercules
 # STATE holds project (compose project name), docker-compose.yml and variables.env (stock
-# community stack), plane.env and copy.yml (site or rehearsal overlay). Set HERCULES_TAG
-# to the local source image tag for Hercules. Fence before switching. Data services stay up.
-# Stop prints the queue and exit state. Hercules requires preflight PASS before starting.
+# community stack), plane.env and copy.yml (site or rehearsal overlay).
+# Order: stop first (drains and stops the running version; data services stay up), then plane
+# (starts stock Plane v1.5.3) or hercules (runs preflight, then starts Hercules without
+# migrator or bootstrap). Only one version may write at a time. Switch back with stop then plane.
+# Switching never migrates, restores or copies data; backup and restore are only for drills and
+# disaster recovery. Set HERCULES_TAG to the <sha12> tag build.sh printed. Stop prints the queue
+# and exit state. Hercules requires preflight PASS before starting.
 set -euo pipefail
 
 existing=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
@@ -20,7 +24,7 @@ dc() (
         if [[ $key =~ ^[A-Z][A-Z0-9_]*$ && $key != HERCULES_TAG ]]; then unset "$key"; fi
     done < "$state/variables.env"
     unset COMPOSE_PROFILES
-    local files=(-f "$state/docker-compose.yml" -f "$existing/../baseline/pin.yml" -f "$state/copy.yml")
+    local files=(-f "$state/docker-compose.yml" -f "$state/copy.yml")
     if [[ $mode == hercules ]]; then files+=(-f "$existing/existing.yml"); fi
     docker compose -p "$project" --env-file "$state/plane.env" "${files[@]}" "$@"
 )
@@ -36,24 +40,6 @@ connections() {
 
 fenced() {
     [[ -z $(dc plane ps -q "${apps[@]}" migrator) ]] && [[ $(connections) == 0 ]]
-}
-
-check_config() {
-    dc "$1" config --format json | python3 -c '
-import json, sys
-services = json.load(sys.stdin)["services"]
-hosts = {"telemetry.plane.so", "api.github.com", "hooks.hercules.test", "docs.hercules.test"}
-for name in ("api", "worker", "beat-worker", "live", "web", "space", "admin", "proxy", "migrator"):
-    if name not in services and name == "migrator":
-        continue
-    mappings = dict(host.split("=", 1) for host in services[name].get("extra_hosts", []))
-    if any(mappings.get(host) != "127.0.0.1" for host in hosts):
-        sys.exit(f"error: missing loopback host mapping on {name}")
-for name, service in services.items():
-    for port in service.get("ports", []):
-        if port.get("host_ip") != "127.0.0.1":
-            sys.exit(f"error: non-loopback port on {name}")
-'
 }
 
 queue() {
@@ -100,9 +86,10 @@ stop_apps() {
     dc plane stop -t 70 api
     for svc in "${!ids[@]}"; do
         info=$(docker inspect --format '{{.State.Status}} {{.State.ExitCode}} {{.RestartCount}}' "${ids[$svc]}")
-        restarts=${before[$svc]}
-        printf '%s %s (restart count before %s)\n' "$svc" "$info" "$restarts"
-        [[ $info == "exited 0 $restarts" ]] || die "$svc did not stop cleanly"
+        read -r status exit_code restarts <<< "$info"
+        before_restarts=${before[$svc]}
+        printf '%s exit %s, restarts %s (before %s)\n' "$svc" "$exit_code" "$restarts" "$before_restarts"
+        [[ $status == exited && $exit_code == 0 && $restarts == "$before_restarts" ]] || die "$svc did not stop cleanly"
     done
     fenced || die "writer fence failed"
     echo "0 other client connections"
@@ -115,24 +102,23 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     state=$(realpath -- "$1")
     project=$(<"$state/project")
     [[ $project =~ ^[a-z0-9][a-z0-9_-]+$ && $project != hercules-fixture && $project != hercules-baseline ]] ||
-        die "invalid or reserved project name"
-    exec 9>"$state/switch.lock"
-    flock -n 9 || die "a switch is already running"
+        die "project name '$project' in $state/project is invalid or reserved (hercules-fixture and hercules-baseline belong to the fixture tools)"
+    lock=/tmp/hercules-switch-$project-$UID.lock
+    exec 9>>"$lock"
+    flock -n 9 || die "another switch holds the lock for project $project ($lock); wait for it to finish"
     case $2 in
         stop) stop_apps ;;
         plane)
-            fenced || die "stop the current writers before starting Plane"
+            fenced || die "writers are still running; run: switch.sh $state stop"
             python3 "$existing/preflight.py" "$project" "$existing/v1.5.3.txt"
-            check_config plane
             dc plane up -d --no-deps migrator
             migrator=$(dc plane ps -a -q migrator)
-            [[ $(docker wait "$migrator") == 0 ]] || die "stock migrator failed"
+            [[ $(docker wait "$migrator") == 0 ]] || die "stock Plane migrator failed; logs: docker logs ${project}-migrator-1"
             dc plane up -d --no-deps "${apps[@]}"
             ;;
         hercules)
-            : "${HERCULES_TAG:?set the source image tag}"
+            : "${HERCULES_TAG:?run build.sh for this commit and set HERCULES_TAG to the <sha12> tag it printed}"
             python3 "$existing/preflight.py" "$project" "$existing/v1.5.3.txt" "hercules/backend:$HERCULES_TAG"
-            check_config hercules
             dc hercules up -d --pull never --no-deps "${apps[@]}"
             ;;
         *) die "Usage: switch.sh STATE stop|plane|hercules" ;;

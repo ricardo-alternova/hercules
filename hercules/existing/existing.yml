@@ -1,5 +1,9 @@
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
+# Existing-instance mode: Hercules reuses the installation's schema, migration ledger and data
+# and never migrates or bootstraps. Guaranteed here: migrator is profile "fresh" so compose up
+# never starts it, and api's command replaces bin/docker-entrypoint-api.sh and omits
+# register_instance, configure_instance and create_bucket.
 services:
   web: {image: "hercules/web:${HERCULES_TAG:?}"}
   space: {image: "hercules/space:${HERCULES_TAG:?}"}

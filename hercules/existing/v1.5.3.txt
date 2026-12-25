@@ -1,10 +1,10 @@
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-# Plane Community v1.5.3 (940e27cb) as a fresh install leaves it
+# Expected file for preflight.py: Plane Community v1.5.3 (940e27cb) as a fresh install leaves it; do not edit
 postgres 15
 instance 1.5.3 PLANE_COMMUNITY
 bucket uploads
-schema bf13159565ea00a38a29073d8b2d1ab44671fc2750cc070c1b89d8255344ef8a
+schema aa27b10b4cd2bee82a20c699db6c474f0e03b8ccd0386ec678ebc8eb6e30dcab
 migration auth 0001_initial
 migration auth 0002_alter_permission_name_max_length
 migration auth 0003_alter_user_email_max_length
