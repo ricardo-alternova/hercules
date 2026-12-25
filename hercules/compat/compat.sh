@@ -190,7 +190,7 @@ if $source_project_is_fixture; then
         python3 -I "$agent/calls.py" run "$base" "$work/agent.txt"
     unset storage_key
     if [[ $side == hercules ]] && ! $control_planted; then
-        MCP_PASSWORD=$COMPAT_PASSWORD python3 -I "$agent/mcp_flow.py" "$base" > "$work/mcp.txt" ||
+        MCP_PASSWORD=$COMPAT_PASSWORD MCP_PROJECT=$project python3 -I "$agent/mcp_flow.py" "$base" > "$work/mcp.txt" ||
             die "MCP workflow failed; inspect $work/mcp.txt"
         cat "$work/mcp.txt"
     fi

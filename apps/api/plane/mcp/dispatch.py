@@ -109,7 +109,7 @@ def array_page(rows, limit, after, query, timestamps=None):
     return page_result(sorted(filtered, key=key, reverse=True), limit, key, list)
 
 
-def call(request, method, path, *, data=None, query=None, keyset=None, allow_duplicate=False):
+def call(request, method, path, *, data=None, query=None, keyset=None, allow_duplicate=False, denied=None):
     factory = RequestFactory(HTTP_HOST=request.get_host())
     if method == "GET":
         inner = factory.get(path, data=query or {}, secure=request.is_secure())
@@ -132,6 +132,8 @@ def call(request, method, path, *, data=None, query=None, keyset=None, allow_dup
     if response.status_code == 409 and allow_duplicate and isinstance(body, dict) and body.get("id"):
         return body, True
     if response.status_code >= 400:
+        if response.status_code == 403 and denied:
+            raise ToolError(denied, "This agent's role does not allow this action; no change was made.", 403)
         map_error(response.status_code, body)
     return body, False
 

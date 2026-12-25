@@ -622,7 +622,7 @@ compat_build_test() (
     work=$dir/work sha=abc123
     COMPAT_RESULT='SI-1 PASS (1 lines compared, 0 listed deltas)'
     AGENT_RESULT='AGENT PASS (1 facts compared, 0 listed deltas)'
-    MCP_RESULT='MCP PASS (11 cases)'
+    MCP_RESULT='MCP PASS (10 cases)'
     compat_build_and_run || return 1
     COMPAT_RESULT='SI-1 FAIL (1 lines compared, 0 listed deltas)'
     if compat_build_and_run; then return 1; fi
@@ -1113,32 +1113,65 @@ fi
 
 rw_tmp=$tmp/readwrites
 mkdir -p "$rw_tmp"
+: > "$rw_tmp/empty-worker.log"
 awk '/^read_start_writes\(\) \{/{capture=1} capture{print} capture && /^\}$/{exit}' \
     "$root/hercules/existing/roundtrip.sh" > "$rw_tmp/fn.sh"
 printf '10.0.0.2 beat-worker\n10.0.0.3 worker\n10.0.0.4 api\n' > "$rw_tmp/ips.txt"
 rw_case() {
-    local name=$1 logfile=$2
+    local name=$1 logfile=$2 worker_log=${3:-$rw_tmp/empty-worker.log}
     (
         cd "$rw_tmp" || exit 1
         since=start db=dbid
         docker() { cat "$logfile"; }
         source "$rw_tmp/fn.sh"
-        read_start_writes "$rw_tmp/ips.txt"
+        read_start_writes "$rw_tmp/ips.txt" "$worker_log"
     ) > "$rw_tmp/$name.out" 2>&1
 }
 cat > "$rw_tmp/allowed.log" <<'EOF'
 2026-01-01 00:00:00.000 UTC 10.0.0.2 LOG:  statement: UPDATE "django_celery_beat_periodictask" SET enabled = true
-2026-01-01 00:00:00.000 UTC 10.0.0.3 LOG:  statement: INSERT INTO "webhook_logs" (id) VALUES (1)
+2026-01-01 00:00:00.300 UTC 10.0.0.3 LOG:  statement: INSERT INTO "webhook_logs" (id) VALUES (1)
 2026-01-01 00:00:00.000 UTC 10.0.0.4 LOG:  statement: BEGIN
 2026-01-01 00:00:00.000 UTC [local] LOG:  statement: UPDATE instances SET instance_name = instance_name WHERE false
 2026-01-01 00:00:00.000 UTC 10.0.0.4 LOG:  statement: COMMIT
 EOF
-if rw_case allowed "$rw_tmp/allowed.log" &&
+cat > "$rw_tmp/allowed-worker.log" <<'EOF'
+[2026-01-01 00:00:00,100: INFO/MainProcess] Task plane.bgtasks.webhook_task.webhook_activity[abc] received
+[2026-01-01 00:00:00,500: INFO/MainProcess] Task plane.bgtasks.webhook_task.webhook_activity[abc] succeeded in 0.4s: None
+EOF
+if rw_case allowed "$rw_tmp/allowed.log" "$rw_tmp/allowed-worker.log" &&
     grep -q 'beat-worker UPDATE django_celery_beat_periodictask 1' "$rw_tmp/allowed.out" &&
-    grep -q 'worker INSERT INTO webhook_logs 1' "$rw_tmp/allowed.out"; then
-    pass "startup write audit accepts beat schedules, webhook logs and the read-only probe"
+    grep -q 'worker-task plane.bgtasks.webhook_task.webhook_activity INSERT INTO webhook_logs 1' "$rw_tmp/allowed.out" &&
+    grep -q '^worker 0 writes$' "$rw_tmp/allowed.out"; then
+    pass "startup write audit accepts beat schedules, attributed worker tasks and the read-only probe"
 else
-    fail "startup write audit accepts beat schedules, webhook logs and the read-only probe"
+    fail "startup write audit accepts beat schedules, attributed worker tasks and the read-only probe"
+fi
+cat > "$rw_tmp/beat-task.log" <<'EOF'
+2026-01-01 00:00:00.000 UTC 10.0.0.2 LOG:  statement: UPDATE "django_celery_beat_periodictask" SET enabled = true
+2026-01-01 00:00:00.300 UTC 10.0.0.3 LOG:  statement: UPDATE "intake_issues" SET status = 0 WHERE status = -1
+EOF
+cat > "$rw_tmp/beat-task-worker.log" <<'EOF'
+worker-1  | [2026-01-01 00:00:00,200: INFO/MainProcess] Task plane.bgtasks.issue_automation_task.unsnooze_expired_intake_issues[def] received
+worker-1  | {"levelname": "INFO", "asctime": "2026-01-01 00:00:00,200", "message": "Task plane.bgtasks.issue_automation_task.unsnooze_expired_intake_issues[def] received"}
+worker-1  | [2026-01-01 00:00:00,500: INFO/MainProcess] Task plane.bgtasks.issue_automation_task.unsnooze_expired_intake_issues[def] succeeded in 0.3s: 0
+EOF
+if rw_case beat-task "$rw_tmp/beat-task.log" "$rw_tmp/beat-task-worker.log" &&
+    grep -q 'worker-task plane.bgtasks.issue_automation_task.unsnooze_expired_intake_issues UPDATE intake_issues 1' "$rw_tmp/beat-task.out" &&
+    grep -q '^worker 0 writes$' "$rw_tmp/beat-task.out"; then
+    pass "startup write audit attributes beat-scheduled worker task writes by name"
+else
+    fail "startup write audit attributes beat-scheduled worker task writes by name"
+fi
+cat > "$rw_tmp/unattributed.log" <<'EOF'
+2026-01-01 00:00:00.000 UTC 10.0.0.2 LOG:  statement: UPDATE "django_celery_beat_periodictask" SET enabled = true
+2026-01-01 00:00:00.300 UTC 10.0.0.3 LOG:  statement: UPDATE "intake_issues" SET status = 0 WHERE status = -1
+EOF
+if rw_case unattributed "$rw_tmp/unattributed.log"; then
+    fail "startup write audit rejects an unattributed worker write"
+elif [[ $(cat "$rw_tmp/unattributed.out") != *'FAIL: unexpected startup write from worker during the audit window: UPDATE intake_issues'* ]]; then
+    fail "startup write audit rejects an unattributed worker write"
+else
+    pass "startup write audit rejects an unattributed worker write"
 fi
 cat > "$rw_tmp/bad-write.log" <<'EOF'
 2026-01-01 00:00:00.000 UTC 10.0.0.2 LOG:  statement: UPDATE "django_celery_beat_periodictask" SET enabled = true
@@ -1163,9 +1196,9 @@ else
     pass "startup write audit rejects other statements"
 fi
 cat > "$rw_tmp/no-beat.log" <<'EOF'
-2026-01-01 00:00:00.000 UTC 10.0.0.3 LOG:  statement: INSERT INTO "webhook_logs" (id) VALUES (1)
+2026-01-01 00:00:00.300 UTC 10.0.0.3 LOG:  statement: INSERT INTO "webhook_logs" (id) VALUES (1)
 EOF
-if rw_case no-beat "$rw_tmp/no-beat.log"; then
+if rw_case no-beat "$rw_tmp/no-beat.log" "$rw_tmp/allowed-worker.log"; then
     fail "startup write audit requires beat schedule updates"
 elif [[ $(cat "$rw_tmp/no-beat.out") != *'FAIL: no beat-worker schedule updates seen during the audit window'* ]]; then
     fail "startup write audit requires beat schedule updates"
@@ -1430,7 +1463,27 @@ assert [version for _, version, _ in requests] == [None, "2025-06-18", "2025-06-
 assert responses[-1]["error"]["data"] == {"code": "transport", "http_status": 200, "retryable": False}
 offline, = drive(base, [{"jsonrpc": "2.0", "id": 4, "method": "ping"}])
 assert offline["error"]["data"] == {"code": "transport", "http_status": 0, "retryable": True}
+assert base + "/api/v1/mcp/" in offline["error"]["message"]
+for missing in (["HERCULES_URL"], ["HERCULES_API_KEY"], ["HERCULES_URL", "HERCULES_API_KEY"]):
+    env = {**os.environ, "HERCULES_URL": "http://127.0.0.1:1", "HERCULES_API_KEY": "synthetic-test"}
+    for name in missing:
+        env.pop(name)
+    result = subprocess.run(
+        ["python3", "-I", sys.argv[1]], executable=sys.executable, env=env,
+        input='{"jsonrpc": "2.0", "id": 5, "method": "ping"}\n',
+        text=True, capture_output=True, timeout=15,
+    )
+    assert result.returncode == 2 and result.stdout == "", result
+    assert "stdio.py: set " in result.stderr and all(name in result.stderr for name in missing), result.stderr
 PYTEST
-then pass "stdio framing, negotiation and transport failures"; else fail "stdio framing, negotiation and transport failures"; fi
+then pass "stdio framing, negotiation, missing variables and transport failures"; else fail "stdio framing, negotiation, missing variables and transport failures"; fi
+
+if grep -q 'HERCULES_LIVE_URL: http://live:3000' "$root/hercules/existing/existing.yml" &&
+    ! grep -q 'LIVE_BASE_URL' "$root/hercules/existing/existing.yml" &&
+    grep -q 'os.environ.get("HERCULES_LIVE_URL")' "$root/apps/api/plane/mcp/revision.py"; then
+    pass "MCP page conversion uses the Hercules-only live URL variable"
+else
+    fail "MCP page conversion uses the Hercules-only live URL variable"
+fi
 
 exit $result

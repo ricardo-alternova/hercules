@@ -15,7 +15,7 @@ services:
   migrator: {image: "hercules/backend:${HERCULES_TAG:?}", profiles: [fresh]}
   api:
     environment:
-      LIVE_BASE_URL: http://live:3000
+      HERCULES_LIVE_URL: http://live:3000
     image: "hercules/backend:${HERCULES_TAG:?}"
     command:
       - bash

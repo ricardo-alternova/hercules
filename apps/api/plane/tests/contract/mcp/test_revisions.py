@@ -3,16 +3,19 @@
 # See the LICENSE file for details.
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from threading import Barrier
 
 import pytest
 from django.db import connections
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from plane.db.models import Issue
+from plane.mcp.tools import RESOURCES
 
 
-@pytest.mark.parametrize("kind", ["work_item", "module", "cycle", "view"])
+@pytest.mark.parametrize("kind", ["work_item", "module", "cycle", "view", "page"])
 def test_revision_and_stale_write(tool, project_scope, kind):
     original = tool(f"create_{kind}", **project_scope, name="Original", idempotency_key="create")
     pk = original[kind]["id"]
@@ -21,6 +24,15 @@ def test_revision_and_stale_write(tool, project_scope, kind):
     tool(f"update_{kind}", ("revision_required", 428), **detail, idempotency_key="required", name="Invalid write")
     changed = tool(f"update_{kind}", **detail, revision=original["revision"], idempotency_key="fresh", name="New name")
     assert changed["revision"] != original["revision"]
+    second = tool(
+        f"update_{kind}",
+        **detail,
+        revision=changed["revision"],
+        idempotency_key="reuse-returned-revision",
+        name="Second name",
+    )
+    assert second[kind]["name"] == "Second name"
+    assert second["revision"] != changed["revision"]
     stale = tool(
         f"update_{kind}",
         ("stale_revision", 412),
@@ -29,7 +41,18 @@ def test_revision_and_stale_write(tool, project_scope, kind):
         idempotency_key="stale",
         name="Stale change",
     )
-    assert stale["current"][kind]["name"] == "New name"
+    assert stale["current"][kind]["name"] == "Second name"
+    assert "current.revision" in stale["message"]
+
+
+@pytest.mark.parametrize("kind", ["work_item", "module", "cycle", "view", "page"])
+def test_timestamp_only_change_keeps_revision(tool, project_scope, kind):
+    created = tool(f"create_{kind}", **project_scope, name="Stable", idempotency_key="stable")
+    pk = created[kind]["id"]
+    detail = {**project_scope, ("id" if kind == "work_item" else f"{kind}_id"): pk}
+    model = RESOURCES[kind].model
+    model.objects.filter(pk=pk).update(updated_at=timezone.now() + timedelta(hours=1))
+    assert tool(f"get_{kind}", **detail)["revision"] == created["revision"]
 
 
 def test_human_and_bulk_edits_change_revision(tool, project_scope, item):

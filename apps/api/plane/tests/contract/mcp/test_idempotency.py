@@ -8,9 +8,9 @@ import json
 import pytest
 from redis.exceptions import ConnectionError
 
-from plane.db.models import Issue
+from plane.db.models import Issue, IssueView
+from plane.mcp.idempotency import redis_instance
 from plane.mcp.revision import canonical
-from plane.settings.redis import redis_instance
 
 
 @pytest.mark.parametrize("kind", ["work_item", "module", "cycle", "view", "page", "comment"])
@@ -56,3 +56,17 @@ def test_pending_lease_and_unavailable_store(tool, project_scope, api_token, mon
     monkeypatch.setattr("plane.mcp.idempotency.redis_instance", offline)
     tool("create_work_item", ("idempotency_unavailable", 503), **args, idempotency_key="unavailable")
     assert not Issue.objects.filter(project_id=project_scope["project_id"]).exists()
+
+
+def test_clear_cache_keeps_replay_for_saved_views(tool, project_scope):
+    from django.core.cache import cache
+
+    args = {**project_scope, "name": "Survives the cache clear"}
+    first = tool("create_view", **args, idempotency_key="restart")
+    cache.set("mcp-clear-cache-probe", "present")
+    cache.clear()
+    assert cache.get("mcp-clear-cache-probe") is None
+    replay = tool("create_view", **args, idempotency_key="restart")
+    assert replay["replayed"]
+    assert replay["view"]["id"] == first["view"]["id"]
+    assert IssueView.objects.filter(project_id=project_scope["project_id"], name=args["name"]).count() == 1

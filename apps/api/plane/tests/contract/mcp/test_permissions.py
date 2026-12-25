@@ -70,3 +70,50 @@ def test_private_page_is_not_visible_to_another_project_member(project_scope, wo
     )
     error = response.json()["result"]["structuredContent"]["error"]
     assert error["code"] == "forbidden"
+
+
+@pytest.mark.parametrize(
+    "readable,expected",
+    [
+        (True, ("permission_denied", 403)),
+        (False, ("not_found", 404)),
+    ],
+)
+def test_write_denial_is_permission_denied_only_when_readable(tool, item, project_scope, workspace, readable, expected):
+    from plane.db.models import Project
+
+    project = Project.objects.get(pk=project_scope["project_id"])
+    project.guest_view_all_features = readable
+    project.save(update_fields=["guest_view_all_features"])
+    user = UserFactory()
+    WorkspaceMemberFactory(workspace=workspace, member=user, role=15)
+    ProjectMemberFactory(project=project, member=user, role=5)
+    token = APIToken.objects.create(user=user, label="synthetic restricted viewer")
+    client = APIClient()
+    response = client.post(
+        "/api/v1/mcp/",
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {
+                "name": "update_work_item",
+                "arguments": {
+                    **project_scope,
+                    "id": item["work_item"]["id"],
+                    "revision": item["revision"],
+                    "name": "Refused viewer edit",
+                    "idempotency_key": "viewer-edit",
+                },
+            },
+        },
+        format="json",
+        HTTP_X_API_KEY=token.token,
+    )
+    error = response.json()["result"]["structuredContent"]["error"]
+    assert (error["code"], error["http_status"]) == expected
+    if readable:
+        assert error["message"] == "This agent's role does not allow this action; no change was made."
+        assert error["retryable"] is False
+    else:
+        assert error["message"] == "The resource does not exist or is not visible to this agent."

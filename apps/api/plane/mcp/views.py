@@ -3,6 +3,7 @@
 # See the LICENSE file for details.
 
 from copy import copy
+from datetime import date, datetime, time as datetime_time
 import json
 import logging
 import math
@@ -10,6 +11,7 @@ import re
 import time
 import uuid
 
+import pytz
 from crum import impersonate
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
@@ -43,6 +45,33 @@ FIELD_MAP = {
     "label_ids": "labels",
     "work_item_ids": "issues",
 }
+DATE_ONLY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def error_data(request, code, status, *, retryable=False, **extra):
+    return {
+        "code": code,
+        "http_status": status,
+        "retryable": retryable,
+        "request_id": request.mcp_id,
+        **extra,
+    }
+
+
+def normalize_cycle_dates(args):
+    if not any(
+        isinstance(args.get(field), str) and DATE_ONLY.fullmatch(args[field]) for field in ("start_date", "end_date")
+    ):
+        return args
+    project_timezone = Project.objects.values_list("timezone", flat=True).get(pk=args["project_id"])
+    zone = pytz.timezone(project_timezone or "UTC")
+    normalized = dict(args)
+    for field in ("start_date", "end_date"):
+        value = normalized.get(field)
+        if isinstance(value, str) and DATE_ONLY.fullmatch(value):
+            local = zone.localize(datetime.combine(date.fromisoformat(value), datetime_time.min))
+            normalized[field] = local.isoformat()
+    return normalized
 
 
 def list_items(request, tool, path, args):
@@ -106,6 +135,8 @@ def existing_create(kind, args, external_id):
 
 def perform_write(request, name, tool, args, token_id):
     kind = tool.resource
+    if kind == "cycle":
+        args = normalize_cycle_dates(args)
     path = tool_path(tool, args)
     data = {FIELD_MAP.get(field, field): args[field] for field in tool.fields if field in args}
     if tool.method == "PATCH":
@@ -243,7 +274,7 @@ class MCPView(View):
                 -32000,
                 "Pass a valid X-Api-Key.",
                 status=401,
-                data={"code": "unauthenticated", "request_id": request.mcp_id},
+                data=error_data(request, "unauthenticated", 401),
             )
         origin = request.headers.get("Origin")
         if origin is not None and origin not in settings.CORS_ALLOWED_ORIGINS:
@@ -252,14 +283,18 @@ class MCPView(View):
                 -32000,
                 "This Origin is not allowed.",
                 status=403,
-                data={"code": "forbidden", "request_id": request.mcp_id},
+                data=error_data(request, "forbidden", 403),
             )
         protocol_error = None
         try:
             message = json.loads(request.body, parse_constant=invalid_constant)
         except (ValueError, RecursionError):
             protocol_error = rpc_error(
-                None, -32700, "Pass a valid JSON-RPC message.", status=400, data={"request_id": request.mcp_id}
+                None,
+                -32700,
+                "Pass a valid JSON-RPC message.",
+                status=400,
+                data=error_data(request, "invalid_request", 400),
             )
         else:
             if (
@@ -272,7 +307,11 @@ class MCPView(View):
                 or not isinstance(message.get("params", {}), dict)
             ):
                 protocol_error = rpc_error(
-                    None, -32600, "Pass a JSON-RPC 2.0 request.", status=400, data={"request_id": request.mcp_id}
+                    None,
+                    -32600,
+                    "Pass a JSON-RPC 2.0 request.",
+                    status=400,
+                    data=error_data(request, "invalid_request", 400),
                 )
         if protocol_error is not None:
             message = {}
@@ -304,7 +343,11 @@ class MCPView(View):
             return protocol_error
         if method != "initialize" and request.headers.get("MCP-Protocol-Version", SUPPORTED[0]) not in SUPPORTED:
             return rpc_error(
-                rpc_id, -32600, "Use a supported MCP protocol version.", status=400, data={"request_id": request.mcp_id}
+                rpc_id,
+                -32600,
+                f"Use MCP-Protocol-Version {SUPPORTED[0]} or {SUPPORTED[1]}.",
+                status=400,
+                data=error_data(request, "unsupported_version", 400),
             )
         if "id" not in message:
             return HttpResponse(status=202)
@@ -325,16 +368,31 @@ class MCPView(View):
                 rpc_id,
                 {
                     "tools": [
-                        {"name": name, "inputSchema": tool.input, "outputSchema": tool.output}
+                        {
+                            "name": name,
+                            "description": tool.description,
+                            "inputSchema": tool.input,
+                            "outputSchema": tool.output,
+                        }
                         for name, tool in sorted(TOOLS.items())
                     ]
                 },
             )
         if method != "tools/call":
-            return rpc_error(rpc_id, -32601, "The method is unknown.", data={"request_id": request.mcp_id})
+            return rpc_error(
+                rpc_id,
+                -32601,
+                "Unknown method; use initialize, ping, tools/list or tools/call.",
+                data=error_data(request, "unknown_method", 200),
+            )
         name = params.get("name")
         if not isinstance(name, str) or name not in TOOLS:
-            return rpc_error(rpc_id, -32602, "Choose a tool from tools/list.", data={"request_id": request.mcp_id})
+            return rpc_error(
+                rpc_id,
+                -32602,
+                "Choose a tool from tools/list.",
+                data=error_data(request, "unknown_tool", 200),
+            )
         return self.tool_response(request, rpc_id, name, params.get("arguments", {}))
 
     def tool_response(self, request, rpc_id, name, args):

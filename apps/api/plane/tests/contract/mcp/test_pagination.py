@@ -36,6 +36,8 @@ def test_query_applies_before_pagination(tool, project_scope):
 def test_links_and_lookup_tools(tool, project_scope, item):
     item_id = item["work_item"]["id"]
     sequence = item["work_item"]["sequence_id"]
+    workspaces = tool("list_workspaces")
+    assert project_scope["workspace"] in {row["slug"] for row in workspaces["items"]}
     by_identifier = tool("get_work_item", workspace=project_scope["workspace"], identifier=f"MCP-{sequence}")
     assert by_identifier["work_item"]["id"] == item_id
     results = tool("search_work_items", **project_scope, query="Synthetic")

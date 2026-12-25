@@ -5,14 +5,26 @@
 import hashlib
 import json
 import uuid
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+import redis
+from django.conf import settings
 from redis.exceptions import RedisError
-
-from plane.settings.redis import redis_instance
 
 from .dispatch import ToolError
 from .revision import canonical
 from .transaction import atomic_write
+
+
+def redis_instance():
+    # Dedicated logical database: Plane's clear_cache command flushes the cache database (0).
+    parts = urlsplit(settings.REDIS_URL)
+    query = [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True) if key != "db"]
+    query.append(("db", "1"))
+    url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
+    options = settings.REDIS_SSL_KWARGS if settings.REDIS_SSL and settings.REDIS_URL.startswith("rediss://") else {}
+    return redis.Redis.from_url(url, **options)
+
 
 # Update or release only the lease owned by this call. A slow call must
 # never overwrite a replacement lease after Redis expires the first one.

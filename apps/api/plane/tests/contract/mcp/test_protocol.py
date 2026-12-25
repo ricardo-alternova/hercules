@@ -19,7 +19,25 @@ from jsonschema import Draft202012Validator
 def test_initialize_and_schemas(rpc, asked, protocol):
     assert rpc("initialize", {"protocolVersion": asked}).json()["result"]["protocolVersion"] == protocol
     tools = rpc("tools/list").json()["result"]["tools"]
-    assert len({tool["name"] for tool in tools}) == 32
+    assert len({tool["name"] for tool in tools}) == 33
+    assert all(isinstance(tool.get("description"), str) and tool["description"] for tool in tools)
+    by_name = {tool["name"]: tool for tool in tools}
+    assert "slug" in by_name["list_projects"]["inputSchema"]["properties"]["workspace"]["description"]
+    assert "reuse it" in by_name["create_work_item"]["inputSchema"]["properties"]["idempotency_key"]["description"]
+    fields = by_name["create_view"]["inputSchema"]["properties"]
+    assert set(("rich_filters", "display_filters", "display_properties")) <= set(fields)
+    assert "filters" not in fields
+    assert fields["rich_filters"]["description"]
+    assert by_name["create_module"]["inputSchema"]["properties"]["status"]["enum"] == [
+        "backlog",
+        "planned",
+        "in-progress",
+        "paused",
+        "completed",
+        "cancelled",
+    ]
+    assert "timezone" in by_name["create_cycle"]["inputSchema"]["properties"]["start_date"]["description"]
+    assert "list_workspaces" in by_name
     for tool in tools:
         for name in ("inputSchema", "outputSchema"):
             Draft202012Validator.check_schema(tool[name])
@@ -30,20 +48,52 @@ def test_http_and_request_id(api_key_client, rpc):
     assert api_key_client.get(url).status_code == 405
     notification = api_key_client.post(url, {"jsonrpc": "2.0", "method": "notifications/initialized"}, format="json")
     assert (notification.status_code, notification.content) == (202, b"")
-    assert rpc("ping", HTTP_MCP_PROTOCOL_VERSION="unknown").status_code == 400
-    assert rpc("ping", HTTP_ORIGIN="https://different.invalid").status_code == 403
+    version = rpc("ping", HTTP_MCP_PROTOCOL_VERSION="unknown")
+    assert version.status_code == 400
+    assert version.json()["error"]["message"] == "Use MCP-Protocol-Version 2025-11-25 or 2025-06-18."
+    assert version.json()["error"]["data"] == {
+        "code": "unsupported_version",
+        "http_status": 400,
+        "retryable": False,
+        "request_id": version["X-Request-Id"],
+    }
+    origin = rpc("ping", HTTP_ORIGIN="https://different.invalid")
+    assert origin.status_code == 403
+    assert origin.json()["error"]["data"] == {
+        "code": "forbidden",
+        "http_status": 403,
+        "retryable": False,
+        "request_id": origin["X-Request-Id"],
+    }
     from rest_framework.test import APIClient
 
     anonymous = APIClient()
     ping = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
-    assert anonymous.post(url, ping, format="json", HTTP_X_API_KEY="wrong").status_code == 401
-    assert anonymous.post(url, ping, format="json").status_code == 401
+    for response in (
+        anonymous.post(url, ping, format="json", HTTP_X_API_KEY="wrong"),
+        anonymous.post(url, ping, format="json"),
+    ):
+        assert response.status_code == 401
+        assert response.json()["error"]["data"] == {
+            "code": "unauthenticated",
+            "http_status": 401,
+            "retryable": False,
+            "request_id": response["X-Request-Id"],
+        }
     assert rpc("ping", HTTP_X_REQUEST_ID="fixture-7")["X-Request-Id"] == "fixture-7"
     uuid.UUID(rpc("ping", HTTP_X_REQUEST_ID="invalid id")["X-Request-Id"])
     invalid = api_key_client.post(url, "{", content_type="application/json")
     assert invalid.json()["error"]["code"] == -32700
-    assert rpc("unknown").json()["error"]["code"] == -32601
-    assert rpc("tools/call", {"name": "unknown"}).json()["error"]["code"] == -32602
+    assert invalid.json()["error"]["data"]["code"] == "invalid_request"
+    assert invalid.json()["error"]["data"]["retryable"] is False
+    unknown = rpc("unknown")
+    assert unknown.json()["error"]["code"] == -32601
+    assert "initialize, ping, tools/list or tools/call" in unknown.json()["error"]["message"]
+    assert unknown.json()["error"]["data"]["code"] == "unknown_method"
+    bad_tool = rpc("tools/call", {"name": "unknown"})
+    assert bad_tool.json()["error"]["code"] == -32602
+    assert bad_tool.json()["error"]["data"]["code"] == "unknown_tool"
+    assert bad_tool.json()["error"]["data"]["retryable"] is False
 
 
 def test_throttle_counts_mcp_once(api_token, rpc, project_scope, item):

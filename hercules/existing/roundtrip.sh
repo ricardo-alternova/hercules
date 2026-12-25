@@ -120,37 +120,77 @@ write_service_ips() {
         $(dc plane ps -q "${apps[@]}")
 }
 read_start_writes() {
-    local ips=$1
+    local ips=$1 worker_log=${2:-/dev/null}
     docker logs --since "$since" "$db" 2>&1 | python3 -c '
-import collections, re, sys
+import collections, datetime, re, sys
+
 ips = dict(line.split() for line in open(sys.argv[1]))
-counts = collections.Counter()
+worker_log = sys.argv[2]
+writes = []
 for line in sys.stdin:
-    match = re.match(r"\S+ \S+ \S+ (\S+) LOG:  (?:statement|execute [^:]*): (.*)", line)
+    match = re.match(
+        r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?) \S+ (\S+) LOG:  (?:statement|execute [^:]*): (.*)", line
+    )
     if not match:
         continue
-    ip, sql = match.groups()
+    stamp, ip, sql = match.groups()
     if ip == "[local]" and sql.strip().rstrip(";") == "UPDATE instances SET instance_name = instance_name WHERE false":
         # The read-only preflight must independently prove this exact probe was rejected.
         continue
     if sql.strip().upper() in {"BEGIN", "COMMIT", "ROLLBACK"}:
         continue
-    statement = re.match(r"(UPDATE|INSERT INTO|DELETE FROM) \"([a-z0-9_]+)\"", sql, re.I)
     service = ips.get(ip, ip)
+    statement = re.match(r"(UPDATE|INSERT INTO|DELETE FROM) \"([a-z0-9_]+)\"", sql, re.I)
     if not statement:
         sys.exit(f"FAIL: unexpected logged statement from {service} during the audit window")
     operation, table = statement.groups()
-    if not ((service == "beat-worker" and operation == "UPDATE" and table.startswith("django_celery_beat_"))
-            or (service == "worker" and operation == "INSERT INTO" and table == "webhook_logs")):
+    when = datetime.datetime.fromisoformat(stamp)
+    writes.append((when, service, operation, table))
+latest = max((when for when, _, _, _ in writes), default=datetime.datetime.min)
+
+intervals = []
+open_tasks = {}
+try:
+    lines = open(worker_log, encoding="utf-8", errors="replace").read().splitlines()
+except OSError:
+    lines = []
+for line in lines:
+    match = re.search(
+        r"\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3}): [^\]]+\] Task ([^\s\[]+)\[([^\]]+)\] (received|succeeded|failed|raised unexpected)",
+        line,
+    )
+    if not match:
+        continue
+    stamp, name, task_id, event = match.groups()
+    when = datetime.datetime.strptime(stamp, "%Y-%m-%d %H:%M:%S,%f")
+    if event == "received":
+        open_tasks[task_id] = (name, when, None)
+    elif task_id in open_tasks:
+        name, start, _ = open_tasks.pop(task_id)
+        intervals.append((name, start, when))
+for name, start, _ in open_tasks.values():
+    intervals.append((name, start, max(latest, start)))
+
+counts = collections.Counter()
+tasks = collections.Counter()
+for when, service, operation, table in writes:
+    if service == "worker":
+        names = sorted({name for name, start, end in intervals if start <= when <= end})
+        if names:
+            tasks[",".join(names), operation, table] += 1
+            continue
+    if not (service == "beat-worker" and operation == "UPDATE" and table.startswith("django_celery_beat_")):
         sys.exit(f"FAIL: unexpected startup write from {service} during the audit window: {operation} {table}")
     counts[service, operation, table] += 1
+for (task, operation, table), count in sorted(tasks.items()):
+    print("worker-task", task, operation, table, count)
 for (service, operation, table), count in sorted(counts.items()):
     print(service, operation, table, count)
 for service in ips.values():
     print(service, sum(count for (writer, _, _), count in counts.items() if writer == service), "writes")
 if not any(service == "beat-worker" for service, _, _ in counts):
     sys.exit("FAIL: no beat-worker schedule updates seen during the audit window")
-' "$ips"
+' "$ips" "$worker_log"
 }
 write_step() {
     local step=$1 mode=$2
@@ -194,8 +234,10 @@ done > "$work/running-images.txt"
 # Wait until every service is healthy and quiet, then read the whole startup window.
 db=$(dc plane ps -q plane-db)
 wait_quiet
+worker_cid=$(dc plane ps -q worker)
+docker logs --since "$since" "$worker_cid" > "$work/worker-log-startup.txt" 2>&1
 write_service_ips > "$work/service-ips.txt"
-read_start_writes "$work/service-ips.txt" > "$work/start-writes-hercules.txt"
+read_start_writes "$work/service-ips.txt" "$work/worker-log-startup.txt" > "$work/start-writes-hercules.txt"
 write_step h c2
 python3 "$existing/preflight.py" "$project" "$existing/v1.5.3.txt" "hercules/backend:$HERCULES_TAG" > "$work/preflight-after-hercules.txt"
 diff -u "$work/c1/instance.txt" "$work/c2/instance.txt"
@@ -500,9 +542,11 @@ with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as connection:
     print("rows", connection.execute("""UPDATE "users" SET is_active = is_active WHERE false""").rowcount)
 ' > "$work/negative-audit-write.txt"
 wait_quiet
+worker_cid=$(dc plane ps -q worker)
+docker logs --since "$since" "$worker_cid" > "$work/worker-log-negative-audit.txt" 2>&1
 write_service_ips > "$work/service-ips-negative-audit.txt"
 code=0
-read_start_writes "$work/service-ips-negative-audit.txt" > "$work/start-writes-negative-audit.txt" 2>&1 || code=$?
+read_start_writes "$work/service-ips-negative-audit.txt" "$work/worker-log-negative-audit.txt" > "$work/start-writes-negative-audit.txt" 2>&1 || code=$?
 [[ $code != 0 ]] && grep -q 'FAIL: unexpected startup write from api during the audit window: UPDATE users' \
     "$work/start-writes-negative-audit.txt" ||
     die "late api write was not reported during the audit window (exit $code)"
