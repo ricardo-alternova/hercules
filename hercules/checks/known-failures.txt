@@ -2530,3 +2530,9 @@ trivy CVE-2026-145164 domutils@4.0.2 pnpm-lock.yaml # fix by W4.4 or W7.4
 trivy CVE-2026-145165 domutils@3.2.2 pnpm-lock.yaml # fix by W4.4 or W7.4
 trivy CVE-2026-145165 domutils@4.0.2 pnpm-lock.yaml # fix by W4.4 or W7.4
 trivy license:Apache-2.0 playwright-core hercules/baseline/package-lock.json # reviewed: Apache-2.0 notice for the pinned Playwright client
+
+# Accepted synthetic fixture and read-only inventory findings, ruling 39.
+semgrep python.lang.best-practice.arbitrary-sleep hercules/fixture/seed.py
+semgrep python.lang.security.audit.dangerous-subprocess-use-audit hercules/inventory/inventory.py
+semgrep python.lang.security.audit.dynamic-urllib-use-detected hercules/fixture/seed.py
+semgrep python.lang.security.audit.dynamic-urllib-use-detected hercules/inventory/inventory.py

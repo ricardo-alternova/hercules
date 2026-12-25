@@ -96,29 +96,7 @@ rabbitmq_password=$(openssl rand -hex 16)
 SECRET_KEY=$secret_key LIVE_SERVER_SECRET_KEY=$live_server_secret_key \
 AWS_ACCESS_KEY_ID=$aws_access_key_id AWS_SECRET_ACCESS_KEY=$aws_secret_access_key \
 POSTGRES_PASSWORD=$postgres_password RABBITMQ_PASSWORD=$rabbitmq_password \
-python3 -I - "$release" "$base" "$stack/variables.env" "$env_file" <<'PY'
-import os
-import sys
-
-release, base, src, dst = sys.argv[1:]
-overrides = {
-    "APP_RELEASE": release,
-    "LISTEN_HTTP_PORT": "8088",
-    "LISTEN_HTTPS_PORT": "8443",
-    "WEB_URL": base,
-    "CORS_ALLOWED_ORIGINS": base,
-    "SECRET_KEY": os.environ["SECRET_KEY"],
-    "LIVE_SERVER_SECRET_KEY": os.environ["LIVE_SERVER_SECRET_KEY"],
-    "AWS_ACCESS_KEY_ID": os.environ["AWS_ACCESS_KEY_ID"],
-    "AWS_SECRET_ACCESS_KEY": os.environ["AWS_SECRET_ACCESS_KEY"],
-    "POSTGRES_PASSWORD": os.environ["POSTGRES_PASSWORD"],
-    "RABBITMQ_PASSWORD": os.environ["RABBITMQ_PASSWORD"],
-}
-with open(src) as template, open(dst, "w") as out:
-    for line in template:
-        key = line.partition("=")[0]
-        out.write(f"{key}={overrides[key]}\n" if key in overrides else line)
-PY
+python3 -I "$baseline/env.py" "$release" "$base" "$stack/variables.env" "$env_file"
 
 (cd "$browser" && npm ci)
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/hercules-check
