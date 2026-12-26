@@ -15,4 +15,6 @@ The unmodified source is commit `940e27cb8a31c153d9a96cc17934235c0149c9c8` of ht
 - 2026-12-25: Fixed page version history, which upstream v1.5.3 never recorded because of an attribute error.
 - 2026-12-25: In the web app, a page version's Restore action stays disabled until that version has loaded, so restoring can no longer replace the page with empty content.
 
+- 2026-12-25: Removed usage telemetry (the scheduled instance-metrics push and its OpenTelemetry dependencies), the release check against api.github.com, the Scout APM agent and the admin telemetry settings. Scheduled entries for tasks that are not part of Hercules are skipped without changing them.
+
 Each later change is listed here with its date; the commit history has the details.

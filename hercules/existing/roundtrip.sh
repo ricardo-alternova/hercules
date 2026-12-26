@@ -65,16 +65,6 @@ ready() {
         sleep 2
     done
 }
-hosts() {
-    local name
-    for name in "${apps[@]}"; do
-        dc plane exec -T "$name" sh -ec '
-            for host; do
-                addresses=$(getent hosts "$host" | awk "{print \$1}" | sort -u)
-                test "$addresses" = 127.0.0.1 || { echo "unexpected addresses for $host: $addresses"; exit 1; }
-            done' _ telemetry.plane.so api.github.com hooks.hercules.test docs.hercules.test
-    done
-}
 services_healthy() {
     local service cid status health
     for service in "${apps[@]}"; do
@@ -211,7 +201,7 @@ done
 checkpoint c0
 switch plane
 ready
-hosts
+check_copy_hosts
 write_step p1 c1
 
 migrator=$(dc plane ps -aq migrator)
@@ -219,7 +209,7 @@ migrator_start=$(docker inspect --format '{{.State.StartedAt}}' "$migrator")
 since=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
 switch hercules > "$work/preflight-before-hercules.txt" 2>&1
 ready
-hosts
+check_copy_hosts
 [[ $(dc plane ps -aq migrator) == "$migrator" &&
    $(docker inspect --format '{{.State.StartedAt}}' "$migrator") == "$migrator_start" ]]
 for service in "${apps[@]}"; do
@@ -244,12 +234,12 @@ diff -u "$work/c1/instance.txt" "$work/c2/instance.txt"
 
 switch plane
 ready
-hosts
+check_copy_hosts
 write_step p2 c3
 preflight > "$work/preflight-after-plane.txt"
 switch hercules
 ready
-hosts
+check_copy_hosts
 RT_PASSWORD=$(<"$state/password") python3 -E "$existing/roundtrip.py" "$base" read "$work/ledger.json" > "$work/readback-hercules.txt"
 switch stop > "$work/fence-read.txt" 2>&1
 compare c0 c1
@@ -487,10 +477,10 @@ chmod 600 "$state/plane.env"
 rm -f -- "$state/plane.env.keep"
 
 cp -p -- "$state/copy.yml" "$state/copy.yml.keep"
-sed -i 's/"hooks.hercules.test:127.0.0.1", //' "$state/copy.yml"
+sed -i 's|"hooks.hercules.test:127.0.0.1"|"telemetry.plane.so:127.0.0.1", &|' "$state/copy.yml"
 code=0
 check_config plane > "$work/refused-config-host.txt" 2>&1 || code=$?
-[[ $code != 0 ]] && grep -qF "error: $state/copy.yml must map hooks.hercules.test to 127.0.0.1 on api" "$work/refused-config-host.txt" ||
+[[ $code != 0 ]] && grep -qF "error: $state/copy.yml must not map vendor host telemetry.plane.so in extra_hosts on admin" "$work/refused-config-host.txt" ||
     die "rehearsal overlay host control not refused as expected"
 cp -p -- "$state/copy.yml.keep" "$state/copy.yml"
 sed -i '0,/host_ip: 127.0.0.1/s//host_ip: 0.0.0.0/' "$state/copy.yml"
@@ -548,7 +538,7 @@ echo "ok negative control project lock refused two STATE folders on $project"
 since=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
 switch hercules > "$work/preflight-negative-audit.txt" 2>&1
 ready
-hosts
+check_copy_hosts
 db=$(dc plane ps -q plane-db)
 deadline=$((SECONDS + 90))
 until docker logs --since "$since" "$db" 2>&1 | grep 'UPDATE "django_celery_beat_periodictask"' >/dev/null; do

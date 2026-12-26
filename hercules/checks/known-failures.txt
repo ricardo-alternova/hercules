@@ -467,9 +467,6 @@ semgrep python.lang.maintainability.is-function-without-parentheses apps/api/pla
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/license/api/views/base.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/license/api/views/configuration.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/license/api/views/instance.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/license/bgtasks/telemetry_metrics.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/license/bgtasks/telemetry_metrics.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/license/bgtasks/telemetry_metrics.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/license/management/commands/configure_instance.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/license/management/commands/register_instance.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/asset.py

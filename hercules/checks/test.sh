@@ -611,7 +611,7 @@ compat_test() (
         [[ $out == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
         echo fixture > "$home/.local/state/hercules/fixture/$name"
     done
-    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow and W3 exit test; details in /r/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt); run output in compat.log" ]] || return 1
+    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test and SI-4 collector; details in /r/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt); run output in compat.log" ]] || return 1
     diff_status=1 git_stderr="simulated git error"
     out=$(compat_lane)
     [[ $out == *'compat FAIL '*"could not determine changed paths: git diff base..sha failed (simulated git error); run: git diff --name-only base sha" ]]
@@ -632,6 +632,7 @@ compat_build_test() (
                 printf '%s\n' "$AGENT_RESULT" > "$work/compat/compare-agent.txt"
                 printf '%s\n' "$MCP_RESULT" > "$work/compat/mcp.txt"
                 printf '%s\n' "$EXIT_RESULT" > "$work/compat/exit.txt"
+                printf '%s\n' "$SI4_RESULT" > "$work/compat/si4.txt"
                 ! ${compat_failed:-false}
                 ;;
             *) return 1;;
@@ -642,8 +643,9 @@ compat_build_test() (
     AGENT_RESULT='AGENT PASS (1 facts compared, 0 listed deltas)'
     MCP_RESULT='MCP PASS (10 cases)'
     EXIT_RESULT='EXIT PASS (synthetic, 12 steps)'
+    SI4_RESULT='SI-4 PASS (0 vendor connections; control 2 of 2)'
     compat_build_and_run || return 1
-    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt; do
+    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt; do
         cmp -s "$work/compat/$name" "$rec/compat/$name" || return 1
     done
     rm -r "$work/compat" "$rec/compat"
@@ -661,9 +663,12 @@ compat_build_test() (
     if compat_build_and_run; then return 1; fi
     MCP_RESULT='MCP PASS (10 cases)'
     EXIT_RESULT=''
+    if compat_build_and_run; then return 1; fi
+    EXIT_RESULT='EXIT PASS (synthetic, 12 steps)'
+    SI4_RESULT=''
     ! compat_build_and_run
 )
-if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP and EXIT PASS and keeps them with the record"; else fail "compat_build_and_run requires SI-1, AGENT, MCP and EXIT PASS and keeps them with the record"; fi
+if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP, EXIT and SI-4 PASS and keeps them with the record"; else fail "compat_build_and_run requires SI-1, AGENT, MCP, EXIT and SI-4 PASS and keeps them with the record"; fi
 
 exit_flow=$root/hercules/agent/exit_flow.py
 if output=$(python3 -I "$exit_flow" http://example.test:8488 2>&1) ||
@@ -1807,6 +1812,118 @@ if grep -q 'HERCULES_LIVE_URL: http://live:3000' "$root/hercules/existing/existi
     pass "MCP page conversion uses the Hercules-only live URL variable"
 else
     fail "MCP page conversion uses the Hercules-only live URL variable"
+fi
+
+si4_config_test() (
+    local state=$tmp/si4-config
+    mkdir -p "$state"
+    cat > "$state/plane.env" <<'ENV_SI4'
+SITE_ADDRESS=:80
+CERT_EMAIL=
+CERT_ACME_CA=http://127.0.0.1:1/directory
+CERT_ACME_DNS=
+ENABLE_SMTP=0
+ENV_SI4
+    source <(sed -n '/^check_config() {/,/^}/p' "$root/hercules/existing/copy.sh")
+    dc() { cat "$state/config.json"; }
+    python3 - "$1" > "$state/config.json" <<'PY_SI4'
+import json
+import sys
+
+services = {}
+for name in ("api", "worker", "beat-worker", "live", "web", "space", "admin", "proxy"):
+    services[name] = {
+        "extra_hosts": ["hooks.hercules.test=127.0.0.1", "docs.hercules.test=127.0.0.1"],
+        "networks": {"rehearsal": {}},
+    }
+for name in ("plane-db", "plane-redis", "plane-mq", "plane-minio"):
+    services[name] = {"networks": {"rehearsal": {}}}
+services["proxy"]["networks"]["edge"] = {}
+services["proxy"]["environment"] = {
+    "SITE_ADDRESS": ":80",
+    "CERT_EMAIL": "",
+    "CERT_ACME_CA": "http://127.0.0.1:1/directory",
+    "CERT_ACME_DNS": "",
+}
+services["collector"] = {
+    "networks": {"rehearsal": {"aliases": ["telemetry.plane.so", "api.github.com"]}},
+}
+match sys.argv[1]:
+    case "vendor":
+        services["api"]["extra_hosts"].append("telemetry.plane.so=127.0.0.1")
+    case "missing":
+        del services["collector"]
+    case "edge":
+        services["collector"]["networks"]["edge"] = {}
+print(json.dumps({"services": services, "networks": {"rehearsal": {"internal": True}, "edge": {}}}))
+PY_SI4
+    check_config plane
+)
+
+if si4_config_test valid; then pass "SI-4 accepts isolated collector with vendor aliases"; else fail "SI-4 accepts isolated collector with vendor aliases"; fi
+for case_name in vendor missing edge; do
+    case $case_name in
+        vendor) expected='must not map vendor host telemetry.plane.so';;
+        missing) expected='missing service collector';;
+        edge) expected='must attach collector only to the internal network';;
+    esac
+    if output=$(si4_config_test "$case_name" 2>&1) || [[ $output != *"$expected"* ]]; then
+        fail "SI-4 rejects collector config: $case_name"
+    else
+        pass "SI-4 rejects collector config: $case_name"
+    fi
+done
+
+source <(sed -n '/^si4_verdict() {/,/^}/p' "$root/hercules/existing/copy.sh")
+control_one='CONNECT port=443 from=10.0.0.2 host=telemetry.plane.so control=yes'
+control_two='CONNECT port=443 from=10.0.0.2 host=api.github.com control=yes'
+unsolicited='CONNECT port=443 from=10.0.0.3 host=api.github.com control=no'
+if si4_verdict "" "$control_one"$'\n'"$control_two" 10.0.0.2 > /dev/null; then
+    pass "SI-4 accepts exactly two controls and no unsolicited connections"
+else
+    fail "SI-4 accepts exactly two controls and no unsolicited connections"
+fi
+for bad_log in "" "$control_one" "$unsolicited"$'\n'"$control_one"$'\n'"$control_two"; do
+    if si4_verdict "" "$bad_log" 10.0.0.2 > /dev/null; then
+        fail "SI-4 rejects invalid collector output"
+    else
+        pass "SI-4 rejects invalid collector output"
+    fi
+done
+if si4_verdict "$unsolicited" "$control_one"$'\n'"$control_two" 10.0.0.2 > /dev/null; then
+    fail "SI-4 rejects an unsolicited connection seen before controls"
+else
+    pass "SI-4 rejects an unsolicited connection seen before controls"
+fi
+
+si4_dispatch_test() (
+    source <(sed -n '/^run_si4() {/,/^}/p' "$root/hercules/existing/copy.sh")
+    dc() {
+        case "$*" in
+            'plane exec -T plane-db psql '*) ;;
+            'plane exec -T api python '*) printf '%s\n' task.one task.two task.three ;;
+            'plane exec -T api celery -A plane call '*)
+                # Compose exec drains stdin. Give each call a distinct ID and stop before polling.
+                cat >/dev/null
+                case "${!#}" in
+                    task.one) echo 00000000-0000-0000-0000-000000000001 ;;
+                    task.two) echo 00000000-0000-0000-0000-000000000002 ;;
+                    task.three) echo 00000000-0000-0000-0000-000000000003 ;;
+                    *) return 1 ;;
+                esac ;;
+            'plane logs --no-color --no-log-prefix worker') return 42 ;;
+            *) return 1 ;;
+        esac
+    }
+    local output code=0
+    output=$(run_si4) || code=$?
+    [[ $code == 42 && $output == *'SI-4 dispatched all 3 scheduled tasks' &&
+        $(grep -c '^SI-4 dispatched task\.' <<< "$output") == 3 ]]
+)
+if si4_dispatch_test; then
+    pass "SI-4 dispatches every task when Compose consumes stdin"
+else
+    fail "SI-4 dispatches every task when Compose consumes stdin"
 fi
 
 exit $result

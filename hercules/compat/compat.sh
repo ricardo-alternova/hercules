@@ -158,13 +158,8 @@ until code=$(curl --noproxy '*' -sS --max-time 2 -o /dev/null -w '%{http_code}' 
     ((SECONDS < deadline)) || die "API unavailable after 300 s at $base/api/instances/ (HTTP ${code:-none})"
     sleep 2
 done
+check_copy_hosts
 for service in "${apps[@]}"; do
-    dc plane exec -T "$service" sh -ec '
-        for host; do
-            addresses=$(getent hosts "$host" | awk "{print \$1}" | sort -u)
-            test "$addresses" = 127.0.0.1 || exit 1
-        done' _ telemetry.plane.so api.github.com hooks.hercules.test docs.hercules.test ||
-        die "$service has an unexpected vendor or fixture host mapping"
     read -r id ref revision < <(docker inspect --format '{{.Image}} {{.Config.Image}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$(dc plane ps -q "$service")")
     if [[ $side == hercules ]]; then
         name=$service
@@ -222,6 +217,16 @@ if $source_project_is_fixture; then
     fi
 else
     echo "agent: skipped (fixture oracle only)"
+fi
+if [[ $side == hercules ]] && ! $control_planted; then
+    run_si4 > "$work/si4.txt" 2>&1 || { cat "$work/si4.txt"; die "SI-4 guard failed"; }
+    cat "$work/si4.txt"
+elif [[ $side == plane ]]; then
+    api_ip=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(dc plane ps -q api)")
+    stock_connections=$(collector_log)
+    count=$(grep -Fc "from=$api_ip host=api.github.com control=no" <<< "$stock_connections" || :)
+    ((count > 0)) || die "SI-4 stock control: no api.github.com connection from the stock API"
+    echo "SI-4 CONTROL stock: $count vendor connections (detector works)"
 fi
 unset COMPAT_PASSWORD
 bash "$existing/switch.sh" "$state" stop > "$work/fence.txt" 2>&1

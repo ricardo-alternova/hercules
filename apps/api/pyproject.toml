@@ -41,8 +41,6 @@ dependencies = [
     "openai==1.63.2",
     # slack
     "slack-sdk==3.27.1",
-    # apm
-    "scout-apm==3.5.3",
     # xlsx generation
     "openpyxl==3.1.2",
     # logging
@@ -69,12 +67,6 @@ dependencies = [
     "pytz==2024.1",
     # jwt
     "PyJWT==2.15.1",
-    # OpenTelemetry
-    "opentelemetry-api==1.45.2",
-    "opentelemetry-sdk==1.45.2",
-    "opentelemetry-instrumentation-django==0.66b2",
-    "opentelemetry-exporter-otlp==1.45.2",
-    "opentelemetry-exporter-otlp-proto-grpc==1.45.2",
     # OpenAPI Specification
     "drf-spectacular==0.29.0",
     # html sanitizer

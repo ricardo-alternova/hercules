@@ -5,6 +5,7 @@
 names=(pgdata redisdata uploads logs_api logs_worker logs_beat-worker logs_migrator rabbitmq_data proxy_config proxy_data silo_data)
 declare -A sources
 copied=()
+data+=(collector)
 fixture_manifest_hash=
 fixture_stopped() {
     local running
@@ -34,7 +35,7 @@ fingerprint() {
     done
 }
 prepare_copy() {
-    local fixture_lock silo volume name dest
+    local fixture_lock silo volume name dest backend
     fixture_lock=/tmp/$source_project-$UID.lock
     exec 7>>"$fixture_lock"
     flock -n 7 || die "source $source_project is locked by another run; wait for it to finish"
@@ -101,15 +102,24 @@ with open(path, "w", encoding="utf-8") as f:
     f.write("\n".join(out) + "\n")
 PY
     printf '%s\n' "$project" > "$state/project"
+    backend=$(sed -n 's/^  api: .*image: "\([^"]*\)".*/\1/p' "$state/pin.yml")
+    [[ -n $backend ]] || die "missing backend image in $state/pin.yml"
     cat > "$state/copy.yml" <<YAML
 include:
   - pin.yml
 x-hosts: &hosts
-  extra_hosts: ["telemetry.plane.so:127.0.0.1", "api.github.com:127.0.0.1", "hooks.hercules.test:127.0.0.1", "docs.hercules.test:127.0.0.1"]
+  extra_hosts: !override ["hooks.hercules.test:127.0.0.1", "docs.hercules.test:127.0.0.1"]
   networks: [rehearsal]
 x-isolated: &isolated
   networks: [rehearsal]
 services:
+  collector:
+    image: "$backend"
+    entrypoint: ["python", "-u", "/collector.py"]
+    volumes: ["$existing/collector.py:/collector.py:ro"]
+    networks:
+      rehearsal:
+        aliases: [telemetry.plane.so, api.github.com]
   api: *hosts
   worker: *hosts
   beat-worker: *hosts
@@ -150,8 +160,9 @@ import json, sys
 file, env_file = sys.argv[1], sys.argv[2]
 data = json.load(sys.stdin)
 services = data["services"]
-hosts = {"telemetry.plane.so", "api.github.com", "hooks.hercules.test", "docs.hercules.test"}
-required = {"api", "worker", "beat-worker", "live", "web", "space", "admin", "proxy", "plane-db", "plane-redis", "plane-mq", "plane-minio"}
+vendors = {"telemetry.plane.so", "api.github.com"}
+hosts = {"hooks.hercules.test", "docs.hercules.test"}
+required = {"collector", "api", "worker", "beat-worker", "live", "web", "space", "admin", "proxy", "plane-db", "plane-redis", "plane-mq", "plane-minio"}
 for name in sorted(required):
     if name not in services:
         sys.exit(f"error: {file} is missing service {name}")
@@ -162,6 +173,10 @@ for name in ("api", "worker", "beat-worker", "live", "web", "space", "admin", "p
     for host in sorted(hosts):
         if mappings.get(host) != "127.0.0.1":
             sys.exit(f"error: {file} must map {host} to 127.0.0.1 on {name}")
+for name, service in services.items():
+    mappings = dict(host.split("=", 1) for host in service.get("extra_hosts", []))
+    for host in sorted(vendors & mappings.keys()):
+        sys.exit(f"error: {file} must not map vendor host {host} in extra_hosts on {name}")
 networks = data.get("networks", {})
 internal = {name for name, cfg in networks.items() if cfg.get("internal")}
 edge = set(networks) - internal
@@ -174,6 +189,11 @@ for name, service in services.items():
             sys.exit(f"error: {file} must attach proxy to the internal and edge networks")
     elif not attached or attached - internal:
         sys.exit(f"error: {file} must attach {name} only to the internal network")
+collector_networks = services["collector"]["networks"]
+if len(collector_networks) != 1 or not vendors <= set(
+    next(iter(collector_networks.values())).get("aliases", [])
+):
+    sys.exit(f"error: {file} must give collector both vendor aliases on the internal network")
 for name, service in services.items():
     for port in service.get("ports", []):
         ip = port.get("host_ip")
@@ -197,4 +217,111 @@ for key, value in env.items():
     if key.startswith(("EMAIL_", "DEFAULT_FROM_EMAIL")) and value:
         sys.exit(f"error: {env_file} must clear {key}")
 ' "$state/copy.yml" "$state/plane.env"
+}
+
+check_copy_hosts() {
+    local collector service
+    collector=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(dc plane ps -q collector)")
+    [[ -n $collector ]] || die "collector has no internal address"
+    for service in "${apps[@]}"; do
+        dc plane exec -T "$service" sh -ec '
+            collector=$1
+            shift
+            for host; do
+                expected=127.0.0.1
+                case "$host" in telemetry.plane.so|api.github.com) expected=$collector;; esac
+                addresses=$(getent hosts "$host" | awk "{print \$1}" | sort -u)
+                test "$addresses" = "$expected" || {
+                    echo "unexpected addresses for $host: $addresses (expected $expected)" >&2
+                    exit 1
+                }
+            done' _ "$collector" telemetry.plane.so api.github.com hooks.hercules.test docs.hercules.test ||
+            die "$service has an unexpected vendor or fixture host mapping"
+    done
+}
+
+collector_log() {
+    local logs
+    logs=$(dc plane logs --no-color --no-log-prefix collector) || return
+    sed -n '/^CONNECT /p' <<< "$logs"
+}
+
+si4_verdict() {
+    local before=$1 after=$2 peer=$3 expected
+    expected=$(printf '%s\n' "CONNECT port=443 from=$peer host=api.github.com control=yes" \
+        "CONNECT port=443 from=$peer host=telemetry.plane.so control=yes")
+    if [[ -z $before && $(LC_ALL=C sort <<< "$after") == "$expected" ]]; then
+        echo "SI-4 PASS (0 vendor connections; control 2 of 2)"
+    else
+        echo "SI-4 FAIL (expected no vendor connections and exactly two worker controls)"
+        printf '%s\n' "$after"
+        return 1
+    fi
+}
+
+run_si4() {
+    local task tasks expected_count id ids=() deadline logs activity before after peer service address
+    dc plane exec -T plane-db psql -h /var/run/postgresql -w -U plane -d plane -XqtA -v ON_ERROR_STOP=1 \
+        -c 'UPDATE instances SET is_telemetry_enabled=true' || return
+    tasks=$(dc plane exec -T api python -c 'from plane.celery import app; print(*sorted({entry["task"] for entry in app.conf.beat_schedule.values()}), sep="\n")') || return
+    [[ -n $tasks ]] || { echo "SI-4 FAIL (no scheduled tasks found)"; return 1; }
+    expected_count=$(wc -l <<< "$tasks")
+    while IFS= read -r task; do
+        id=$(dc plane exec -T api celery -A plane call "$task" </dev/null) || return
+        [[ $id =~ ^[0-9a-f-]{36}$ ]] || { echo "SI-4 FAIL (no task ID for $task)"; return 1; }
+        ids+=("$id")
+        printf 'SI-4 dispatched %s %s\n' "$task" "$id"
+    done <<< "$tasks"
+    if (( ${#ids[@]} != expected_count )); then
+        printf 'SI-4 FAIL (dispatched %s of %s scheduled tasks)\n' "${#ids[@]}" "$expected_count"
+        return 1
+    fi
+    printf 'SI-4 dispatched all %s scheduled tasks\n' "$expected_count"
+    deadline=$((SECONDS + 90))
+    while :; do
+        logs=$(dc plane logs --no-color --no-log-prefix worker) || return
+        for id in "${ids[@]}"; do
+            if [[ $logs != *"[$id] received"* ]]; then
+                if ((SECONDS >= deadline)); then
+                    echo "SI-4 FAIL (worker did not receive task $id)"
+                    return 1
+                fi
+                sleep 1
+                continue 2
+            fi
+        done
+        activity=$(dc plane exec -T worker celery -A plane inspect active --json) || return
+        if python3 -c 'import json,sys; workers=json.load(sys.stdin); sys.exit(not workers or any(workers.values()))' <<< "$activity"; then
+            break
+        fi
+        if ((SECONDS >= deadline)); then
+            echo "SI-4 FAIL (worker did not become idle)"
+            return 1
+        fi
+        sleep 1
+    done
+    before=$(collector_log) || return
+    peer=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(dc plane ps -q worker)") || return
+    dc plane exec -T worker python - <<'PY_CONTROL' || return
+import socket
+
+for host in ("telemetry.plane.so", "api.github.com"):
+    with socket.create_connection((host, 443), timeout=5) as conn:
+        conn.sendall(f"hercules-si4-control {host}".encode())
+        conn.shutdown(socket.SHUT_WR)
+        conn.recv(1)
+PY_CONTROL
+    after=$(collector_log) || return
+    if si4_verdict "$before" "$after" "$peer"; then
+        return 0
+    fi
+    for service in "${apps[@]}" migrator; do
+        id=$(dc plane ps -aq "$service")
+        [[ -n $id ]] || continue
+        address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$id")
+        if [[ -n $address && $after == *"from=$address "* ]]; then
+            printf 'SI-4 peer %s = %s\n' "$address" "$service"
+        fi
+    done
+    return 1
 }
