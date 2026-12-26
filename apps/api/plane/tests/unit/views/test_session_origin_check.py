@@ -14,7 +14,6 @@ ORIGIN_SETTINGS = {
     "WEB_URL": "https://plane.example.com",
     "APP_BASE_URL": None,
     "ADMIN_BASE_URL": "https://admin.example.com/god-mode/",
-    "SPACE_BASE_URL": None,
     "LIVE_BASE_URL": None,
     "CORS_ALLOWED_ORIGINS": ["http://localhost:3000"],
     "CSRF_TRUSTED_ORIGINS": ["https://trusted.example.com"],

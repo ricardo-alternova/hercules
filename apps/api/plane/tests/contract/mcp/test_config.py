@@ -15,7 +15,6 @@ def test_hercules_live_url_is_not_a_session_or_cors_origin():
             WEB_URL="https://plane.example.com",
             APP_BASE_URL=None,
             ADMIN_BASE_URL=None,
-            SPACE_BASE_URL=None,
             LIVE_BASE_URL=None,
             HERCULES_LIVE_URL="http://live:3000",
             CORS_ALLOWED_ORIGINS=["http://localhost:3000"],
