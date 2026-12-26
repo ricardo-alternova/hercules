@@ -38,7 +38,12 @@ def main():
         try:
             message = json.loads(line)
         except ValueError:
-            print(json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Invalid JSON"}}), flush=True)
+            error = {
+                "code": -32700,
+                "message": "Pass a valid JSON-RPC message.",
+                "data": {"code": "invalid_request", "http_status": 0, "retryable": False},
+            }
+            print(json.dumps({"jsonrpc": "2.0", "id": None, "error": error}), flush=True)
             continue
         request = urllib.request.Request(url, data=line.encode(), headers=headers, method="POST")
         try:

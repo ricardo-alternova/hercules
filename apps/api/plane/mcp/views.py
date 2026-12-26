@@ -1,10 +1,8 @@
-# Copyright (c) 2023-present Plane Software, Inc. and contributors
+# Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-# See the LICENSE file for details.
 
 import base64
 from copy import copy
-from datetime import date, datetime, time as datetime_time
 import hashlib
 import json
 import logging
@@ -13,7 +11,6 @@ import re
 import time
 import uuid
 
-import pytz
 from crum import impersonate
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
@@ -48,7 +45,6 @@ FIELD_MAP = {
     "label_ids": "labels",
     "work_item_ids": "issues",
 }
-DATE_ONLY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SIGNED_QUERY = re.compile(r"([?&](?:X-Amz-[A-Za-z0-9-]+|policy|signature)=)([^&#\s\"']*)", re.IGNORECASE)
 
 
@@ -96,6 +92,24 @@ def stored_description(kind, args):
     return queryset.values_list("description_html", flat=True).first() or ""
 
 
+def schema_constraint(error):
+    value = error.validator_value
+    texts = {
+        "enum": lambda: "must be one of " + ", ".join(json.dumps(item) for item in value),
+        "format": lambda: f"must be a {value}",
+        "type": lambda: "must be " + (" or ".join(value) if isinstance(value, list) else str(value)),
+        "maxLength": lambda: f"at most {value} characters",
+        "minLength": lambda: f"at least {value} characters",
+        "maximum": lambda: f"at most {value}",
+        "minimum": lambda: f"at least {value}",
+        "pattern": lambda: f"must match {value}",
+        "required": lambda: "is required",
+        "additionalProperties": lambda: "is not an argument of this tool",
+    }
+    text = texts[error.validator]() if error.validator in texts else error.message
+    return text[:200]
+
+
 def error_data(request, code, status, *, retryable=False, **extra):
     return {
         "code": code,
@@ -104,22 +118,6 @@ def error_data(request, code, status, *, retryable=False, **extra):
         "request_id": request.mcp_id,
         **extra,
     }
-
-
-def normalize_cycle_dates(args):
-    if not any(
-        isinstance(args.get(field), str) and DATE_ONLY.fullmatch(args[field]) for field in ("start_date", "end_date")
-    ):
-        return args
-    project_timezone = Project.objects.values_list("timezone", flat=True).get(pk=args["project_id"])
-    zone = pytz.timezone(project_timezone or "UTC")
-    normalized = dict(args)
-    for field in ("start_date", "end_date"):
-        value = normalized.get(field)
-        if isinstance(value, str) and DATE_ONLY.fullmatch(value):
-            local = zone.localize(datetime.combine(date.fromisoformat(value), datetime_time.min))
-            normalized[field] = local.isoformat()
-    return normalized
 
 
 def list_items(request, tool, path, args):
@@ -183,8 +181,6 @@ def existing_create(kind, args, external_id):
 
 def perform_write(request, name, tool, args, token_id):
     kind = tool.resource
-    if kind == "cycle":
-        args = normalize_cycle_dates(args)
     if kind in ("work_item", "page"):
         files.check_inline(args, "description_html", stored_description(kind, args) if tool.method == "PATCH" else "")
     elif kind == "comment":
@@ -235,11 +231,8 @@ def run_tool(request, name, args, token_id):
         field = next(iter(error.path), None)
         if error.validator == "required":
             field = next(key for key in error.validator_value if key not in args)
-        message = (
-            f"Check the value of {field} against the tool schema."
-            if field
-            else "Check the arguments against the tool schema."
-        )
+        constraint = schema_constraint(error)
+        message = f"Check {field}: {constraint}." if field else f"Check the arguments: {constraint}."
         raise ToolError("invalid_argument", message, field=field)
     if name in files.READ_TOOLS:
         return files.READ_TOOLS[name](request, args)

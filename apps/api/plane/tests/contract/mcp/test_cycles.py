@@ -1,14 +1,19 @@
-# Copyright (c) 2023-present Plane Software, Inc. and contributors
+# Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-# See the LICENSE file for details.
 
-from datetime import datetime, timezone
+import pytest
 
 from plane.db.models import Cycle, Project
 
 
-def test_cycle_plain_dates_use_the_project_timezone(tool, project_scope):
-    Project.objects.filter(pk=project_scope["project_id"]).update(timezone="America/New_York")
+def stored(pk):
+    return Cycle.objects.values_list("start_date", "end_date").get(pk=pk)
+
+
+@pytest.mark.parametrize("zone", ["Asia/Kolkata", "Europe/Madrid", "America/New_York", "UTC"])
+def test_cycle_plain_dates_match_rest(tool, project_scope, api_key_client, zone):
+    Project.objects.filter(pk=project_scope["project_id"]).update(timezone=zone)
+    rest_path = f"/api/v1/workspaces/{project_scope['workspace']}/projects/{project_scope['project_id']}/cycles/"
     created = tool(
         "create_cycle",
         **project_scope,
@@ -17,17 +22,21 @@ def test_cycle_plain_dates_use_the_project_timezone(tool, project_scope):
         end_date="2027-12-26",
         idempotency_key="cycle-dates",
     )
-    cycle = Cycle.objects.get(pk=created["cycle"]["id"])
-    assert cycle.start_date == datetime(2027, 12, 25, 5, 0, 1, tzinfo=timezone.utc)
-    assert cycle.end_date == datetime(2027, 12, 27, 4, 59, 0, tzinfo=timezone.utc)
-    updated = tool(
+    rest = api_key_client.post(
+        rest_path, {"name": "REST cycle", "start_date": "2027-12-25", "end_date": "2027-12-26"}, format="json"
+    )
+    assert rest.status_code == 201, rest.content
+    assert stored(created["cycle"]["id"]) == stored(rest.json()["id"])
+
+    dates = {"start_date": "2027-01-01", "end_date": "2027-01-02"}
+    tool(
         "update_cycle",
         **project_scope,
-        cycle_id=cycle.id,
+        cycle_id=created["cycle"]["id"],
         revision=created["revision"],
-        start_date="2027-01-01",
-        end_date="2027-01-02",
         idempotency_key="cycle-dates-update",
+        **dates,
     )
-    assert updated["cycle"]["start_date"].startswith("2027-01-01T05:00:01")
-    assert updated["cycle"]["end_date"].startswith("2027-01-03T04:59:00")
+    patched = api_key_client.patch(f"{rest_path}{rest.json()['id']}/", dates, format="json")
+    assert patched.status_code == 200, patched.content
+    assert stored(created["cycle"]["id"]) == stored(rest.json()["id"])

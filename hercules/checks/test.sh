@@ -42,7 +42,7 @@ def check(name, condition, output=""):
             print("\n".join(str(output).splitlines()[:12]))
 
 
-def run(name, checks, files=None, known_text="", tree_files=None, rules="/r/rules"):
+def run(name, checks, files=None, known_text="", tree_files=None, rules="/r/rules", added=()):
     case = SCRATCH / name
     if case.exists():
         shutil.rmtree(case)
@@ -62,6 +62,7 @@ def run(name, checks, files=None, known_text="", tree_files=None, rules="/r/rule
         path.write_text(content)
         tracked.append(rel)
     (logs / "tracked.txt").write_text("".join(f"{rel}\0" for rel in tracked))
+    (logs / "added.txt").write_text("".join(f"{rel}\0" for rel in added))
     known_file = case / "known.txt"
     known_file.write_text(known_text)
     proc = subprocess.run(
@@ -206,6 +207,21 @@ rc, out = run("headers-exempt-upstream", [line("headers")], tree_files={
     "apps/web/next.config.ts": "export default {};\n",
 })
 check("migrations and config ts are exempt", rc == 0 and "verdict PASS" in out, out)
+
+plane_py = "# Copyright (c) 2023-present Plane Software, Inc. and contributors\n# SPDX-License-Identifier: AGPL-3.0-only\n"
+rc, out = run("headers-added-hercules", [line("headers")], added=["apps/api/plane/mcp/new.py", "apps/web/new.tsx"],
+              tree_files={"apps/api/plane/mcp/new.py": header_ok, "apps/web/new.tsx": header_ok.replace("#", "//"),
+                          "apps/api/plane/old.py": plane_py})
+check("files added after 940e27cb pass with the Hercules header", rc == 0 and "verdict PASS" in out, out)
+
+rc, out = run("headers-added-plane", [line("headers")], added=["apps/api/plane/mcp/new.py", "apps/web/new.ts"],
+              tree_files={"apps/api/plane/mcp/new.py": plane_py, "apps/web/new.ts": plane_py.replace("#", "//")})
+check("files added after 940e27cb with Plane's header fail",
+      rc == 1 and "NEW headers missing apps/api/plane/mcp/new.py" in out
+      and "NEW headers missing apps/web/new.ts" in out and "verdict FAIL" in out, out)
+
+rc, out = run("headers-upstream-hercules", [line("headers")], tree_files={"apps/api/plane/old.py": header_ok})
+check("upstream files keep Plane's header", rc == 1 and "NEW headers missing apps/api/plane/old.py" in out, out)
 
 rc, out = run("headers-provenance-ok", [line("headers")], tree_files={
     "hercules/compat/expected-w2.provenance": header_ok + "image api makeplane/api@sha256:aaa\n",
@@ -557,7 +573,7 @@ compat_test() (
     mkdir -p "$home"
     export HOME=$home
     source <(sed -n '/^compat_doc_only() {/,/^}/p; /^compat_lane() {/,/^}/p' "$checker")
-    base=base sha=sha docker_version=test docker_ready=true work=/w
+    base=base sha=sha docker_version=test docker_ready=true work=/w rec=/r
     status() { printf '%s %s %s %s | %s\n' "$@"; }
     run() { printf 'ran %s | %s\n' "$1" "$3"; }
     git() {
@@ -595,7 +611,7 @@ compat_test() (
         [[ $out == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
         echo fixture > "$home/.local/state/hercules/fixture/$name"
     done
-    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow and W3 exit test; details in /w/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt); run output in compat.log" ]] || return 1
+    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow and W3 exit test; details in /r/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt); run output in compat.log" ]] || return 1
     diff_status=1 git_stderr="simulated git error"
     out=$(compat_lane)
     [[ $out == *'compat FAIL '*"could not determine changed paths: git diff base..sha failed (simulated git error); run: git diff --name-only base sha" ]]
@@ -616,16 +632,25 @@ compat_build_test() (
                 printf '%s\n' "$AGENT_RESULT" > "$work/compat/compare-agent.txt"
                 printf '%s\n' "$MCP_RESULT" > "$work/compat/mcp.txt"
                 printf '%s\n' "$EXIT_RESULT" > "$work/compat/exit.txt"
+                ! ${compat_failed:-false}
                 ;;
             *) return 1;;
         esac
     }
-    work=$dir/work sha=abc123
+    work=$dir/work sha=abc123 rec=$dir/rec
     COMPAT_RESULT='SI-1 PASS (1 lines compared, 0 listed deltas)'
     AGENT_RESULT='AGENT PASS (1 facts compared, 0 listed deltas)'
     MCP_RESULT='MCP PASS (10 cases)'
     EXIT_RESULT='EXIT PASS (synthetic, 12 steps)'
     compat_build_and_run || return 1
+    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt; do
+        cmp -s "$work/compat/$name" "$rec/compat/$name" || return 1
+    done
+    rm -r "$work/compat" "$rec/compat"
+    compat_failed=true
+    if compat_build_and_run; then return 1; fi
+    [[ $(cat "$rec/compat/exit.txt") == "$EXIT_RESULT" ]] || return 1
+    compat_failed=false
     COMPAT_RESULT='SI-1 FAIL (1 lines compared, 0 listed deltas)'
     if compat_build_and_run; then return 1; fi
     COMPAT_RESULT='SI-1 PASS (1 lines compared, 0 listed deltas)'
@@ -638,7 +663,7 @@ compat_build_test() (
     EXIT_RESULT=''
     ! compat_build_and_run
 )
-if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP and EXIT PASS"; else fail "compat_build_and_run requires SI-1, AGENT, MCP and EXIT PASS"; fi
+if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP and EXIT PASS and keeps them with the record"; else fail "compat_build_and_run requires SI-1, AGENT, MCP and EXIT PASS and keeps them with the record"; fi
 
 exit_flow=$root/hercules/agent/exit_flow.py
 if output=$(python3 -I "$exit_flow" http://example.test:8488 2>&1) ||
@@ -710,6 +735,44 @@ check("MCP key count mismatch names the product cause", code == 1
 code, out = main(["0 0 3 900 2"])
 check("MCP keys without TTL name the product defect", code == 1
       and "2 MCP keys in Redis db 1 have no TTL: product defect; every idempotency key must expire within 24 h" in out, out)
+code, out = main(["0 0 0 0 0", "0 0 0 0 0", "0 0 280 85000 0"])
+check("more MCP keys than writes names the product cause", code == 1
+      and "MCP keys grew by 280 for 275 writes: some writes stored no idempotency record or stored extra ones (product)" in out, out)
+
+# The Redis snippet itself, run by sh against a stub redis-cli: TTL -1 (no expiry) counts, a positive TTL does not.
+import subprocess
+import tempfile
+
+with tempfile.TemporaryDirectory() as stub:
+    with open(os.path.join(stub, "redis-cli"), "w") as cli:
+        cli.write("""#!/bin/sh
+[ "$1" = -n ] && shift 2
+case "$1" in
+  INFO) printf 'used_memory:4096\\r\\n' ;;
+  DBSIZE) echo 7 ;;
+  --scan) echo hercules:mcp:idem:a; echo hercules:mcp:idem:b ;;
+  MEMORY) echo 150 ;;
+  TTL) case "$2" in *a) echo 86000 ;; *) echo "$STUB_TTL_B" ;; esac ;;
+esac
+""")
+    os.chmod(os.path.join(stub, "redis-cli"), 0o755)
+
+    def local_exec(container, *command):
+        env = {**os.environ, "PATH": stub + os.pathsep + os.environ["PATH"]}
+        return subprocess.run(command, env=env, capture_output=True, text=True, check=True).stdout
+
+    X.F.docker_exec = local_exec
+    outcomes = []
+    for ttl in ("59", "-1"):
+        os.environ["STUB_TTL_B"] = ttl
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                outcomes.append(X.redis_report("p", "stub"))
+        except X.F.FlowError as exc:
+            outcomes.append(str(exc))
+check("Redis snippet counts keys without TTL from redis-cli",
+      outcomes == [(300, 2), "1 MCP keys in Redis db 1 have no TTL: product defect; every idempotency key must expire within 24 h"],
+      outcomes)
 
 
 def missing_browser(*args):
@@ -1698,6 +1761,14 @@ assert [reply["id"] for reply in responses] == [1, 2, 3]
 assert all(path == "/api/v1/mcp/" for path, _, _ in requests)
 assert [version for _, version, _ in requests] == [None, "2025-06-18", "2025-06-18", "2025-06-18"]
 assert responses[-1]["error"]["data"] == {"code": "transport", "http_status": 200, "retryable": False}
+broken = subprocess.run(
+    ["python3", "-I", sys.argv[1]], executable=sys.executable,
+    env={**os.environ, "HERCULES_URL": base, "HERCULES_API_KEY": "synthetic-test"},
+    input="not json\n", text=True, capture_output=True, check=True, timeout=15,
+)
+parse_error = json.loads(broken.stdout)["error"]
+assert parse_error == {"code": -32700, "message": "Pass a valid JSON-RPC message.",
+                       "data": {"code": "invalid_request", "http_status": 0, "retryable": False}}, parse_error
 offline, = drive(base, [{"jsonrpc": "2.0", "id": 4, "method": "ping"}])
 assert offline["error"]["data"] == {"code": "transport", "http_status": 0, "retryable": True}
 assert base + "/api/v1/mcp/" in offline["error"]["message"]
@@ -1713,7 +1784,7 @@ for missing in (["HERCULES_URL"], ["HERCULES_API_KEY"], ["HERCULES_URL", "HERCUL
     assert result.returncode == 2 and result.stdout == "", result
     assert "stdio.py: set " in result.stderr and all(name in result.stderr for name in missing), result.stderr
 PYTEST
-then pass "stdio framing, negotiation, missing variables and transport failures"; else fail "stdio framing, negotiation, missing variables and transport failures"; fi
+then pass "stdio framing, parse error, negotiation, missing variables and transport failures"; else fail "stdio framing, parse error, negotiation, missing variables and transport failures"; fi
 
 if grep -q 'Page history is now written on every live save' "$root/hercules/existing/existing.yml" &&
     grep -q 'Abandoned MCP uploads leave <key>.upload objects' "$root/hercules/existing/existing.yml" &&

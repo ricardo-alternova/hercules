@@ -1,6 +1,5 @@
-# Copyright (c) 2023-present Plane Software, Inc. and contributors
+# Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-# See the LICENSE file for details.
 
 import base64
 import hashlib
@@ -12,10 +11,10 @@ import pytest
 from botocore.exceptions import ClientError
 from django.conf import settings
 
-from plane.db.models import FileAsset, Issue, Page
+from plane.db.models import APIToken, FileAsset, Issue, Page, ProjectPage, WorkspaceMember
 from plane.mcp import files as mcp_files
 from plane.mcp.idempotency import redis_instance
-from plane.tests.factories import ProjectFactory
+from plane.tests.factories import ProjectFactory, ProjectMemberFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
 PAYLOAD = b"synthetic fixture image"
@@ -474,3 +473,79 @@ def test_activity_log_redacts_file_responses(rpc, tool, project_scope, upload_ar
     ordinary = rpc("tools/call", {"name": "get_me", "arguments": {}})
     logged = APIActivityLog.objects.filter(body__contains="get_me").order_by("-created_at").first()
     assert logged.response_body == ordinary.content.decode()
+
+
+def agent_for(workspace, project_id, role, email):
+    from rest_framework.test import APIClient
+
+    user = UserFactory(email=email)
+    WorkspaceMember.objects.create(workspace=workspace, member=user, role=15)
+    ProjectMemberFactory(project_id=project_id, member=user, role=role)
+    token = APIToken.objects.create(user=user, label="Synthetic finalize agent", token=f"mcp-final-{uuid4()}")
+    client = APIClient()
+    client.credentials(HTTP_X_API_KEY=token.token)
+    return client
+
+
+def test_finalize_refused_by_role_writes_nothing(tool, project_scope, upload_args, storage, workspace):
+    pk = tool("create_upload", **upload_args)["asset_id"]
+    member = agent_for(workspace, project_scope["project_id"], 15, "finalize-member@hercules.test")
+    response = member.post(
+        "/api/v1/mcp/",
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {
+                "name": "finalize_upload",
+                "arguments": {**project_scope, "asset_id": pk, "idempotency_key": "member-finish"},
+            },
+        },
+        format="json",
+    ).json()["result"]["structuredContent"]
+    assert response["error"]["code"] == "permission_denied", response
+    storage.s3_client.copy_object.assert_not_called()
+    storage.s3_client.delete_object.assert_not_called()
+    assert FileAsset.objects.filter(pk=pk, is_uploaded=False).exists()
+
+
+def test_checksum_mismatch_removes_the_final_object(tool, project_scope, upload_args, storage):
+    pk = tool("create_upload", **upload_args)["asset_id"]
+    final = FileAsset.objects.get(pk=pk).asset.name
+    storage.s3_client.get_object.side_effect = None
+    storage.s3_client.get_object.return_value = {"Body": ObjectBody(b"wrong bytes")}
+    error = tool("finalize_upload", ("checksum_mismatch", 409), **project_scope, asset_id=pk, idempotency_key="bad")
+    assert f"expected {len(PAYLOAD)}" in error["message"]
+    copied = storage.s3_client.copy_object.call_args.kwargs["Key"]
+    assert copied == final
+    assert storage.s3_client.delete_object.call_args.kwargs == {"Bucket": "uploads", "Key": final}
+
+
+def test_asset_from_another_project_is_not_found(tool, project_scope, page, storage, workspace, create_user):
+    other = ProjectFactory(workspace=workspace, identifier="OTH")
+    ProjectMemberFactory(project=other, member=create_user, role=20)
+    ProjectPage.objects.create(project=other, page_id=page["page"]["id"], workspace=workspace)
+    issue = Issue.objects.create(name="Other project item", project=other, workspace=workspace)
+    assets = []
+    for entity_type, owner in (
+        ("ISSUE_ATTACHMENT", {"issue_id": issue.id}),
+        ("ISSUE_DESCRIPTION", {"issue_id": issue.id}),
+        ("PAGE_DESCRIPTION", {"page_id": page["page"]["id"]}),
+    ):
+        asset = FileAsset(
+            project_id=other.id,
+            workspace=workspace,
+            entity_type=entity_type,
+            created_by=create_user,
+            attributes={"name": "other.png", "type": "image/png"},
+            size=len(PAYLOAD),
+            asset=f"fixture/other-{entity_type}.png",
+            is_uploaded=True,
+            **owner,
+        )
+        asset.save(disable_auto_set_user=True)
+        assets.append(asset)
+    for asset in assets:
+        assert tool("get_file", project_id=str(other.id), workspace=workspace.slug, asset_id=str(asset.id))
+        for name in ("get_file", "read_image"):
+            tool(name, ("not_found", 404), **project_scope, asset_id=str(asset.id))

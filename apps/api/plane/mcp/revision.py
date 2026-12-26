@@ -1,6 +1,5 @@
-# Copyright (c) 2023-present Plane Software, Inc. and contributors
+# Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-# See the LICENSE file for details.
 
 import hashlib
 import json
@@ -104,7 +103,11 @@ def live_document_url():
 def sync_with_external_service(entity_name, description_html):
     url = live_document_url()
     if not url:
-        return {}
+        raise ToolError(
+            "dependency_unavailable",
+            "Page content writes are not configured on this server; ask the operator to set HERCULES_LIVE_URL.",
+            503,
+        )
     try:
         response = requests.post(
             url,

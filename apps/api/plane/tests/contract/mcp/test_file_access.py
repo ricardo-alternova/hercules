@@ -1,6 +1,5 @@
-# Copyright (c) 2023-present Plane Software, Inc. and contributors
+# Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-# See the LICENSE file for details.
 
 import hashlib
 from io import BytesIO
@@ -213,3 +212,57 @@ def test_restricted_guest_cannot_replay_upload_on_unreadable_target(project_scop
         assert (error["code"], error["http_status"], error["field"]) == ("not_found", 404, "target_id"), error
         assert error["message"] == "The target does not exist or is not visible to this agent."
         assert FileAsset.objects.filter(pk=asset_id).count() == 1
+
+
+@patch("plane.mcp.files.S3Storage")
+def test_comment_image_follows_work_item_access(mock_storage, tool, project_scope, item, workspace, create_user):
+    project_id = project_scope["project_id"]
+    comment = tool(
+        "add_comment",
+        **project_scope,
+        id=item["work_item"]["id"],
+        comment_html="<p>see screenshot</p>",
+        idempotency_key="comment-image",
+    )["comment"]
+    asset = FileAsset(
+        project_id=project_id,
+        workspace=workspace,
+        entity_type="COMMENT_DESCRIPTION",
+        comment_id=comment["id"],
+        created_by=create_user,
+        attributes={"name": "shot.png", "type": "image/png"},
+        size=len(BYTES),
+        asset="fixture/shot.png",
+        is_uploaded=True,
+    )
+    asset.save(disable_auto_set_user=True)
+    storage = mock_storage.return_value
+    storage.generate_presigned_url.return_value = "http://localhost/fixture"
+
+    class Body(BytesIO):
+        def iter_chunks(self, size):
+            return iter(lambda: self.read(size), b"")
+
+    storage.s3_client.get_object.side_effect = lambda **kwargs: {"Body": Body(BYTES)}
+    session = APIClient()
+    session.force_authenticate(user=create_user)
+    web = f"/api/assets/v2/workspaces/{workspace.slug}/projects/{project_id}/{asset.id}/"
+    assert session.get(web).status_code == 302
+    for name in ("get_file", "read_image"):
+        file = tool(name, **project_scope, asset_id=str(asset.id))["file"]
+        assert (file["target"], file["target_id"]) == ("comment_image", comment["id"]), file
+
+    guest = UserFactory(email="comment-guest@hercules.test")
+    WorkspaceMember.objects.create(workspace=workspace, member=guest, role=15)
+    ProjectMemberFactory(project_id=project_id, member=guest, role=5)
+    Project.objects.filter(pk=project_id).update(guest_view_all_features=False)
+    token = APIToken.objects.create(user=guest, label="Synthetic comment guest", token=f"mcp-comment-{uuid4()}")
+    agent = APIClient()
+    agent.credentials(HTTP_X_API_KEY=token.token)
+    item_path = f"/api/v1/workspaces/{workspace.slug}/projects/{project_id}/work-items/{item['work_item']['id']}/"
+    assert not succeeded(agent.get(item_path))
+    for name in ("get_file", "read_image"):
+        result = rpc_result(agent, name, **project_scope, asset_id=str(asset.id))
+        assert result["isError"], (name, result)
+        assert result["structuredContent"]["error"]["code"] in ("not_found", "forbidden"), (name, result)
+        assert len(result["content"]) == 1, (name, result)

@@ -1,6 +1,5 @@
-# Copyright (c) 2023-present Plane Software, Inc. and contributors
+# Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-# See the LICENSE file for details.
 
 import hashlib
 import json
@@ -9,7 +8,8 @@ import pytest
 from redis.exceptions import ConnectionError
 
 from plane.db.models import Issue, IssueView
-from plane.mcp.idempotency import redis_instance
+from plane.mcp.dispatch import ToolError
+from plane.mcp.idempotency import idempotent, redis_instance
 from plane.mcp.revision import canonical
 
 
@@ -70,3 +70,77 @@ def test_clear_cache_keeps_replay_for_saved_views(tool, project_scope):
     assert replay["replayed"]
     assert replay["view"]["id"] == first["view"]["id"]
     assert IssueView.objects.filter(project_id=project_scope["project_id"], name=args["name"]).count() == 1
+
+
+def lease_key(token, name, key):
+    return "hercules:mcp:idem:" + hashlib.sha256(f"{token}|{name}|{key}".encode()).hexdigest()
+
+
+def new_issue(project_scope, workspace, name):
+    issue = Issue.objects.create(name=name, project_id=project_scope["project_id"], workspace=workspace)
+    return {"id": str(issue.id)}, {"type": "work_item", "id": str(issue.id)}
+
+
+@pytest.mark.django_db
+def test_pending_lease_is_short_and_replaced_lease_blocks_commit(project_scope, workspace):
+    redis = redis_instance()
+    key = lease_key("lease-token", "create_work_item", "swap")
+    seen = {}
+
+    def write():
+        seen["ttl"] = redis.ttl(key)
+        result = new_issue(project_scope, workspace, "Lease swapped")
+        redis.set(key, "replacement-lease", ex=60)
+        return result
+
+    with pytest.raises(ToolError) as error:
+        idempotent("lease-token", "create_work_item", {"idempotency_key": "swap"}, write, None)
+    assert error.value.body["code"] == "idempotency_unavailable"
+    assert 0 < seen["ttl"] <= 60
+    assert not Issue.objects.filter(name="Lease swapped").exists()
+    assert redis.get(key) == b"replacement-lease"
+    redis.delete(key)
+
+
+@pytest.mark.django_db
+def test_done_record_is_not_written_over_a_replaced_lease(project_scope, workspace, monkeypatch):
+    real = redis_instance()
+    key = lease_key("lease-token", "create_work_item", "late-swap")
+
+    class SwapAfterCheck:
+        def __getattr__(self, name):
+            return getattr(real, name)
+
+        def get(self, name):
+            value = real.get(name)
+            real.set(name, "replacement-lease", ex=60)
+            return value
+
+    monkeypatch.setattr("plane.mcp.idempotency.redis_instance", SwapAfterCheck)
+    with pytest.raises(ToolError) as error:
+        idempotent(
+            "lease-token",
+            "create_work_item",
+            {"idempotency_key": "late-swap"},
+            lambda: new_issue(project_scope, workspace, "Late swap"),
+            None,
+        )
+    assert error.value.body["code"] == "idempotency_unavailable"
+    assert real.get(key) == b"replacement-lease"
+    real.delete(key)
+
+
+@pytest.mark.django_db
+def test_failed_write_releases_the_lease(project_scope, workspace):
+    args = {"idempotency_key": "fails-once"}
+
+    def broken():
+        raise ValueError("synthetic write failure")
+
+    with pytest.raises(ValueError):
+        idempotent("lease-token", "create_work_item", args, broken, None)
+    result = idempotent(
+        "lease-token", "create_work_item", args, lambda: new_issue(project_scope, workspace, "Retried"), None
+    )
+    assert Issue.objects.filter(pk=result["id"]).exists()
+    redis_instance().delete(lease_key("lease-token", "create_work_item", "fails-once"))

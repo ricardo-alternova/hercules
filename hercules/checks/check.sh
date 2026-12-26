@@ -161,6 +161,8 @@ git -C "$root" archive "$sha" > "$work/tree.tar"
 tar -xf "$work/tree.tar" -C "$scan"
 tar -xf "$work/tree.tar" -C "$api"
 git -C "$root" ls-tree -rz --name-only "$sha" > "$rec/tracked.txt"
+# Files Hercules added after the pinned upstream commit carry the Hercules header, never Plane's.
+git -C "$root" diff -z --no-renames --name-only --diff-filter=A 940e27cb8a31c153d9a96cc17934235c0149c9c8 "$sha" > "$rec/added.txt"
 
 tools=${XDG_CACHE_HOME:-$HOME/.cache}/hercules-check
 mkdir -p "$tools"
@@ -369,12 +371,19 @@ host_lane() {
 }
 
 compat_build_and_run() {
+    local result=0 name
     bash hercules/existing/build.sh "$sha" "$work/compat-images" || return
-    HERCULES_TAG=${sha:0:12} bash hercules/compat/compat.sh "$work/compat" hercules || return
-    grep -qE '^SI-1 PASS ' "$work/compat/compare-matrix.txt" &&
-        grep -qE '^AGENT PASS ' "$work/compat/compare-agent.txt" &&
-        grep -qE '^MCP PASS ' "$work/compat/mcp.txt" &&
-        grep -qE '^EXIT PASS ' "$work/compat/exit.txt"
+    HERCULES_TAG=${sha:0:12} bash hercules/compat/compat.sh "$work/compat" hercules || result=$?
+    # The work tree is disposable; keep the four results with the record, also after a failure.
+    mkdir -p "$rec/compat"
+    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt; do
+        if [[ -f $work/compat/$name ]]; then cp -- "$work/compat/$name" "$rec/compat/$name"; fi
+    done
+    (( result == 0 )) || return "$result"
+    grep -qE '^SI-1 PASS ' "$rec/compat/compare-matrix.txt" &&
+        grep -qE '^AGENT PASS ' "$rec/compat/compare-agent.txt" &&
+        grep -qE '^MCP PASS ' "$rec/compat/mcp.txt" &&
+        grep -qE '^EXIT PASS ' "$rec/compat/exit.txt"
 }
 
 compat_doc_only() {
@@ -411,7 +420,7 @@ compat_lane() {
         status compat PENDING 0 "$version" "kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify"
     else
         rm -f -- "$diff_error"
-        run compat "$version" "SI-1 fixture matrix, agent calls, MCP workflow and W3 exit test; details in $work/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt); run output in compat.log" compat_build_and_run
+        run compat "$version" "SI-1 fixture matrix, agent calls, MCP workflow and W3 exit test; details in $rec/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt); run output in compat.log" compat_build_and_run
     fi
 }
 

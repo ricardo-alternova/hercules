@@ -155,6 +155,7 @@ def headers(logs, tree):
     hercules = "Copyright (c) 2026 the Hercules contributors"
     spdx = "SPDX-License-Identifier: AGPL-3.0-only"
     keys = []
+    added = set((logs / "added.txt").read_text().split("\0"))
     for name in (logs / "tracked.txt").read_text().split("\0"):
         if not name:
             continue
@@ -168,9 +169,9 @@ def headers(logs, tree):
                 continue
             required = (hercules, spdx)
         elif suffix == ".py" and "migrations" not in Path(name).parts:
-            required = (plane,)
+            required = (hercules, spdx) if name in added else (plane,)
         elif suffix in {".ts", ".tsx"} and not name.endswith((".config.ts", ".d.ts")):
-            required = (plane,)
+            required = (hercules, spdx) if name in added else (plane,)
         else:
             continue
         with path.open() as source:

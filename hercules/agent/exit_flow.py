@@ -101,17 +101,19 @@ def run(base, password, project, step, passed):
         F.require(item["url"] in written["page"]["description_html"]
                   and pf["asset_id"] in written["page"]["description_html"], "page link or image missing")
         passed()
-        step("person sees PDF, description and image, then edits the page")
+        step("person downloads PDF, sees description and image, then edits the page")
         human_script = Path(os.environ["PLAYWRIGHT_BROWSERS_PATH"]).parent / "human.mjs"
         page_url = f'{base}/w2-north/projects/{scope["project_id"]}/pages/{pscope["page_id"]}/'
+        pdf_path = (f'/api/assets/v2/workspaces/w2-north/projects/{scope["project_id"]}/issues/{iscope["id"]}'
+                    f'/attachments/{form["asset_id"]}/')
         with subprocess.Popen(
-            ["node", str(human_script), base, item["url"], page_url, name],
+            ["node", str(human_script), base, item["url"], page_url, name, pdf_path, hashlib.sha256(pdf).hexdigest()],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
         ) as human:
             try:
                 F.require(bool(select.select([human.stdout], [], [], 150)[0]), "browser edit timed out after 150 s; human.mjs error above")
                 F.require(human.stdout.readline().strip() == "EDITED", "browser did not confirm edit; human.mjs error above")
-                passed("image 64x64")
+                passed("PDF sha256 equal, image 64x64")
                 step("editor open refuses stale and fresh writes")
                 channel = f'hocuspocus:{pscope["page_id"]}'
                 F.require(F.subscriber_count(project, channel) == 1, "expected one live subscriber")

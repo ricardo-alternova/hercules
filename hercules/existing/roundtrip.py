@@ -4,7 +4,9 @@
 """Round-trip writes and read-backs on the isolated copy (stdlib only).
 Usage: RT_PASSWORD=... roundtrip.py BASE STEP LEDGER.json   (STEP: p1, h, p2)
 Each step reads back every earlier step's writes, then writes its own: a work item with a comment
-and a PDF attachment, a page paragraph with an uploaded image, and one membership change."""
+and a PDF attachment, a page paragraph with an uploaded image, and one membership change. The Hercules
+step also writes through MCP: a page with content and an inline image, and a PDF attachment, which the
+later Plane step reads through stock views."""
 import hashlib
 import http.cookiejar
 import json
@@ -75,6 +77,13 @@ class Client:
             sys.exit(f"FAIL {STEP} {method} {path}: HTTP {code} {str(j)[:300]}")
         return j
 
+    def raw(self, path):
+        try:
+            with self.op.open(urllib.request.Request(BASE + path, headers={"Referer": BASE + "/"}), timeout=20) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+
     def fetch(self, path):
         """Follow the asset redirect to the object and return its bytes."""
         code, _, loc = self.req("GET", path)
@@ -119,18 +128,45 @@ def png(w, seed):
     return b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", w, w, 8, 2, 0, 0, 0)) + ch(b"IDAT", zlib.compress(raw)) + ch(b"IEND", b"")
 
 
-def upload(c, presign, meta, data, ctype, confirm):
-    up = c.ok("POST", presign, {**meta, "type": ctype, "size": len(data)}, expect=(200, 201))
-    ud, bnd = up["upload_data"], "----rt" + uuid.uuid4().hex
+def post_object(ud, name, data, ctype):
+    bnd = "----rt" + uuid.uuid4().hex
     parts = b"".join(f'--{bnd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in ud["fields"].items())
-    parts += f'--{bnd}\r\nContent-Disposition: form-data; name="file"; filename="{meta["name"]}"\r\nContent-Type: {ctype}\r\n\r\n'.encode() + data + f"\r\n--{bnd}--\r\n".encode()
+    parts += f'--{bnd}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\nContent-Type: {ctype}\r\n\r\n'.encode() + data + f"\r\n--{bnd}--\r\n".encode()
     url = object_url(ud["url"])
     q = urllib.request.Request(url, data=parts, method="POST", headers={"Content-Type": f"multipart/form-data; boundary={bnd}"})
     with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect).open(q, timeout=20) as r:
         if r.status != 204:
             sys.exit(f"FAIL {STEP} object upload: {r.status}")
+
+
+def upload(c, presign, meta, data, ctype, confirm):
+    up = c.ok("POST", presign, {**meta, "type": ctype, "size": len(data)}, expect=(200, 201))
+    post_object(up["upload_data"], meta["name"], data, ctype)
     c.ok("PATCH", confirm.format(asset=up["asset_id"]), {})
     return up["asset_id"]
+
+
+def mcp(key, name, args):
+    """Call one Hercules MCP tool over HTTP with an agent API key; exit on any tool error."""
+    message = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}}
+    q = urllib.request.Request(BASE + "/api/v1/mcp/", data=json.dumps(message).encode(), method="POST", headers={
+        "Content-Type": "application/json", "X-Api-Key": key, "MCP-Protocol-Version": "2025-11-25"})
+    with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect).open(q, timeout=60) as r:
+        result = json.loads(r.read())["result"]
+    if result["isError"]:
+        sys.exit(f"FAIL {STEP} MCP {name}: {json.dumps(result['structuredContent'])[:300]}")
+    return result["structuredContent"]
+
+
+def mcp_upload(key, scope, target, target_id, name, data, ctype):
+    started = mcp(key, "create_upload", {**scope, "target": target, "target_id": target_id, "name": name,
+                                         "content_type": ctype, "size": len(data),
+                                         "sha256": hashlib.sha256(data).hexdigest(), "idempotency_key": f"rt-{name}"})
+    post_object(started["upload"], name, data, ctype)
+    done = mcp(key, "finalize_upload", {**scope, "asset_id": started["asset_id"], "idempotency_key": f"rt-{name}-final"})
+    if not done["file"]["uploaded"]:
+        sys.exit(f"FAIL {STEP} MCP upload {name} not finished")
+    return started["asset_id"], done["file"]["inline_html"]
 
 
 ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
@@ -171,7 +207,7 @@ for step, w in ledger.items():
     comments = rows(c.ok("GET", f"{bp}/issues/{w['item']}/comments/"))
     assert any(x["id"] == w["comment"] and f"comment {step}" in x["comment_html"] for x in comments), comments
     atts = rows(c.ok("GET", f"{bp}/issues/{w['item']}/issue-attachments/"))
-    assert [a["id"] for a in atts] == [w["attachment"]], atts
+    assert sorted(a["id"] for a in atts) == sorted(filter(None, [w["attachment"], w.get("mcp_attachment")])), atts
     got = hashlib.sha256(c.fetch(f"/api/assets/v2/workspaces/{SLUG}/projects/{pid}/issues/{w['item']}/attachments/{w['attachment']}/")).hexdigest()
     assert got == w["attachment_sha256"], (got, w["attachment_sha256"])
     assert f"paragraph {step}" in html and w["image"] in html and f'<image-component src="{w["image"]}"' in html, f"page lacks {step} or its image-component"
@@ -183,6 +219,19 @@ for step, w in ledger.items():
     roles = {x.get("role") for x in project_members(ws, proj, email)}
     assert roles == {role}, (step, ident, email, roles)
     print(f"READ {STEP} sees {step}: item, comment, attachment bytes, page paragraph and image bytes, {ident} {email} role {role}")
+    if "mcp_page" in w:
+        page = c.ok("GET", f"{bp}/pages/{w['mcp_page']}/?track_visit=false")
+        assert f"mcp paragraph {step}" in page["description_html"], page["description_html"]
+        assert f'<image-component src="{w["mcp_image"]}"' in page["description_html"], page["description_html"]
+        code, binary = c.raw(f"{bp}/pages/{w['mcp_page']}/description/")
+        assert code == 200 and binary and hashlib.sha256(binary).hexdigest() == w["mcp_binary_sha256"], code
+        got = hashlib.sha256(c.fetch(f"/api/assets/v2/workspaces/{SLUG}/projects/{pid}/{w['mcp_image']}/")).hexdigest()
+        assert got == w["mcp_image_sha256"], (got, w["mcp_image_sha256"])
+        atts = {a["id"] for a in rows(c.ok("GET", f"{bp}/issues/{w['item']}/issue-attachments/"))}
+        assert w["mcp_attachment"] in atts, atts
+        got = hashlib.sha256(c.fetch(f"/api/assets/v2/workspaces/{SLUG}/projects/{pid}/issues/{w['item']}/attachments/{w['mcp_attachment']}/")).hexdigest()
+        assert got == w["mcp_attachment_sha256"], (got, w["mcp_attachment_sha256"])
+        print(f"READ {STEP} sees {step} MCP writes: page HTML, live binary and image bytes, attachment bytes")
 
 if STEP == "read":
     print(f"READ {STEP}: final read-only read-back complete; no writes made")
@@ -211,5 +260,23 @@ ledger[STEP] = {"item": item["id"], "comment": comment["id"], "attachment": att,
                 "attachment_sha256": hashlib.sha256(attachment).hexdigest(),
                 "project": proj, "member": user_id(ws, email), "role": role,
                 "image": image, "image_sha256": hashlib.sha256(img).hexdigest()}
+if STEP == "h":
+    key = c.ok("POST", "/api/users/api-tokens/", {"label": "round trip MCP"}, expect=(200, 201))["token"]
+    scope = {"workspace": SLUG, "project_id": pid}
+    page = mcp(key, "create_page", {**scope, "name": "Round trip MCP page", "description_html": "<p>mcp paragraph h</p>",
+                                    "idempotency_key": "rt-mcp-page"})["page"]
+    mcp_pdf, mcp_png = pdf("h via MCP"), png(16, 11)
+    attachment_id, _ = mcp_upload(key, scope, "work_item_attachment", item["id"], "rt-h-mcp.pdf", mcp_pdf, "application/pdf")
+    image_id, inline = mcp_upload(key, scope, "page_image", page["id"], "rt-h-mcp.png", mcp_png, "image/png")
+    current = mcp(key, "get_page", {**scope, "page_id": page["id"]})
+    mcp(key, "update_page", {**scope, "page_id": page["id"], "revision": current["revision"],
+                             "description_html": f"<p>mcp paragraph h</p>{inline}", "idempotency_key": "rt-mcp-page-image"})
+    code, binary = c.raw(f"{bp}/pages/{page['id']}/description/")
+    if code != 200 or not binary:
+        sys.exit(f"FAIL {STEP} MCP page has no live binary: HTTP {code}")
+    ledger[STEP].update(mcp_page=page["id"], mcp_binary_sha256=hashlib.sha256(binary).hexdigest(),
+                        mcp_attachment=attachment_id, mcp_attachment_sha256=hashlib.sha256(mcp_pdf).hexdigest(),
+                        mcp_image=image_id, mcp_image_sha256=hashlib.sha256(mcp_png).hexdigest())
+    print(f"WROTE {STEP} through MCP: page {page['id']} with image {image_id}, attachment {attachment_id}")
 LEDGER.write_text(json.dumps(ledger, indent=2) + "\n")
 print(f"WROTE {STEP}: item {item['id']}, comment, attachment {att}, page image {image}, {ident} {email} role {role}")

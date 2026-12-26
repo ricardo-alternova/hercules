@@ -1,6 +1,5 @@
-# Copyright (c) 2023-present Plane Software, Inc. and contributors
+# Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-# See the LICENSE file for details.
 
 import base64
 import hashlib
@@ -12,7 +11,7 @@ from django.conf import settings
 from django.db import transaction
 
 from plane.app.views.asset.v2 import can_modify_asset, get_owning_project_ids
-from plane.db.models import FileAsset
+from plane.db.models import FileAsset, IssueComment
 from plane.settings.storage import S3Storage
 from plane.utils.path_validator import sanitize_filename
 
@@ -145,11 +144,11 @@ def uploaded(asset):
 
 
 def metadata(asset):
-    target = (
-        "work_item_attachment"
-        if asset.entity_type == "ISSUE_ATTACHMENT"
-        else ("page_image" if asset.entity_type == "PAGE_DESCRIPTION" else "work_item_image")
-    )
+    target = {
+        "ISSUE_ATTACHMENT": "work_item_attachment",
+        "PAGE_DESCRIPTION": "page_image",
+        "COMMENT_DESCRIPTION": "comment_image",
+    }.get(asset.entity_type, "work_item_image")
     return {
         "asset_id": str(asset.id),
         "name": asset.attributes.get("name"),
@@ -158,7 +157,7 @@ def metadata(asset):
         "sha256": asset.attributes.get("sha256"),
         "uploaded": uploaded(asset),
         "target": target,
-        "target_id": str(asset.issue_id or asset.page_id or ""),
+        "target_id": str(asset.issue_id or asset.page_id or asset.comment_id or ""),
         "inline_html": f'<image-component src="{asset.id}"></image-component>'
         if target != "work_item_attachment"
         else None,
@@ -311,8 +310,8 @@ def finalize_upload(request, args):
         s.s3_client.delete_object(Bucket=bucket, Key=final)
         raise ToolError(
             "checksum_mismatch",
-            f"The uploaded file has {size} bytes and a different sha256; POST the right bytes, then call "
-            "finalize_upload again.",
+            f"The uploaded file has {size} bytes (expected {asset.size}) or a different sha256; POST the right "
+            "bytes, then call finalize_upload again.",
             409,
             field="sha256",
         )
@@ -337,6 +336,16 @@ def check_owner(request, args, asset):
         call(request, "GET", APP.format(**args) + f"pages/{asset.page_id}/", query={"track_visit": "false"})
     elif asset.issue_id:
         call(request, "GET", PROJECT_PATH.format(**args) + f"work-items/{asset.issue_id}/")
+    elif asset.comment_id:
+        # A comment image belongs to the comment's work item; read that work item through Plane's view.
+        issue_id = (
+            IssueComment.objects.filter(pk=asset.comment_id, project_id=asset.project_id)
+            .values_list("issue_id", flat=True)
+            .first()
+        )
+        if issue_id is None:
+            raise ToolError("not_found", "The file does not exist or is not visible to this agent.", 404)
+        call(request, "GET", PROJECT_PATH.format(**args) + f"work-items/{issue_id}/")
 
 
 def authorized_asset(request, args):
@@ -344,7 +353,7 @@ def authorized_asset(request, args):
         pk=args["asset_id"],
         workspace__slug=args["workspace"],
         is_deleted=False,
-        entity_type__in=("ISSUE_ATTACHMENT", "ISSUE_DESCRIPTION", "PAGE_DESCRIPTION"),
+        entity_type__in=("ISSUE_ATTACHMENT", "ISSUE_DESCRIPTION", "PAGE_DESCRIPTION", "COMMENT_DESCRIPTION"),
     ).first()
     project_id = parse_uuid(args["project_id"])
     if asset is None or (

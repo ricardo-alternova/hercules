@@ -246,6 +246,7 @@ switch plane
 ready
 hosts
 write_step p2 c3
+preflight > "$work/preflight-after-plane.txt"
 switch hercules
 ready
 hosts
@@ -282,14 +283,23 @@ for index, (step, entry) in enumerate(ledger.items(), 1):
     before = index - 1
     new_ids = facts(index, "ids") - facts(before, "ids")
     added = Counter(row.split()[0] for row in new_ids)
-    for table, identity in (("issues", entry["item"]), ("issue_comments", entry["comment"]), ("file_assets", entry["attachment"]),
-                            ("file_assets", entry["image"])):
+    files = [key for key in ("attachment", "image", "mcp_attachment", "mcp_image") if key in entry]
+    mcp = "mcp_page" in entry
+    expected_rows = {**required, "file_assets": len(files)}
+    if mcp:
+        # The Hercules step's MCP writes: one page, its project link and the agent's API token.
+        expected_rows.update(pages=1, project_pages=1, api_tokens=1)
+        assert f"pages {entry['mcp_page']}" in new_ids, (step, "mcp page")
+    for table, identity in [("issues", entry["item"]), ("issue_comments", entry["comment"])] + [
+            ("file_assets", entry[key]) for key in files]:
         assert f"{table} {identity}" in new_ids, (step, table, identity)
-    limits = {**required, **incidental}
+    limits = {**expected_rows, **incidental}
     if step == "h":
         limits.update(project_members=1, project_user_properties=1)
         assert added["project_members"] == 1, (step, added)
-    assert all(added[table] == n for table, n in required.items()), (step, added)
+    if mcp:
+        limits.update(api_activity_logs=12, issue_activities=4, page_versions=2, page_logs=2, user_favorites=1)
+    assert all(added[table] == n for table, n in expected_rows.items()), (step, added)
     assert all(table == "webhook_logs" or count <= limits.get(table, 0) for table, count in added.items()), (step, added)
 
     for name in ("counts", "live"):
@@ -313,15 +323,24 @@ for index, (step, entry) in enumerate(ledger.items(), 1):
     assert old - new == removed, (step, old - new)
     additions = new - old
     assets = {row for row in additions if row.split()[0] == "asset"}
-    assert additions - assets == {f"{member} {entry['role']} true true"}, (step, additions)
+    tokens = {row for row in additions if row.split()[0] == "token"}
+    assert len(tokens) == int(mcp), (step, tokens)
+    assert additions - assets - tokens == {f"{member} {entry['role']} true true"}, (step, additions)
     objects = facts(index, "objects") - facts(before, "objects")
     expected_objects = set()
-    for key in ("attachment", "image"):
+    for key in files:
         asset, = [row for row in assets if row.split()[1] == entry[key]]
         assert asset.endswith(" true true"), (step, asset)
         expected_objects.add(f"object {asset.split()[2]} {entry[key + '_sha256']}")
-    assert len(assets) == 2 and objects == expected_objects, (step, assets, objects)
-    print(f"ok {step} exact membership, asset, object and allowed row deltas")
+    assert len(assets) == len(files) and objects == expected_objects, (step, assets, objects)
+    print(f"ok {step} exact membership, asset, object and allowed row deltas"
+          + (" including the MCP page, attachment and page image" if mcp else ""))
+mcp_page = ledger["h"]["mcp_page"]
+staging = [row for row in facts(3, "objects") if row.split()[1].endswith(".upload")]
+versions = [row for row in facts(3, "page_versions") if row.split()[1] == mcp_page]
+print(f"MCP staging objects left after the final Plane step: {len(staging)}")
+print(f"page_versions rows for the MCP page after the final Plane step: {len(versions)}")
+assert not staging, staging
 PY
 
 reject() {

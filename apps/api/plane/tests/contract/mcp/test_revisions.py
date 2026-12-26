@@ -1,6 +1,5 @@
-# Copyright (c) 2023-present Plane Software, Inc. and contributors
+# Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-# See the LICENSE file for details.
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -11,8 +10,10 @@ from django.db import connections
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from plane.db.models import Issue
+from plane.db.models import Issue, IssueAssignee, IssueLabel, Label, ModuleMember, State
+from plane.mcp.revision import revision_value
 from plane.mcp.tools import RESOURCES
+from plane.tests.factories import ProjectMemberFactory, UserFactory
 
 
 @pytest.mark.parametrize("kind", ["work_item", "module", "cycle", "view", "page"])
@@ -115,3 +116,99 @@ def test_two_writers_using_same_revision(api_token, project_scope, item):
 
     with ThreadPoolExecutor(2) as pool:
         assert sorted(pool.map(update, (1, 2))) == ["ok", "stale_revision"]
+
+
+def human_edit(kind, field, row, user):
+    """Change one tool-visible field the way a person or Plane itself would, outside MCP."""
+    scope = {"project_id": row.project_id, "workspace_id": row.workspace_id} if kind != "page" else {}
+    if field in ("assignees", "members"):
+        model, key = (IssueAssignee, "issue") if kind == "work_item" else (ModuleMember, "module")
+        model.objects.create(**{key: row, ("assignee" if kind == "work_item" else "member"): user}, **scope)
+    elif field == "labels":
+        label = Label.objects.create(name="Human label", **scope)
+        IssueLabel.objects.create(issue=row, label=label, **scope)
+    elif field == "state":
+        row.state = State.objects.create(name="Human state", group="started", **scope)
+    elif field == "parent":
+        row.parent = Issue.objects.create(name="Human parent", **scope)
+    elif field == "lead":
+        row.lead = user
+    elif field == "description_binary_sha256":
+        row.description_binary = b"human edit"
+    elif field in ("rich_filters", "display_filters", "display_properties"):
+        setattr(row, field, {"human": "edit"})
+    elif field == "access":
+        row.access = 1
+    elif field == "priority":
+        row.priority = "urgent"
+    elif field == "status":
+        row.status = "completed"
+    elif field.endswith("_date"):
+        setattr(row, field, "2031-05-05" if kind in ("work_item", "module") else timezone.now() + timedelta(days=30))
+    else:
+        setattr(row, field, "<p>Human edit</p>" if field == "description_html" else "Human edit")
+    if field not in ("assignees", "members", "labels"):
+        row.save()
+
+
+# Fixed here, not read from REVISION_FIELDS, so dropping a field from the revision hash fails a test.
+TOOL_VISIBLE_FIELDS = {
+    "work_item": (
+        "name",
+        "description_html",
+        "state",
+        "priority",
+        "assignees",
+        "labels",
+        "parent",
+        "start_date",
+        "target_date",
+    ),
+    "page": ("name", "description_html", "description_binary_sha256", "access"),
+    "module": ("name", "description", "start_date", "target_date", "status", "lead", "members"),
+    "cycle": ("name", "description", "start_date", "end_date"),
+    "view": ("name", "description", "rich_filters", "display_filters", "display_properties"),
+}
+
+
+@pytest.mark.parametrize(
+    "kind,field", [(kind, field) for kind, fields in TOOL_VISIBLE_FIELDS.items() for field in fields]
+)
+def test_human_edit_to_each_revision_field_makes_write_stale(tool, project_scope, workspace, kind, field):
+    created = tool(f"create_{kind}", **project_scope, name="Original", idempotency_key="create")
+    pk = created[kind]["id"]
+    detail = {**project_scope, ("id" if kind == "work_item" else f"{kind}_id"): pk}
+    user = UserFactory(email="revision-human@hercules.test")
+    ProjectMemberFactory(project_id=project_scope["project_id"], member=user)
+    human_edit(kind, field, RESOURCES[kind].model.objects.get(pk=pk), user)
+    stale = tool(
+        f"update_{kind}",
+        ("stale_revision", 412),
+        **detail,
+        revision=created["revision"],
+        idempotency_key="after-human",
+        name="Agent write",
+    )
+    assert stale["current"][kind]["name"] != "Agent write"
+
+
+def test_list_field_order_does_not_change_revision(tool, project_scope):
+    users = [UserFactory(email=f"order-{n}@hercules.test") for n in range(2)]
+    for user in users:
+        ProjectMemberFactory(project_id=project_scope["project_id"], member=user)
+    created = tool("create_work_item", **project_scope, name="Ordered", idempotency_key="ordered")
+    issue = Issue.objects.get(pk=created["work_item"]["id"])
+    scope = {"project_id": issue.project_id, "workspace_id": issue.workspace_id}
+    labels = [Label.objects.create(name=f"Order {n}", **scope) for n in range(2)]
+    for user, label in zip(users, labels):
+        IssueAssignee.objects.create(issue=issue, assignee=user, **scope)
+        IssueLabel.objects.create(issue=issue, label=label, **scope)
+    body = tool("get_work_item", **project_scope, id=str(issue.id))
+    assert len(body["work_item"]["assignees"]) == len(body["work_item"]["labels"]) == 2
+    revisions = set()
+    for reverse in (False, True):
+        shuffled = dict(body["work_item"])
+        for field in ("assignees", "labels"):
+            shuffled[field] = sorted(shuffled[field], reverse=reverse)
+        revisions.add(revision_value("work_item", shuffled))
+    assert revisions == {body["revision"]}

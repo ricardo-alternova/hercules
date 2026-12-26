@@ -1,10 +1,11 @@
 // Copyright (c) 2026 the Hercules contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 // Synthetic fixture member using the web editor.
+import { createHash } from "node:crypto";
 import { createInterface } from "node:readline";
 import { chromium } from "playwright-core";
 
-const [base, itemURL, pageURL, pdfName] = process.argv.slice(2);
+const [base, itemURL, pageURL, pdfName, pdfPath, pdfSha256] = process.argv.slice(2);
 const browser = await chromium.launch();
 try {
   const context = await browser.newContext();
@@ -21,6 +22,11 @@ try {
   const item = await context.newPage();
   await item.goto(itemURL, { waitUntil: "domcontentloaded" });
   await item.getByText(pdfName).first().waitFor();
+  // The person opens the attachment through the signed-in web session (asset view, then the signed link).
+  const download = await context.request.get(`${base}${pdfPath}`);
+  if (download.status() !== 200) throw new Error(`PDF download returned HTTP ${download.status()}`);
+  const digest = createHash("sha256").update(await download.body()).digest("hex");
+  if (digest !== pdfSha256) throw new Error(`PDF download sha256 ${digest} differs from ${pdfSha256}`);
   await item.getByText("W34 agent description").first().waitFor();
   await item.close();
 
