@@ -598,7 +598,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/space/compo
 semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/issue-properties.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/layout.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/reactions/issue-vote-reactions.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/active-cycles/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/analytics/[tabId]/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/analytics/[tabId]/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/analytics/[tabId]/page.tsx
@@ -787,10 +786,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/account/deactivate-account-modal.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/account/deactivate-account-modal.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/account/deactivate-account-modal.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/active-cycles/workspace-active-cycles-upgrade.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/active-cycles/workspace-active-cycles-upgrade.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/active-cycles/workspace-active-cycles-upgrade.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/active-cycles/workspace-active-cycles-upgrade.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/analytics/insight-table/data-table.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/analytics/insight-table/data-table.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/analytics/insight-table/data-table.tsx
@@ -2271,9 +2266,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace-notifications/sidebar/notification-card/options/snooze/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace-notifications/sidebar/notification-card/options/snooze/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace-notifications/sidebar/root.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/billing/comparison/plan-detail.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/billing/root.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/billing/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/confirm-workspace-member-remove.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/confirm-workspace-member-remove.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/confirm-workspace-member-remove.tsx
@@ -2312,7 +2304,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/delete-workspace-section.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/delete-workspace-section.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/delete-workspace-section.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/edition-badge.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/invite-modal/actions.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/invite-modal/actions.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/invite-modal/actions.tsx
@@ -2410,7 +2401,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/help-section/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/help-section/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/help-section/root.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/help-section/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/projects-list-item.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/projects-list-item.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/projects-list-item.tsx
@@ -2441,9 +2431,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/user-menu-root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/user-menu-root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/user-menu-root.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/workspace-menu-header.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/workspace-menu-header.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/workspace-menu-header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/workspace-menu-root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/workspace-menu-root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/workspace-menu-root.tsx
@@ -2452,8 +2439,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/workspace-menu-root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/workspace-menu-root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/workspace-menu-root.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/workspace-menu.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/upgrade-badge.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/views/default-view-quick-action.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/views/default-view-quick-action.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/views/default-view-quick-action.tsx
