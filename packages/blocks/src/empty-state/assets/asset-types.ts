@@ -7,15 +7,9 @@
 // Horizontal Stack Asset Types
 export type HorizontalStackAssetType =
   | "activity"
-  | "archive"
   | "comment"
-  | "customer"
-  | "custom-properties"
-  | "epic"
   | "estimate"
   | "export"
-  | "group-syncing"
-  | "intake"
   | "label"
   | "link"
   | "members"
@@ -24,23 +18,10 @@ export type HorizontalStackAssetType =
   | "priority"
   | "project"
   | "search-compact"
-  | "settings"
-  | "script"
-  | "state"
-  | "state-square"
-  | "template"
   | "token"
   | "unknown"
-  | "update"
   | "webhook"
   | "work-item"
-  | "worklog"
-  | "runner-functions"
-  | "runner-scripts"
-  | "workflow"
-  | "ai-skills"
-  | "ai-agents"
-  | "memory"
   | "widget";
 
 // Vertical Stack Asset Types
@@ -50,27 +31,18 @@ export type VerticalStackAssetType =
   | "archived-module"
   | "archived-work-item"
   | "changelog"
-  | "customer"
   | "cycle"
-  | "dashboard"
   | "draft"
-  | "epic"
   | "error-404"
   | "inbox"
-  | "initiative"
   | "invalid-link"
-  | "milestone"
   | "module"
   | "no-access"
   | "page"
-  | "property"
   | "project"
   | "server-error"
-  | "stickies"
-  | "teamspace"
   | "view"
-  | "work-item"
-  | "workflow";
+  | "work-item";
 
 // Illustration Asset Types
 export type IllustrationAssetType = "inbox" | "search";

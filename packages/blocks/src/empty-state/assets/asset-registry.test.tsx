@@ -28,13 +28,13 @@ vi.mock("./horizontal-stack/project", () => ({
   ),
 }));
 vi.mock("./illustration/search", () => ({ SearchIllustration: undefined }));
-vi.mock("./horizontal-stack/workflow", () => ({
-  WorkflowHorizontalStackIllustration: () => {
+vi.mock("./horizontal-stack/work-item", () => ({
+  WorkItemHorizontalStackIllustration: () => {
     throw renderError;
   },
 }));
-vi.mock("./vertical-stack/workflow", () => ({
-  WorkflowVerticalStackIllustration: () => {
+vi.mock("./vertical-stack/work-item", () => ({
+  WorkItemVerticalStackIllustration: () => {
     throw renderError;
   },
 }));
@@ -135,7 +135,7 @@ describe("empty-state decorative illustration loading", () => {
       const onError = vi.fn();
       render(
         <ErrorBoundary onError={onError}>
-          <EmptyState assetKey="workflow" title="This render should fail" />
+          <EmptyState assetKey="work-item" title="This render should fail" />
         </ErrorBoundary>
       );
       expect(await screen.findByRole("alert")).toBeDefined();

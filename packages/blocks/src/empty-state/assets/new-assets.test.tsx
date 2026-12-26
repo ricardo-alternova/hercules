@@ -10,12 +10,7 @@ import { EmptyStateCompact } from "../compact-empty-state";
 import { EmptyStateDetailed } from "../detailed-empty-state";
 import type { HorizontalStackAssetType, VerticalStackAssetType } from "./asset-types";
 
-const COMPACT_KEYS = [
-  "activity",
-  "archive",
-  "comment",
-  "widget",
-] as const satisfies readonly HorizontalStackAssetType[];
+const COMPACT_KEYS = ["activity", "comment", "widget"] as const satisfies readonly HorizontalStackAssetType[];
 const DETAILED_KEYS = ["archive"] as const satisfies readonly VerticalStackAssetType[];
 
 const findIllustration = async (container: HTMLElement) => {

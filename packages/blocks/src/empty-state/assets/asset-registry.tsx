@@ -51,13 +51,9 @@ const lazyIllustration = (
 // Horizontal Stack Asset Registry
 export const HORIZONTAL_STACK_ASSETS: Record<HorizontalStackAssetType, LazyIllustration> = {
   activity: lazyIllustration(() => import("./horizontal-stack/activity"), "ActivityHorizontalStackIllustration"),
-  archive: lazyIllustration(() => import("./horizontal-stack/archive"), "ArchiveHorizontalStackIllustration"),
   comment: lazyIllustration(() => import("./horizontal-stack/comment"), "CommentHorizontalStackIllustration"),
-  customer: lazyIllustration(() => import("./horizontal-stack/customer"), "CustomerHorizontalStackIllustration"),
-  epic: lazyIllustration(() => import("./horizontal-stack/epic"), "EpicHorizontalStackIllustration"),
   estimate: lazyIllustration(() => import("./horizontal-stack/estimate"), "EstimateHorizontalStackIllustration"),
   export: lazyIllustration(() => import("./horizontal-stack/export"), "ExportHorizontalStackIllustration"),
-  intake: lazyIllustration(() => import("./horizontal-stack/intake"), "IntakeHorizontalStackIllustration"),
   label: lazyIllustration(() => import("./horizontal-stack/label"), "LabelHorizontalStackIllustration"),
   link: lazyIllustration(() => import("./horizontal-stack/link"), "LinkHorizontalStackIllustration"),
   members: lazyIllustration(() => import("./horizontal-stack/members"), "MembersHorizontalStackIllustration"),
@@ -66,40 +62,10 @@ export const HORIZONTAL_STACK_ASSETS: Record<HorizontalStackAssetType, LazyIllus
   priority: lazyIllustration(() => import("./horizontal-stack/priority"), "PriorityHorizontalStackIllustration"),
   project: lazyIllustration(() => import("./horizontal-stack/project"), "ProjectHorizontalStackIllustration"),
   "search-compact": lazyIllustration(() => import("./horizontal-stack/search"), "SearchHorizontalStackIllustration"),
-  settings: lazyIllustration(() => import("./horizontal-stack/settings"), "SettingsHorizontalStackIllustration"),
-  script: lazyIllustration(() => import("./horizontal-stack/script"), "ScriptHorizontalStackIllustration"),
-  state: lazyIllustration(() => import("./horizontal-stack/state"), "StateHorizontalStackIllustration"),
-  "state-square": lazyIllustration(
-    () => import("./horizontal-stack/state-square"),
-    "StateSquareHorizontalStackIllustration"
-  ),
-  template: lazyIllustration(() => import("./horizontal-stack/template"), "TemplateHorizontalStackIllustration"),
   token: lazyIllustration(() => import("./horizontal-stack/token"), "TokenHorizontalStackIllustration"),
   unknown: lazyIllustration(() => import("./horizontal-stack/unknown"), "UnknownHorizontalStackIllustration"),
-  update: lazyIllustration(() => import("./horizontal-stack/update"), "UpdateHorizontalStackIllustration"),
   webhook: lazyIllustration(() => import("./horizontal-stack/webhook"), "WebhookHorizontalStackIllustration"),
   "work-item": lazyIllustration(() => import("./horizontal-stack/work-item"), "WorkItemHorizontalStackIllustration"),
-  worklog: lazyIllustration(() => import("./horizontal-stack/worklog"), "WorklogHorizontalStackIllustration"),
-  workflow: lazyIllustration(() => import("./horizontal-stack/workflow"), "WorkflowHorizontalStackIllustration"),
-  "group-syncing": lazyIllustration(
-    () => import("./horizontal-stack/group-syncing"),
-    "GroupSyncingHorizontalStackIllustration"
-  ),
-  "runner-scripts": lazyIllustration(
-    () => import("./horizontal-stack/runner-scripts"),
-    "RunnerScriptsHorizontalStackIllustration"
-  ),
-  "runner-functions": lazyIllustration(
-    () => import("./horizontal-stack/runner-functions"),
-    "RunnerFunctionsHorizontalStackIllustration"
-  ),
-  "custom-properties": lazyIllustration(
-    () => import("./horizontal-stack/custom-properties"),
-    "CustomPropertiesHorizontalStackIllustration"
-  ),
-  "ai-skills": lazyIllustration(() => import("./horizontal-stack/ai-skills"), "AiSkillsHorizontalStackIllustration"),
-  "ai-agents": lazyIllustration(() => import("./horizontal-stack/ai-agents"), "AiAgentsHorizontalStackIllustration"),
-  memory: lazyIllustration(() => import("./horizontal-stack/memory"), "MemoryHorizontalStackIllustration"),
   widget: lazyIllustration(() => import("./horizontal-stack/widget"), "WidgetHorizontalStackIllustration"),
 };
 
@@ -119,33 +85,24 @@ export const VERTICAL_STACK_ASSETS: Record<VerticalStackAssetType, LazyIllustrat
     "ArchivedWorkItemVerticalStackIllustration"
   ),
   changelog: lazyIllustration(() => import("./vertical-stack/changelog"), "ChangelogVerticalStackIllustration"),
-  customer: lazyIllustration(() => import("./vertical-stack/customer"), "CustomerVerticalStackIllustration"),
   cycle: lazyIllustration(() => import("./vertical-stack/cycle"), "CycleVerticalStackIllustration"),
-  dashboard: lazyIllustration(() => import("./vertical-stack/dashboard"), "DashboardVerticalStackIllustration"),
   draft: lazyIllustration(() => import("./vertical-stack/draft"), "DraftVerticalStackIllustration"),
-  epic: lazyIllustration(() => import("./vertical-stack/epic"), "EpicVerticalStackIllustration"),
   "error-404": lazyIllustration(() => import("./vertical-stack/404-error"), "Error404VerticalStackIllustration"),
   inbox: lazyIllustration(() => import("./vertical-stack/inbox"), "InboxVerticalStackIllustration"),
-  initiative: lazyIllustration(() => import("./vertical-stack/initiative"), "InitiativeVerticalStackIllustration"),
   "invalid-link": lazyIllustration(
     () => import("./vertical-stack/invalid-link"),
     "InvalidLinkVerticalStackIllustration"
   ),
-  milestone: lazyIllustration(() => import("./vertical-stack/milestone"), "MilestoneVerticalStackIllustration"),
   module: lazyIllustration(() => import("./vertical-stack/module"), "ModuleVerticalStackIllustration"),
   "no-access": lazyIllustration(() => import("./vertical-stack/no-access"), "NoAccessVerticalStackIllustration"),
   page: lazyIllustration(() => import("./vertical-stack/page"), "PageVerticalStackIllustration"),
-  property: lazyIllustration(() => import("./vertical-stack/property"), "PropertyVerticalStackIllustration"),
   project: lazyIllustration(() => import("./vertical-stack/project"), "ProjectVerticalStackIllustration"),
   "server-error": lazyIllustration(
     () => import("./vertical-stack/server-error"),
     "ServerErrorVerticalStackIllustration"
   ),
-  stickies: lazyIllustration(() => import("./vertical-stack/stickies"), "StickiesVerticalStackIllustration"),
-  teamspace: lazyIllustration(() => import("./vertical-stack/teamspace"), "TeamspaceVerticalStackIllustration"),
   view: lazyIllustration(() => import("./vertical-stack/view"), "ViewVerticalStackIllustration"),
   "work-item": lazyIllustration(() => import("./vertical-stack/work-item"), "WorkItemVerticalStackIllustration"),
-  workflow: lazyIllustration(() => import("./vertical-stack/workflow"), "WorkflowVerticalStackIllustration"),
 };
 
 // Illustration Asset Registry
