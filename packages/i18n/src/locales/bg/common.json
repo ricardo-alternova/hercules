@@ -327,13 +327,9 @@
   "show_less": "Покажи по-малко",
   "no_data_yet": "Все още няма данни",
   "syncing": "Синхронизиране",
-  "add_work_item": "Добави работен елемент",
   "advanced_description_placeholder": "Натиснете '/' за команди",
   "create_work_item": "Създай работен елемент",
   "attachments": "Прикачени файлове",
-  "declining": "Отхвърляне",
-  "declined": "Отхвърлено",
-  "decline": "Отхвърли",
   "work_items": "Работни елементи",
   "add_link": "Добави връзка",
   "points": "Точки",
@@ -708,9 +704,7 @@
     "administration": "Администриране",
     "status": "Статус",
     "tooltip": {
-      "copy_to_clipboard": "Копиране в клипборда",
-      "created_on_date": "Създадено на {date}",
-      "priority": "Приоритет: {value}"
+      "copy_to_clipboard": "Копиране в клипборда"
     },
     "locked": "Заключено"
   },

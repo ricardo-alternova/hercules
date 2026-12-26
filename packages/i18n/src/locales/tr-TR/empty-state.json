@@ -85,14 +85,6 @@
       "title": "Henüz arşivlenmiş sayfa yok",
       "description": "Radarınızda olmayan sayfaları arşivleyin. Gerektiğinde buradan erişin."
     },
-    "intake_sidebar": {
-      "title": "Giriş isteklerini kaydedin",
-      "description": "Projenizin iş akışı içinde incelenmek, önceliklendirilmek ve takip edilmek üzere yeni istekler gönderin.",
-      "cta_primary": "Giriş isteği oluştur"
-    },
-    "intake_main": {
-      "title": "Ayrıntılarını görmek için bir Giriş iş öğesi seçin"
-    },
     "epics": {
       "title": "Karmaşık projeleri yapılandırılmış destanlara dönüştürün.",
       "description": "Bir destan, büyük hedefleri daha küçük, takip edilebilir görevlere organize etmenize yardımcı olur.",

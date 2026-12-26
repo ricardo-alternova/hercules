@@ -299,13 +299,6 @@
   },
   "disabled_project": {
     "empty_state": {
-      "inbox": {
-        "title": "L’Intake n’est pas activé pour le projet.",
-        "description": "L’Intake vous aide à gérer les demandes entrantes dans votre projet et à les ajouter comme éléments de travail dans votre flux. Activez l’Intake depuis les paramètres du projet pour gérer les demandes.",
-        "primary_button": {
-          "text": "Gérer les fonctionnalités"
-        }
-      },
       "cycle": {
         "title": "Les Cycles ne sont pas activés pour ce projet.",
         "description": "Découpez le travail en segments temporels, planifiez à rebours depuis la date d’échéance de votre projet pour définir les étapes, et progressez concrètement en équipe. Activez la fonctionnalité Cycles pour votre projet pour commencer à les utiliser.",

@@ -327,13 +327,9 @@
   "show_less": "Tampilkan lebih sedikit",
   "no_data_yet": "Belum ada data",
   "syncing": "Menyinkronkan",
-  "add_work_item": "Tambahkan item kerja",
   "advanced_description_placeholder": "Tekan '/' untuk perintah",
   "create_work_item": "Buat item kerja",
   "attachments": "Lampiran",
-  "declining": "Menolak",
-  "declined": "Ditolak",
-  "decline": "Tolak",
   "work_items": "Item kerja",
   "add_link": "Tambahkan tautan",
   "points": "Poin",
@@ -708,9 +704,7 @@
     "administration": "Administrasi",
     "status": "Status",
     "tooltip": {
-      "copy_to_clipboard": "Salin ke clipboard",
-      "created_on_date": "Dibuat pada {date}",
-      "priority": "Prioritas: {value}"
+      "copy_to_clipboard": "Salin ke clipboard"
     },
     "locked": "Terkunci"
   },

@@ -85,14 +85,6 @@
       "title": "Nog geen gearchiveerde pagina's",
       "description": "Archiveer pagina's die niet op je radar staan. Raadpleeg ze hier wanneer nodig."
     },
-    "intake_sidebar": {
-      "title": "Log intakeverzoeken",
-      "description": "Dien nieuwe verzoeken in om ze binnen de workflow van je project te laten beoordelen, prioriteren en volgen.",
-      "cta_primary": "Intakeverzoek aanmaken"
-    },
-    "intake_main": {
-      "title": "Selecteer een intakewerkitem om de details te bekijken"
-    },
     "epics": {
       "title": "Zet complexe projecten om in gestructureerde epics.",
       "description": "Met een epic organiseer je grote doelen in kleinere, volgbare taken.",

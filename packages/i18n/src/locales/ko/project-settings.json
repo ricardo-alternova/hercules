@@ -360,11 +360,6 @@
       "intake": {
         "intake_responsibility": "인테이크 책임",
         "intake_sources": "인테이크 소스",
-        "title": "접수",
-        "short_title": "접수",
-        "description": "워크플로를 방해하지 않고 비회원이 버그, 피드백 및 제안을 공유할 수 있도록 합니다.",
-        "toggle_title": "접수 활성화",
-        "toggle_description": "프로젝트 멤버가 앱 내에서 접수 요청을 생성할 수 있도록 허용합니다.",
         "toggle_tooltip_on": "프로젝트 관리자에게 활성화를 요청하세요.",
         "toggle_tooltip_off": "프로젝트 관리자에게 비활성화를 요청하세요.",
         "notify_assignee": {

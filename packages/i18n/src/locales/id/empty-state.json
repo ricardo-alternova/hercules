@@ -85,14 +85,6 @@
       "title": "Belum ada halaman yang diarsipkan",
       "description": "Arsipkan halaman yang tidak ada dalam radar Anda. Akses di sini saat dibutuhkan."
     },
-    "intake_sidebar": {
-      "title": "Catat permintaan Masuk",
-      "description": "Kirim permintaan baru untuk ditinjau, diprioritaskan, dan dilacak dalam alur kerja proyek Anda.",
-      "cta_primary": "Buat permintaan Masuk"
-    },
-    "intake_main": {
-      "title": "Pilih item kerja Masuk untuk melihat detailnya"
-    },
     "epics": {
       "title": "Ubah proyek kompleks menjadi epik terstruktur.",
       "description": "Epik membantu Anda mengorganisir tujuan besar menjadi tugas yang lebih kecil dan dapat dilacak.",

@@ -85,14 +85,6 @@
       "title": "Noch keine archivierten Seiten",
       "description": "Archivieren Sie Seiten, die nicht auf Ihrem Radar sind. Greifen Sie bei Bedarf hier darauf zu."
     },
-    "intake_sidebar": {
-      "title": "Intake-Anfragen protokollieren",
-      "description": "Senden Sie neue Anfragen zur Überprüfung, Priorisierung und Verfolgung innerhalb Ihres Projekt-Workflows.",
-      "cta_primary": "Intake-Anfrage erstellen"
-    },
-    "intake_main": {
-      "title": "Wählen Sie ein Intake-Arbeitselement aus, um seine Details anzuzeigen"
-    },
     "epics": {
       "title": "Verwandeln Sie komplexe Projekte in strukturierte Epics.",
       "description": "Ein Epic hilft Ihnen, große Ziele in kleinere, nachverfolgbare Aufgaben zu organisieren.",

@@ -85,14 +85,6 @@
       "title": "No archived pages yet",
       "description": "Archive pages not on your radar. Access them here when needed."
     },
-    "intake_sidebar": {
-      "title": "Log Intake requests",
-      "description": "Submit new requests to be reviewed, prioritized, and tracked within your project's workflow.",
-      "cta_primary": "Create Intake request"
-    },
-    "intake_main": {
-      "title": "Select an Intake work item to view its details"
-    },
     "epics": {
       "title": "Turn complex projects into structured epics.",
       "description": "An epic helps you organize big goals into smaller, trackable tasks.",

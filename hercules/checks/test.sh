@@ -643,7 +643,7 @@ compat_build_test() (
     AGENT_RESULT='AGENT PASS (1 facts compared, 0 listed deltas)'
     MCP_RESULT='MCP PASS (10 cases)'
     EXIT_RESULT='EXIT PASS (synthetic, 12 steps)'
-    SI4_RESULT='SI-4 PASS: telemetry on, 11 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2'
+    SI4_RESULT='SI-4 PASS: telemetry on, 10 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2'
     compat_build_and_run || return 1
     for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt; do
         cmp -s "$work/compat/$name" "$rec/compat/$name" || return 1
@@ -1884,7 +1884,7 @@ planted_two='CONNECT port=8443 from=10.0.0.2 host=api.github.com planted=yes'
 unsolicited='CONNECT port=443 from=10.0.0.3 host=api.github.com planted=no'
 si4_case() {
     local name=$1 want=$2 output code=0
-    output=$(si4_verdict "$3" "$4" 10.0.0.2 11) || code=$?
+    output=$(si4_verdict "$3" "$4" 10.0.0.2 10) || code=$?
     local want_code=1
     [[ $want == 'SI-4 PASS: '* ]] && want_code=0
     if [[ $output == *"$want"* ]] && (( (code != 0) == want_code )); then
@@ -1895,7 +1895,7 @@ si4_case() {
     fi
 }
 si4_case "SI-4 accepts both planted connections and no vendor connection" \
-    'SI-4 PASS: telemetry on, 11 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2' \
+    'SI-4 PASS: telemetry on, 10 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2' \
     "" "$planted_one"$'\n'"$planted_two"
 for bad_log in "" "$planted_one" "$planted_two"; do
     si4_case "SI-4 fails as harness when planted connections are missing" \

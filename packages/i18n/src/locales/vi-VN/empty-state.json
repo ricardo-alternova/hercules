@@ -85,14 +85,6 @@
       "title": "Chưa có trang được lưu trữ",
       "description": "Lưu trữ các trang không nằm trong tầm quan sát của bạn. Truy cập chúng ở đây khi cần."
     },
-    "intake_sidebar": {
-      "title": "Ghi lại yêu cầu Tiếp nhận",
-      "description": "Gửi các yêu cầu mới để được xem xét, ưu tiên và theo dõi trong quy trình làm việc của dự án.",
-      "cta_primary": "Tạo yêu cầu Tiếp nhận"
-    },
-    "intake_main": {
-      "title": "Chọn một mục công việc Tiếp nhận để xem chi tiết của nó"
-    },
     "epics": {
       "title": "Biến các dự án phức tạp thành các câu chuyện sử thi có cấu trúc.",
       "description": "Một câu chuyện sử thi giúp bạn tổ chức các mục tiêu lớn thành các nhiệm vụ nhỏ hơn, có thể theo dõi.",

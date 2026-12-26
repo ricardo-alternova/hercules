@@ -85,14 +85,6 @@
       "title": "Jeszcze brak zarchiwizowanych stron",
       "description": "Archiwizuj strony, które nie są na Twoim radarze. Uzyskaj do nich dostęp tutaj, gdy będzie to potrzebne."
     },
-    "intake_sidebar": {
-      "title": "Rejestruj zgłoszenia przyjmowane",
-      "description": "Przesyłaj nowe zgłoszenia do przeglądu, ustalania priorytetów i śledzenia w ramach przepływu pracy Twojego projektu.",
-      "cta_primary": "Utwórz zgłoszenie przyjmowane"
-    },
-    "intake_main": {
-      "title": "Wybierz element roboczy Intake, aby wyświetlić jego szczegóły"
-    },
     "epics": {
       "title": "Przekształć złożone projekty w uporządkowane epiki.",
       "description": "Epik pomaga organizować duże cele w mniejsze, śledzone zadania.",

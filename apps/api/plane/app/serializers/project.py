@@ -36,7 +36,8 @@ class ProjectSerializer(BaseSerializer):
         model = Project
         fields = "__all__"
         # Audit fields are set server-side by BaseModel.save().
-        read_only_fields = ["workspace", "deleted_at", "created_by", "updated_by"]
+        # Preserve the stored intake flag for Plane.
+        read_only_fields = ["workspace", "deleted_at", "created_by", "updated_by", "intake_view"]
 
     def validate_estimate(self, value):
         # Only this project's own estimate (or null) can be linked

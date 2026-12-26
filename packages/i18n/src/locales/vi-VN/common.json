@@ -327,13 +327,9 @@
   "show_less": "Hiển thị ít hơn",
   "no_data_yet": "Chưa có dữ liệu",
   "syncing": "Đang đồng bộ",
-  "add_work_item": "Thêm mục công việc",
   "advanced_description_placeholder": "Nhấn '/' để sử dụng lệnh",
   "create_work_item": "Tạo mục công việc",
   "attachments": "Tệp đính kèm",
-  "declining": "Đang từ chối",
-  "declined": "Đã từ chối",
-  "decline": "Từ chối",
   "work_items": "Mục công việc",
   "add_link": "Thêm liên kết",
   "points": "Điểm",
@@ -708,9 +704,7 @@
     "administration": "Quản trị",
     "status": "Trạng thái",
     "tooltip": {
-      "copy_to_clipboard": "Sao chép vào bảng tạm",
-      "created_on_date": "Được tạo vào {date}",
-      "priority": "Ưu tiên: {value}"
+      "copy_to_clipboard": "Sao chép vào bảng tạm"
     },
     "locked": "Đã khóa"
   },

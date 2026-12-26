@@ -327,13 +327,9 @@
   "show_less": "Minder tonen",
   "no_data_yet": "Nog geen gegevens",
   "syncing": "Synchroniseren",
-  "add_work_item": "Werkitem toevoegen",
   "advanced_description_placeholder": "Druk op '/' voor commando's",
   "create_work_item": "Werkitem aanmaken",
   "attachments": "Bijlagen",
-  "declining": "Weigeren",
-  "declined": "Geweigerd",
-  "decline": "Weigeren",
   "work_items": "Werkitems",
   "add_link": "Koppeling toevoegen",
   "points": "Punten",
@@ -708,9 +704,7 @@
     "administration": "Beheer",
     "status": "Status",
     "tooltip": {
-      "copy_to_clipboard": "Kopiëren naar klembord",
-      "created_on_date": "Aangemaakt op {date}",
-      "priority": "Prioriteit: {value}"
+      "copy_to_clipboard": "Kopiëren naar klembord"
     },
     "locked": "Vergrendeld"
   },

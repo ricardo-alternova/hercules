@@ -327,13 +327,9 @@
   "show_less": "간략히 보기",
   "no_data_yet": "아직 데이터 없음",
   "syncing": "동기화 중",
-  "add_work_item": "작업 항목 추가",
   "advanced_description_placeholder": "명령어를 위해 '/'를 누르세요",
   "create_work_item": "작업 항목 생성",
   "attachments": "첨부 파일",
-  "declining": "거절 중",
-  "declined": "거절됨",
-  "decline": "거절",
   "work_items": "작업 항목",
   "add_link": "링크 추가",
   "points": "포인트",
@@ -708,9 +704,7 @@
     "administration": "관리",
     "status": "상태",
     "tooltip": {
-      "copy_to_clipboard": "클립보드에 복사",
-      "created_on_date": "생성일: {date}",
-      "priority": "우선순위: {value}"
+      "copy_to_clipboard": "클립보드에 복사"
     },
     "locked": "잠김"
   },

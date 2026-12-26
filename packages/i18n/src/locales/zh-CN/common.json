@@ -327,13 +327,9 @@
   "show_less": "显示更少",
   "no_data_yet": "暂无数据",
   "syncing": "同步中",
-  "add_work_item": "添加工作项",
   "advanced_description_placeholder": "按'/'使用命令",
   "create_work_item": "创建工作项",
   "attachments": "附件",
-  "declining": "拒绝中",
-  "declined": "已拒绝",
-  "decline": "拒绝",
   "work_items": "工作项",
   "add_link": "添加链接",
   "points": "点数",
@@ -708,9 +704,7 @@
     "administration": "管理",
     "status": "状态",
     "tooltip": {
-      "copy_to_clipboard": "复制到剪贴板",
-      "created_on_date": "创建于 {date}",
-      "priority": "优先级：{value}"
+      "copy_to_clipboard": "复制到剪贴板"
     },
     "locked": "已锁定"
   },

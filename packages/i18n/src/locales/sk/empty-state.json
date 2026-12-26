@@ -85,14 +85,6 @@
       "title": "Zatiaľ žiadne archivované stránky",
       "description": "Archivujte stránky, ktoré nie sú na vašom radare. Pristúpte k nim tu, keď budete potrebovať."
     },
-    "intake_sidebar": {
-      "title": "Zaznamenajte príchodzí požiadavky",
-      "description": "Odosielajte nové požiadavky na preskúmanie, stanovenie priorít a sledovanie v rámci pracovného postupu vášho projektu.",
-      "cta_primary": "Vytvoriť príchodzí požiadavku"
-    },
-    "intake_main": {
-      "title": "Vyberte príchodzí pracovnú položku na zobrazenie jej podrobností"
-    },
     "epics": {
       "title": "Premeňte zložité projekty na štruktúrované epiky.",
       "description": "Epik vám pomôže organizovať veľké ciele do menších, sledovateľných úloh.",

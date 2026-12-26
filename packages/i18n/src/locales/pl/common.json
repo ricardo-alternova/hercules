@@ -327,13 +327,9 @@
   "show_less": "Pokaż mniej",
   "no_data_yet": "Brak danych",
   "syncing": "Synchronizowanie",
-  "add_work_item": "Dodaj element pracy",
   "advanced_description_placeholder": "Naciśnij '/' aby wywołać polecenia",
   "create_work_item": "Utwórz element pracy",
   "attachments": "Załączniki",
-  "declining": "Odrzucanie",
-  "declined": "Odrzucono",
-  "decline": "Odrzuć",
   "work_items": "Elementy pracy",
   "add_link": "Dodaj link",
   "points": "Punkty",
@@ -708,9 +704,7 @@
     "administration": "Administracja",
     "status": "Status",
     "tooltip": {
-      "copy_to_clipboard": "Kopiuj do schowka",
-      "created_on_date": "Utworzono dnia {date}",
-      "priority": "Priorytet: {value}"
+      "copy_to_clipboard": "Kopiuj do schowka"
     },
     "locked": "Zablokowane"
   },

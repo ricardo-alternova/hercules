@@ -327,13 +327,9 @@
   "show_less": "Mostra meno",
   "no_data_yet": "Nessun dato disponibile",
   "syncing": "Sincronizzazione in corso",
-  "add_work_item": "Aggiungi elemento di lavoro",
   "advanced_description_placeholder": "Premi '/' per i comandi",
   "create_work_item": "Crea elemento di lavoro",
   "attachments": "Allegati",
-  "declining": "Rifiuto in corso",
-  "declined": "Rifiutato",
-  "decline": "Rifiuta",
   "work_items": "Elementi di lavoro",
   "add_link": "Aggiungi link",
   "points": "Punti",
@@ -708,9 +704,7 @@
     "administration": "Amministrazione",
     "status": "Stato",
     "tooltip": {
-      "copy_to_clipboard": "Copia negli appunti",
-      "created_on_date": "Creato il {date}",
-      "priority": "Priorità: {value}"
+      "copy_to_clipboard": "Copia negli appunti"
     },
     "locked": "Bloccato"
   },

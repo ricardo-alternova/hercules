@@ -327,13 +327,9 @@
   "show_less": "Показати менше",
   "no_data_yet": "Поки що немає даних",
   "syncing": "Синхронізація",
-  "add_work_item": "Додати робочу одиницю",
   "advanced_description_placeholder": "Натисніть '/' для команд",
   "create_work_item": "Створити робочу одиницю",
   "attachments": "Вкладення",
-  "declining": "Відхилення",
-  "declined": "Відхилено",
-  "decline": "Відхилити",
   "work_items": "Робочі одиниці",
   "add_link": "Додати посилання",
   "points": "Бали",
@@ -708,9 +704,7 @@
     "administration": "Адміністрування",
     "status": "Статус",
     "tooltip": {
-      "copy_to_clipboard": "Скопіювати в буфер обміну",
-      "created_on_date": "Створено {date}",
-      "priority": "Пріоритет: {value}"
+      "copy_to_clipboard": "Скопіювати в буфер обміну"
     },
     "locked": "Заблоковано"
   },

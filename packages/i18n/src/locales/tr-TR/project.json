@@ -299,13 +299,6 @@
   },
   "disabled_project": {
     "empty_state": {
-      "inbox": {
-        "title": "Talep bu proje için etkin değil.",
-        "description": "Talep, projenize gelen istekleri yönetmenize ve bunları iş akışınıza iş öğesi olarak eklemenize yardımcı olur. İstekleri yönetmek için proje ayarlarından talebi etkinleştirin.",
-        "primary_button": {
-          "text": "Özellikleri yönet"
-        }
-      },
       "cycle": {
         "title": "Döngüler bu proje için etkin değil.",
         "description": "İşleri zaman dilimlerine bölün, proje son teslim tarihinden geriye çalışarak tarihler belirleyin ve takım olarak somut ilerleme kaydedin. Döngüleri kullanmaya başlamak için projenizde döngü özelliğini etkinleştirin.",

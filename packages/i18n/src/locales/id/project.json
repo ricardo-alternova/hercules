@@ -299,13 +299,6 @@
   },
   "disabled_project": {
     "empty_state": {
-      "inbox": {
-        "title": "Intake tidak diaktifkan untuk proyek ini.",
-        "description": "Intake membantu Anda mengelola permintaan yang masuk ke proyek Anda dan menambahkannya sebagai item kerja dalam alur kerja Anda. Aktifkan intake dari pengaturan proyek untuk mengelola permintaan.",
-        "primary_button": {
-          "text": "Kelola fitur"
-        }
-      },
       "cycle": {
         "title": "Siklus tidak diaktifkan untuk proyek ini.",
         "description": "Pecah pekerjaan menjadi bagian yang dibatasi waktu, kerjakan mundur dari tenggat waktu proyek Anda untuk menetapkan tanggal, dan buat kemajuan nyata sebagai tim. Aktifkan fitur siklus untuk proyek Anda agar dapat mulai menggunakannya.",

@@ -299,13 +299,6 @@
   },
   "disabled_project": {
     "empty_state": {
-      "inbox": {
-        "title": "Příjem není povolen",
-        "description": "Aktivujte příjem v nastavení projektu pro správu požadavků.",
-        "primary_button": {
-          "text": "Spravovat funkce"
-        }
-      },
       "cycle": {
         "title": "Cykly nejsou povoleny",
         "description": "Aktivujte cykly pro časové ohraničení práce.",

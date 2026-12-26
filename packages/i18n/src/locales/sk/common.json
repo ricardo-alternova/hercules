@@ -327,13 +327,9 @@
   "show_less": "Zobraziť menej",
   "no_data_yet": "Zatiaľ žiadne dáta",
   "syncing": "Synchronizácia",
-  "add_work_item": "Pridať pracovnú položku",
   "advanced_description_placeholder": "Stlačte '/' pre príkazy",
   "create_work_item": "Vytvoriť pracovnú položku",
   "attachments": "Prílohy",
-  "declining": "Odmietanie",
-  "declined": "Odmietnuté",
-  "decline": "Odmietnuť",
   "work_items": "Pracovné položky",
   "add_link": "Pridať odkaz",
   "points": "Body",
@@ -708,9 +704,7 @@
     "administration": "Správa",
     "status": "Stav",
     "tooltip": {
-      "copy_to_clipboard": "Kopírovať do schránky",
-      "created_on_date": "Vytvorené dňa {date}",
-      "priority": "Priorita: {value}"
+      "copy_to_clipboard": "Kopírovať do schránky"
     },
     "locked": "Uzamknuté"
   },

@@ -299,13 +299,6 @@
   },
   "disabled_project": {
     "empty_state": {
-      "inbox": {
-        "title": "Intake is not enabled for the project.",
-        "description": "Intake helps you manage incoming requests to your project and add them as work items in your workflow. Enable intake from project settings to manage requests.",
-        "primary_button": {
-          "text": "Manage features"
-        }
-      },
       "cycle": {
         "title": "Cycles is not enabled for this project.",
         "description": "Break work down by timeboxed chunks, work backwards from your project deadline to set dates, and make tangible progress as a team. Enable the cycles feature for your project to start using them.",

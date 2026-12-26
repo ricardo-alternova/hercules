@@ -60,11 +60,6 @@ from .member import (
     WorkspaceMemberLiteAPIEndpoint,
 )
 
-from .intake import (
-    IntakeIssueListCreateAPIEndpoint,
-    IntakeIssueDetailAPIEndpoint,
-)
-
 from .asset import UserAssetEndpoint, UserServerAssetEndpoint, GenericAssetEndpoint
 
 from .user import UserEndpoint

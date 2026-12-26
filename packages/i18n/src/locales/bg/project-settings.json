@@ -360,11 +360,6 @@
       "intake": {
         "intake_responsibility": "Отговорност за Intake",
         "intake_sources": "Източници за Intake",
-        "title": "Intake",
-        "short_title": "Intake",
-        "description": "Позволете на хора извън екипа да споделят грешки, обратна връзка и предложения, без да нарушават работния ви процес.",
-        "toggle_title": "Активиране на Intake",
-        "toggle_description": "Позволете на членовете на проекта да създават заявки за Intake в приложението.",
         "toggle_tooltip_on": "Помолете администратора на проекта да включи тази функция.",
         "toggle_tooltip_off": "Помолете администратора на проекта да изключи тази функция.",
         "notify_assignee": {

@@ -33,10 +33,6 @@ app.conf.beat_schedule = {
         "task": "plane.bgtasks.email_notification_task.stack_email_notification",
         "schedule": crontab(minute="*/5"),  # Every 5 minutes
     },
-    "check-every-five-minutes-to-unsnooze-intake-issues": {
-        "task": "plane.bgtasks.issue_automation_task.unsnooze_expired_intake_issues",
-        "schedule": crontab(minute="*/5"),  # Every 5 minutes
-    },
     # Occurs once every day
     "check-every-day-to-delete-hard-delete": {
         "task": "plane.bgtasks.deletion_task.hard_delete",

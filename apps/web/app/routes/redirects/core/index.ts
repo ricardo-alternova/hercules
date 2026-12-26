@@ -20,10 +20,6 @@ export const coreRedirectRoutes: RouteConfigEntry[] = [
   // → /settings/profile/api-tokens
   route(":workspaceSlug/settings/api-tokens", "routes/redirects/core/api-tokens.tsx"),
 
-  // Inbox redirect: /:workspaceSlug/projects/:projectId/inbox
-  // → /:workspaceSlug/projects/:projectId/intake
-  route(":workspaceSlug/projects/:projectId/inbox", "routes/redirects/core/inbox.tsx"),
-
   // ========================================================================
   // AUTHENTICATION REDIRECTS
   // ========================================================================

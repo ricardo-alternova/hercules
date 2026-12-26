@@ -299,13 +299,6 @@
   },
   "disabled_project": {
     "empty_state": {
-      "inbox": {
-        "title": "Eingang ist nicht aktiviert",
-        "description": "Aktivieren Sie den Eingang in den Projekteinstellungen, um Anfragen zu verwalten.",
-        "primary_button": {
-          "text": "Funktionen verwalten"
-        }
-      },
       "cycle": {
         "title": "Zyklen sind nicht aktiviert",
         "description": "Aktivieren Sie Zyklen, um Arbeit zeitlich zu begrenzen.",

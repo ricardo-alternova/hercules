@@ -28,7 +28,6 @@ def paginated_urls(workspace, create_user):
         f"{base}/v2/issues/",
         f"{base}/issues/{issue.id}/versions/",
         f"{base}/work-items/{issue.id}/description-versions/",
-        f"{base}/intake-work-items/{issue.id}/description-versions/",
     ]
 
 

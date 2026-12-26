@@ -299,13 +299,6 @@
   },
   "disabled_project": {
     "empty_state": {
-      "inbox": {
-        "title": "Funcția Cereri nu este activată pentru proiect.",
-        "description": "Funcția Cereri te ajută să gestionezi cererile care vin în proiectul tău și să le adaugi ca activități în fluxul tău. Activează Cereri din setările proiectului pentru a gestiona cererile.",
-        "primary_button": {
-          "text": "Gestionează funcțiile"
-        }
-      },
       "cycle": {
         "title": "Funcția Cicluri nu este activată pentru acest proiect.",
         "description": "Împarte munca în intervale de timp, pleacă de la termenul limită al proiectului pentru a seta date și progresează vizibil ca echipă. Activează funcția de cicluri pentru a începe să o folosești.",

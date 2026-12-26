@@ -12,7 +12,6 @@ import {
   EditOutline,
   HomeOutline,
   InboxOutline,
-  IntakeOutline,
   ModuleOutline,
   ProjectsOutline,
   SettingsOutline,
@@ -53,7 +52,6 @@ export type TPowerKNavigationCommandKeys =
   | "open_project_view"
   | "nav_project_views"
   | "nav_project_pages"
-  | "nav_project_intake"
   | "nav_project_archives"
   | "open_project_setting"
   | "nav_project_settings";
@@ -441,24 +439,6 @@ export const usePowerKNavigationCommandsRecord = (): Record<TPowerKNavigationCom
         ]),
       isEnabled: (ctx) => baseProjectConditions(ctx) && !!getContextProject(ctx)?.page_view,
       isVisible: (ctx) => baseProjectConditions(ctx) && !!getContextProject(ctx)?.page_view,
-      closeOnSelect: true,
-    },
-    nav_project_intake: {
-      id: "nav_project_intake",
-      type: "action",
-      group: "navigation",
-      i18n_title: "power_k.navigation_actions.nav_project_intake",
-      icon: IntakeOutline,
-      keySequence: "gk",
-      action: (ctx) =>
-        handlePowerKNavigate(ctx, [
-          ctx.params.workspaceSlug?.toString(),
-          "projects",
-          ctx.params.projectId?.toString(),
-          "intake",
-        ]),
-      isEnabled: (ctx) => baseProjectConditions(ctx) && !!getContextProject(ctx)?.inbox_view,
-      isVisible: (ctx) => baseProjectConditions(ctx) && !!getContextProject(ctx)?.inbox_view,
       closeOnSelect: true,
     },
     nav_project_archives: {

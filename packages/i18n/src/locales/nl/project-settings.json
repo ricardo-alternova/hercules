@@ -360,11 +360,6 @@
       "intake": {
         "intake_responsibility": "Intakeverantwoordelijkheid",
         "intake_sources": "Intakebronnen",
-        "title": "Intake",
-        "short_title": "Intake",
-        "description": "Laat niet-leden bugs, feedback en suggesties delen zonder je workflow te verstoren.",
-        "toggle_title": "Intake inschakelen",
-        "toggle_description": "Laat projectleden in-app intakeverzoeken aanmaken.",
         "toggle_tooltip_on": "Vraag je projectbeheerder om dit aan te zetten.",
         "toggle_tooltip_off": "Vraag je projectbeheerder om dit uit te zetten.",
         "notify_assignee": {

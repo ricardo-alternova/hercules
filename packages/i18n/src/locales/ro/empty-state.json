@@ -85,14 +85,6 @@
       "title": "Încă nu există pagini arhivate",
       "description": "Arhivați paginile care nu sunt în radar-ul dvs. Accesați-le aici când este necesar."
     },
-    "intake_sidebar": {
-      "title": "Înregistrați solicitări de Admitere",
-      "description": "Trimiteți solicitări noi pentru a fi revizuite, prioritizate și urmărite în cadrul fluxului de lucru al proiectului dvs.",
-      "cta_primary": "Creați solicitare de Admitere"
-    },
-    "intake_main": {
-      "title": "Selectați un element de lucru de Admitere pentru a vedea detaliile"
-    },
     "epics": {
       "title": "Transformați proiecte complexe în epopei structurate.",
       "description": "O epopeie vă ajută să organizați obiective mari în sarcini mai mici, urmăribile.",

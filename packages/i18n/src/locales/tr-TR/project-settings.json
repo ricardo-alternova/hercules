@@ -360,11 +360,6 @@
       "intake": {
         "intake_responsibility": "Alım sorumluluğu",
         "intake_sources": "Alım kaynakları",
-        "title": "Alım",
-        "short_title": "Alım",
-        "description": "Üye olmayanların hataları, geri bildirimleri ve önerileri paylaşmasına izin verin; iş akışınızı aksatmadan.",
-        "toggle_title": "Alımı etkinleştir",
-        "toggle_description": "Proje üyelerinin uygulama içinde alım talepleri oluşturmasına izin verin.",
         "toggle_tooltip_on": "Proje Yöneticinizden bunu açmasını isteyin.",
         "toggle_tooltip_off": "Proje Yöneticinizden bunu kapatmasını isteyin.",
         "notify_assignee": {

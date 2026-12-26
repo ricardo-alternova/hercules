@@ -360,11 +360,6 @@
       "intake": {
         "intake_responsibility": "Odpowiedzialność za przyjęcie",
         "intake_sources": "Źródła przyjęć",
-        "title": "Odbiór",
-        "short_title": "Odbiór",
-        "description": "Pozwól osobom niebędącym członkami dzielić się błędami, opiniami i sugestiami; bez zakłócania przepływu pracy.",
-        "toggle_title": "Włącz odbiór",
-        "toggle_description": "Pozwól członkom projektu tworzyć żądania odbioru w aplikacji.",
         "toggle_tooltip_on": "Poproś administratora projektu o włączenie.",
         "toggle_tooltip_off": "Poproś administratora projektu o wyłączenie.",
         "notify_assignee": {

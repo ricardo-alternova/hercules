@@ -327,13 +327,9 @@
   "show_less": "Daha az göster",
   "no_data_yet": "Henüz veri yok",
   "syncing": "Senkronize ediliyor",
-  "add_work_item": "İş öğesi ekle",
   "advanced_description_placeholder": "Komutlar için '/' tuşuna basın",
   "create_work_item": "İş öğesi oluştur",
   "attachments": "Ekler",
-  "declining": "Reddediliyor",
-  "declined": "Reddedildi",
-  "decline": "Reddet",
   "work_items": "İş Öğeleri",
   "add_link": "Bağlantı ekle",
   "points": "Puanlar",
@@ -708,9 +704,7 @@
     "administration": "Yönetim",
     "status": "Durum",
     "tooltip": {
-      "copy_to_clipboard": "Panoya kopyala",
-      "created_on_date": "Oluşturulma tarihi: {date}",
-      "priority": "Öncelik: {value}"
+      "copy_to_clipboard": "Panoya kopyala"
     },
     "locked": "Kilitli"
   },

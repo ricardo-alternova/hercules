@@ -28,7 +28,6 @@ from plane.bgtasks.webhook_task import model_activity, webhook_activity
 from plane.db.models import (
     UserFavorite,
     DeployBoard,
-    Intake,
     Project,
     ProjectIdentifier,
     ProjectMember,
@@ -348,7 +347,6 @@ class ProjectViewSet(BaseViewSet):
         workspace = Workspace.objects.get(slug=slug)
 
         project = Project.objects.get(pk=pk, workspace__slug=slug)
-        intake_view = request.data.get("inbox_view", project.intake_view)
         current_instance = json.dumps(ProjectSerializer(project).data, cls=DjangoJSONEncoder)
         if project.archived_at:
             return Response(
@@ -358,21 +356,13 @@ class ProjectViewSet(BaseViewSet):
 
         serializer = ProjectSerializer(
             project,
-            data={**request.data, "intake_view": intake_view},
+            data=request.data,
             context={"workspace_id": workspace.id},
             partial=True,
         )
 
         if serializer.is_valid():
             serializer.save()
-            if intake_view:
-                intake = Intake.objects.filter(project=project, is_default=True).first()
-                if not intake:
-                    Intake.objects.create(
-                        name=f"{project.name} Intake",
-                        project=project,
-                        is_default=True,
-                    )
 
             project = self.get_queryset().filter(pk=serializer.data["id"]).first()
 

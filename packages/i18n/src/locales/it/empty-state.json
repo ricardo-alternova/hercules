@@ -85,14 +85,6 @@
       "title": "Nessuna pagina archiviata ancora",
       "description": "Archivia le pagine non nel tuo radar. Accedi a esse qui quando necessario."
     },
-    "intake_sidebar": {
-      "title": "Registra richieste di Intake",
-      "description": "Invia nuove richieste da rivedere, dare priorità e tracciare all'interno del flusso di lavoro del tuo progetto.",
-      "cta_primary": "Crea richiesta di Intake"
-    },
-    "intake_main": {
-      "title": "Seleziona un elemento di lavoro di Intake per visualizzarne i dettagli"
-    },
     "epics": {
       "title": "Trasforma progetti complessi in epiche strutturate.",
       "description": "Un'epica ti aiuta a organizzare grandi obiettivi in attività più piccole e tracciabili.",

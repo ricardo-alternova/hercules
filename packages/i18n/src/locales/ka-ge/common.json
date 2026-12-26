@@ -327,13 +327,9 @@
   "show_less": "ნაკლების ჩვენება",
   "no_data_yet": "ჯერ მონაცემები არ არის",
   "syncing": "სინქრონიზაცია",
-  "add_work_item": "სამუშაო ელემენტის დამატება",
   "advanced_description_placeholder": "დააჭირეთ '/' ბრძანებებისთვის",
   "create_work_item": "სამუშაო ელემენტის შექმნა",
   "attachments": "დანართები",
-  "declining": "უარყოფა",
-  "declined": "უარყოფილი",
-  "decline": "უარყოფა",
   "work_items": "სამუშაო ელემენტები",
   "add_link": "ბმულის დამატება",
   "points": "ქულები",
@@ -708,9 +704,7 @@
     "administration": "Administration",
     "status": "სტატუსი",
     "tooltip": {
-      "copy_to_clipboard": "ბუფერში კოპირება",
-      "created_on_date": "შექმნილია {date}",
-      "priority": "პრიორიტეტი: {value}"
+      "copy_to_clipboard": "ბუფერში კოპირება"
     },
     "locked": "დაბლოკილი"
   },

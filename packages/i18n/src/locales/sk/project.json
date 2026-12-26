@@ -299,13 +299,6 @@
   },
   "disabled_project": {
     "empty_state": {
-      "inbox": {
-        "title": "Príjem nie je povolený",
-        "description": "Aktivujte príjem v nastaveniach projektu pre správu požiadaviek.",
-        "primary_button": {
-          "text": "Spravovať funkcie"
-        }
-      },
       "cycle": {
         "title": "Cykly nie sú povolené",
         "description": "Aktivujte cykly pre časové ohraničenie práce.",

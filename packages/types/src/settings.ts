@@ -26,7 +26,6 @@ export type TProjectSettingsTabs =
   | "features_modules"
   | "features_views"
   | "features_pages"
-  | "features_intake"
   | "states"
   | "labels"
   | "estimates"

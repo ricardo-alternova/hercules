@@ -9,7 +9,7 @@ A restricted guest is a project member with the GUEST role on a project where
 sees the work items they created:
 
 * issue-level reads (list/total_count, external-id lookup, detail, identifier
-  lookup, search, cycle/module issue lists, intake list/detail) only return
+  lookup, search, cycle/module issue lists) only return
   their own work items;
 * sub-resource requests (links, comments, activities, attachments, relations)
   on a work item they cannot view return 404;
@@ -29,8 +29,6 @@ from plane.db.models import (
     Cycle,
     CycleIssue,
     FileAsset,
-    Intake,
-    IntakeIssue,
     Issue,
     IssueActivity,
     IssueComment,
@@ -1460,142 +1458,3 @@ class TestCycleIssueDetailGuestScope:
     ):
         response = api_key_client.get(_cycle_issue_detail_url(workspace, project, cycle, foreign_issue))
         assert response.status_code == status.HTTP_200_OK
-
-
-# ---------------------------------------------------------------------------
-# 21. Intake work items -- IntakeIssueListCreateAPIEndpoint.get / IntakeIssueDetailAPIEndpoint.get
-# ---------------------------------------------------------------------------
-
-
-@pytest.fixture
-def intake(db, workspace, project):
-    project.intake_view = True
-    project.save(update_fields=["intake_view"])
-    return Intake.objects.create(name="Intake", project=project, workspace=workspace, is_default=True)
-
-
-def _make_intake_issue(workspace, project, intake, issue, created_by):
-    intake_issue = IntakeIssue(intake=intake, issue=issue, project=project, workspace=workspace)
-    intake_issue.save(created_by_id=created_by.id)
-    return intake_issue
-
-
-@pytest.fixture
-def own_intake_issue(db, workspace, project, intake, own_issue, guest_user):
-    return _make_intake_issue(workspace, project, intake, own_issue, guest_user)
-
-
-@pytest.fixture
-def foreign_intake_issue(db, workspace, project, intake, foreign_issue, create_user):
-    return _make_intake_issue(workspace, project, intake, foreign_issue, create_user)
-
-
-def _intake_issues_url(workspace, project):
-    return f"/api/v1/workspaces/{workspace.slug}/projects/{project.id}/intake-issues/"
-
-
-def _intake_issue_detail_url(workspace, project, issue):
-    return f"{_intake_issues_url(workspace, project)}{issue.id}/"
-
-
-@pytest.mark.contract
-class TestIntakeIssueGuestScope:
-    @pytest.mark.django_db
-    def test_guest_list_excludes_foreign_intake_issue(
-        self, guest_client, workspace, project, own_intake_issue, foreign_intake_issue
-    ):
-        response = guest_client.get(_intake_issues_url(workspace, project))
-        assert response.status_code == status.HTTP_200_OK, f"Got {response.status_code}: {response.data!r}"
-        assert {str(row["id"]) for row in response.data["results"]} == {str(own_intake_issue.id)}
-
-    @pytest.mark.django_db
-    def test_guest_denied_foreign_intake_issue_detail(
-        self, guest_client, workspace, project, foreign_issue, foreign_intake_issue
-    ):
-        response = guest_client.get(_intake_issue_detail_url(workspace, project, foreign_issue))
-        assert response.status_code == status.HTTP_404_NOT_FOUND, f"Got {response.status_code}: {response.data!r}"
-
-    @pytest.mark.django_db
-    def test_guest_allowed_own_intake_issue_detail(self, guest_client, workspace, project, own_issue, own_intake_issue):
-        response = guest_client.get(_intake_issue_detail_url(workspace, project, own_issue))
-        assert response.status_code == status.HTTP_200_OK
-        assert str(response.data["id"]) == str(own_intake_issue.id)
-
-    @pytest.mark.django_db
-    def test_guest_with_view_all_sees_every_intake_issue(
-        self, guest_client, workspace, project, foreign_issue, own_intake_issue, foreign_intake_issue
-    ):
-        _enable_guest_view_all(project)
-        response = guest_client.get(_intake_issues_url(workspace, project))
-        assert response.status_code == status.HTTP_200_OK
-        assert {str(row["id"]) for row in response.data["results"]} == {
-            str(own_intake_issue.id),
-            str(foreign_intake_issue.id),
-        }
-        response = guest_client.get(_intake_issue_detail_url(workspace, project, foreign_issue))
-        assert response.status_code == status.HTTP_200_OK
-
-    @pytest.mark.django_db
-    def test_admin_sees_every_intake_issue(
-        self, api_key_client, workspace, project, foreign_issue, own_intake_issue, foreign_intake_issue
-    ):
-        response = api_key_client.get(_intake_issues_url(workspace, project))
-        assert response.status_code == status.HTTP_200_OK
-        assert len(response.data["results"]) == 2
-        response = api_key_client.get(_intake_issue_detail_url(workspace, project, foreign_issue))
-        assert response.status_code == status.HTTP_200_OK
-
-
-def _project_member_client(api_client, workspace, project, workspace_role, project_role):
-    unique_id = uuid4().hex[:8]
-    user = User.objects.create(email=f"member-{unique_id}@plane.so", username=f"member_{unique_id}")
-    WorkspaceMember.objects.create(workspace=workspace, member=user, role=workspace_role)
-    ProjectMember.objects.create(project=project, member=user, workspace=workspace, role=project_role, is_active=True)
-    token = APIToken.objects.create(user=user, label="Member Token")
-    api_client.credentials(HTTP_X_API_KEY=token.token)
-    return api_client
-
-
-@pytest.mark.contract
-class TestIntakeIssueDeleteScope:
-    @pytest.mark.django_db
-    def test_guest_denied_delete_foreign_intake_issue(
-        self, guest_client, workspace, project, foreign_issue, foreign_intake_issue
-    ):
-        response = guest_client.delete(_intake_issue_detail_url(workspace, project, foreign_issue))
-        assert response.status_code == status.HTTP_404_NOT_FOUND, f"Got {response.status_code}: {response.data!r}"
-        assert IntakeIssue.objects.filter(pk=foreign_intake_issue.pk).exists()
-
-    @pytest.mark.django_db
-    def test_guest_allowed_delete_own_intake_issue(self, guest_client, workspace, project, own_issue, own_intake_issue):
-        response = guest_client.delete(_intake_issue_detail_url(workspace, project, own_issue))
-        assert response.status_code == status.HTTP_204_NO_CONTENT, f"Got {response.status_code}: {response.data!r}"
-        assert not IntakeIssue.objects.filter(pk=own_intake_issue.pk).exists()
-
-    @pytest.mark.django_db
-    def test_member_denied_delete_foreign_accepted_intake_issue(
-        self, api_client, workspace, project, foreign_issue, foreign_intake_issue
-    ):
-        foreign_intake_issue.status = 1
-        foreign_intake_issue.save(update_fields=["status"])
-        client = _project_member_client(api_client, workspace, project, workspace_role=15, project_role=15)
-        response = client.delete(_intake_issue_detail_url(workspace, project, foreign_issue))
-        assert response.status_code == status.HTTP_403_FORBIDDEN, f"Got {response.status_code}: {response.data!r}"
-        assert IntakeIssue.objects.filter(pk=foreign_intake_issue.pk).exists()
-
-    @pytest.mark.django_db
-    def test_workspace_admin_allowed_delete_foreign_intake_issue(
-        self, api_client, workspace, project, foreign_issue, foreign_intake_issue
-    ):
-        client = _project_member_client(api_client, workspace, project, workspace_role=20, project_role=15)
-        response = client.delete(_intake_issue_detail_url(workspace, project, foreign_issue))
-        assert response.status_code == status.HTTP_204_NO_CONTENT, f"Got {response.status_code}: {response.data!r}"
-        assert not IntakeIssue.objects.filter(pk=foreign_intake_issue.pk).exists()
-
-    @pytest.mark.django_db
-    def test_admin_allowed_delete_foreign_intake_issue(
-        self, api_key_client, workspace, project, foreign_issue, foreign_intake_issue
-    ):
-        response = api_key_client.delete(_intake_issue_detail_url(workspace, project, foreign_issue))
-        assert response.status_code == status.HTTP_204_NO_CONTENT, f"Got {response.status_code}: {response.data!r}"
-        assert not IntakeIssue.objects.filter(pk=foreign_intake_issue.pk).exists()

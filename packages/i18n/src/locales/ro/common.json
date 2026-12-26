@@ -327,13 +327,9 @@
   "show_less": "Arată mai puțin",
   "no_data_yet": "Nicio dată încă",
   "syncing": "Se sincronizează",
-  "add_work_item": "Adaugă activitate",
   "advanced_description_placeholder": "Apasă '/' pentru comenzi",
   "create_work_item": "Creează activitate",
   "attachments": "Atașamente",
-  "declining": "Se refuză",
-  "declined": "Refuzat",
-  "decline": "Refuză",
   "work_items": "Activități",
   "add_link": "Adaugă link",
   "points": "Puncte",
@@ -708,9 +704,7 @@
     "administration": "Administrare",
     "status": "Stare",
     "tooltip": {
-      "copy_to_clipboard": "Copiază în clipboard",
-      "created_on_date": "Creat la {date}",
-      "priority": "Prioritate: {value}"
+      "copy_to_clipboard": "Copiază în clipboard"
     },
     "locked": "Blocat"
   },

@@ -327,13 +327,9 @@
   "show_less": "Weniger anzeigen",
   "no_data_yet": "Noch keine Daten",
   "syncing": "Wird synchronisiert",
-  "add_work_item": "Arbeitselement hinzufügen",
   "advanced_description_placeholder": "Drücken Sie '/' für Befehle",
   "create_work_item": "Arbeitselement erstellen",
   "attachments": "Anhänge",
-  "declining": "Wird abgelehnt",
-  "declined": "Abgelehnt",
-  "decline": "Ablehnen",
   "work_items": "Arbeitselemente",
   "add_link": "Link hinzufügen",
   "points": "Punkte",
@@ -708,9 +704,7 @@
     "administration": "Verwaltung",
     "status": "Status",
     "tooltip": {
-      "copy_to_clipboard": "In die Zwischenablage kopieren",
-      "created_on_date": "Erstellt am {date}",
-      "priority": "Priorität: {value}"
+      "copy_to_clipboard": "In die Zwischenablage kopieren"
     },
     "locked": "Gesperrt"
   },

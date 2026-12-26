@@ -299,13 +299,6 @@
   },
   "disabled_project": {
     "empty_state": {
-      "inbox": {
-        "title": "Zgłoszenia nie są włączone",
-        "description": "Włącz zgłoszenia w ustawieniach projektu, aby zarządzać prośbami.",
-        "primary_button": {
-          "text": "Zarządzaj funkcjami"
-        }
-      },
       "cycle": {
         "title": "Cykle nie są włączone",
         "description": "Włącz cykle, aby ograniczać pracę w czasie.",

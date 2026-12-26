@@ -9,7 +9,7 @@ import { observer } from "mobx-react";
 import { useTranslation } from "@plane/i18n";
 import { setPromiseToast } from "@plane/blocks/toast";
 import type { IProject } from "@plane/types";
-import { CyclesOutline, IntakeOutline, ModuleOutline, PagesOutline, ViewsOutline } from "@makeplane/propel/icons";
+import { CyclesOutline, ModuleOutline, PagesOutline, ViewsOutline } from "@makeplane/propel/icons";
 // components
 import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
 import { SettingsHeading } from "@/components/settings/heading";
@@ -56,14 +56,6 @@ const PROJECT_FEATURES_LIST = {
     title: "Pages",
     description: "Write anything like you write anything.",
     icon: <PagesOutline className="h-5 w-5 flex-shrink-0 text-tertiary" />,
-    isEnabled: true,
-  },
-  inbox: {
-    key: "intake",
-    property: "inbox_view",
-    title: "Intake",
-    description: "Consider and discuss work items before you add them to your project.",
-    icon: <IntakeOutline className="h-5 w-5 flex-shrink-0 text-tertiary" />,
     isEnabled: true,
   },
 };

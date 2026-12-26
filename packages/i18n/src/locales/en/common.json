@@ -327,13 +327,9 @@
   "show_less": "Show less",
   "no_data_yet": "No Data yet",
   "syncing": "Syncing",
-  "add_work_item": "Add work item",
   "advanced_description_placeholder": "Press '/' for commands",
   "create_work_item": "Create work item",
   "attachments": "Attachments",
-  "declining": "Declining",
-  "declined": "Declined",
-  "decline": "Decline",
   "work_items": "Work items",
   "add_link": "Add link",
   "points": "Points",
@@ -708,9 +704,7 @@
     "administration": "Administration",
     "status": "Status",
     "tooltip": {
-      "copy_to_clipboard": "Copy to clipboard",
-      "created_on_date": "Created on {date}",
-      "priority": "Priority: {value}"
+      "copy_to_clipboard": "Copy to clipboard"
     },
     "locked": "Locked"
   },

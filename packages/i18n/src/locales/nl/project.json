@@ -299,13 +299,6 @@
   },
   "disabled_project": {
     "empty_state": {
-      "inbox": {
-        "title": "Intake is niet ingeschakeld voor het project.",
-        "description": "Intake helpt je binnenkomende verzoeken aan je project te beheren en ze als werkitems toe te voegen aan je workflow. Schakel intake in via de projectinstellingen om verzoeken te beheren.",
-        "primary_button": {
-          "text": "Functies beheren"
-        }
-      },
       "cycle": {
         "title": "Cycli zijn niet ingeschakeld voor dit project.",
         "description": "Deel werk op in getimeboxte stukken, werk terug vanaf je projectdeadline om data in te stellen, en boek als team tastbare voortgang. Schakel de cyclusfunctie in voor je project om ze te gaan gebruiken.",

@@ -327,13 +327,9 @@
   "show_less": "表示を減らす",
   "no_data_yet": "まだデータがありません",
   "syncing": "同期中",
-  "add_work_item": "作業項目を追加",
   "advanced_description_placeholder": "コマンドには '/' を押してください",
   "create_work_item": "作業項目を作成",
   "attachments": "添付ファイル",
-  "declining": "辞退中",
-  "declined": "辞退済み",
-  "decline": "辞退",
   "work_items": "作業項目",
   "add_link": "リンクを追加",
   "points": "ポイント",
@@ -708,9 +704,7 @@
     "administration": "管理",
     "status": "ステータス",
     "tooltip": {
-      "copy_to_clipboard": "クリップボードにコピー",
-      "created_on_date": "作成日：{date}",
-      "priority": "優先度：{value}"
+      "copy_to_clipboard": "クリップボードにコピー"
     },
     "locked": "ロック中"
   },

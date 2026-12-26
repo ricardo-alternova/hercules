@@ -22,5 +22,6 @@ The unmodified source is commit `940e27cb8a31c153d9a96cc17934235c0149c9c8` of ht
 - 2026-12-26: Removed Stickies: the stickies page, the home widget, the sidebar item and the stickies API. Stored stickies are left unchanged for Plane.
 - 2026-12-26: Removed the Analytics dashboards: the workspace Analytics pages, the analytics dialogs in the cycle, module and work-item headers, analytics export and their API endpoints. Cycle and module progress charts are unchanged. Saved analytic views are left unchanged for Plane.
 - 2026-12-26: Removed public publishing: the Spaces app and service, the public board API, the project and view Publish controls and the Spaces sign-in endpoints. Links to published boards and views under `/spaces/` (including public intake forms), public board API links under `/api/public/anchor/`, and links under `/auth/spaces/` (including emailed password resets) stop working on Hercules. Publishing settings stored in the database are left unchanged for Plane.
+- 2026-12-26: Removed Intake: the intake queue, the project Intake setting, the intake API endpoints and the scheduled unsnooze job. Existing intake requests, their attachments and links to accepted work items are left unchanged for Plane.
 
 Each later change is listed here with its date; the commit history has the details.

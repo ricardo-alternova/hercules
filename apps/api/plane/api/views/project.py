@@ -23,7 +23,6 @@ from drf_spectacular.types import OpenApiTypes
 # Module imports
 from plane.db.models import (
     Cycle,
-    Intake,
     Module,
     Project,
     DeployBoard,
@@ -295,14 +294,6 @@ class ProjectListCreateAPIEndpoint(BaseAPIView):
                             for state in DEFAULT_STATES
                         ]
                     )
-
-                    # Same as PATCH: intake work items need the project's default intake to exist.
-                    if serializer.instance.intake_view:
-                        Intake.objects.create(
-                            name=f"{serializer.instance.name} Intake",
-                            project=serializer.instance,
-                            is_default=True,
-                        )
 
                     project = self.get_queryset().filter(pk=serializer.instance.id).first()
 
@@ -592,8 +583,6 @@ class ProjectDetailAPIEndpoint(BaseAPIView):
             project = Project.objects.get(pk=pk)
             current_instance = json.dumps(ProjectSerializer(project).data, cls=DjangoJSONEncoder)
 
-            intake_view = request.data.get("intake_view", project.intake_view)
-
             if project.archived_at:
                 return Response(
                     {"error": "Archived project cannot be updated"},
@@ -602,21 +591,13 @@ class ProjectDetailAPIEndpoint(BaseAPIView):
 
             serializer = ProjectUpdateSerializer(
                 project,
-                data={**request.data, "intake_view": intake_view},
+                data=request.data,
                 context={"workspace_id": workspace.id},
                 partial=True,
             )
 
             if serializer.is_valid():
                 serializer.save()
-                if serializer.data["intake_view"]:
-                    intake = Intake.objects.filter(project=project, is_default=True).first()
-                    if not intake:
-                        Intake.objects.create(
-                            name=f"{project.name} Intake",
-                            project=project,
-                            is_default=True,
-                        )
 
                 project = self.get_queryset().filter(pk=serializer.instance.id).first()
 

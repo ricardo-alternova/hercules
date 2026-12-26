@@ -298,3 +298,39 @@ S CIN.deploy-board admin 403 -> 404 # W4.3 D Public publishing, ruling 99
 S CIN.deploy-board member 200 -> 404 # W4.3 D Public publishing, ruling 99
 S DEL.deploy-board admin 403 -> 404 # W4.3 D Public publishing, ruling 99
 S DEL.deploy-board member 200 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.intake admin 200 n=5 -> 404 # W4.3 C Intake, ruling 99
+R ATL.intake anon 401 -> 404 # W4.3 C Intake, ruling 99
+R ATL.intake guest 200 n=0 -> 404 # W4.3 C Intake, ruling 99
+R ATL.intake member 200 n=5 -> 404 # W4.3 C Intake, ruling 99
+R ATL.intake owner 200 n=5 -> 404 # W4.3 C Intake, ruling 99
+R ATL.intake viewer 200 n=0 -> 404 # W4.3 C Intake, ruling 99
+R BOR.intake anon 401 -> 404 # W4.3 C Intake, ruling 99
+R BOR.intake member 403 -> 404 # W4.3 C Intake, ruling 99
+R CIN.intake admin 403 -> 404 # W4.3 C Intake, ruling 99
+R CIN.intake anon 401 -> 404 # W4.3 C Intake, ruling 99
+R CIN.intake guest 403 -> 404 # W4.3 C Intake, ruling 99
+R CIN.intake viewer 403 -> 404 # W4.3 C Intake, ruling 99
+R DEL.intake admin 403 -> 404 # W4.3 C Intake, ruling 99
+R DEL.intake anon 401 -> 404 # W4.3 C Intake, ruling 99
+R DEL.intake viewer 403 -> 404 # W4.3 C Intake, ruling 99
+S ATL.intake admin 403 -> 404 # W4.3 C Intake, ruling 99
+S ATL.intake member 200 n=5 -> 404 # W4.3 C Intake, ruling 99
+S BOR.intake member 403 -> 404 # W4.3 C Intake, ruling 99
+S CIN.intake admin 403 -> 404 # W4.3 C Intake, ruling 99
+S DEL.intake admin 403 -> 404 # W4.3 C Intake, ruling 99
+W ATL.intake.create admin 403 -> 404 # W4.3 C Intake, ruling 99
+W ATL.intake.create guest 200 -> 404 # W4.3 C Intake, ruling 99
+W ATL.intake.create member 200 -> 404 # W4.3 C Intake, ruling 99
+W ATL.intake.create owner 200 -> 404 # W4.3 C Intake, ruling 99
+W ATL.intake.create viewer 200 -> 404 # W4.3 C Intake, ruling 99
+W ATL.intakes.create owner 500 -> 404 # W4.3 C Intake, ruling 99
+W BOR.intake.create admin 500 -> 404 # W4.3 C Intake, ruling 99
+W BOR.intake.create guest 500 -> 404 # W4.3 C Intake, ruling 99
+W BOR.intake.create member 403 -> 404 # W4.3 C Intake, ruling 99
+W BOR.intake.create owner 500 -> 404 # W4.3 C Intake, ruling 99
+W BOR.intake.create viewer 500 -> 404 # W4.3 C Intake, ruling 99
+W DEL.intake.create admin 403 -> 404 # W4.3 C Intake, ruling 99
+W DEL.intake.create guest 500 -> 404 # W4.3 C Intake, ruling 99
+W DEL.intake.create member 500 -> 404 # W4.3 C Intake, ruling 99
+W DEL.intake.create owner 500 -> 404 # W4.3 C Intake, ruling 99
+W DEL.intake.create viewer 403 -> 404 # W4.3 C Intake, ruling 99

@@ -85,14 +85,6 @@
       "title": "Aucune page archivée pour le moment",
       "description": "Archivez les pages qui ne sont pas sur votre radar. Accédez-y ici si nécessaire."
     },
-    "intake_sidebar": {
-      "title": "Enregistrer les demandes d’Intake",
-      "description": "Soumettez de nouvelles demandes à examiner, prioriser et suivre dans le flux de travail de votre projet.",
-      "cta_primary": "Créer une demande d’Intake"
-    },
-    "intake_main": {
-      "title": "Sélectionnez un élément de travail Intake pour voir ses détails"
-    },
     "epics": {
       "title": "Transformez des projets complexes en épiques structurées.",
       "description": "Une épique vous aide à organiser de grands objectifs en tâches plus petites et traçables.",

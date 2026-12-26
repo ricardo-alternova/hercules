@@ -102,6 +102,8 @@ class ProjectCreateSerializer(BaseSerializer):
             "created_by",
             "updated_by",
             "logo_props",
+            # Preserve the stored intake flag for Plane.
+            "intake_view",
         ]
 
     def validate(self, data):

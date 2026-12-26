@@ -360,11 +360,6 @@
       "intake": {
         "intake_responsibility": "Odpovědnost za příjem",
         "intake_sources": "Zdroje příjmu",
-        "title": "Příjem",
-        "short_title": "Příjem",
-        "description": "Umožněte nečlenům sdílet chyby, zpětnou vazbu a návrhy; bez narušení vašeho pracovního postupu.",
-        "toggle_title": "Povolit příjem",
-        "toggle_description": "Povolit členům projektu vytvářet žádosti o příjem v aplikaci.",
         "toggle_tooltip_on": "Požádejte správce projektu, aby to zapnul.",
         "toggle_tooltip_off": "Požádejte správce projektu, aby to vypnul.",
         "notify_assignee": {

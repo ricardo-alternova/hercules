@@ -195,12 +195,6 @@ export const coreRoutes: RouteConfigEntry[] = [
             ),
           ]),
           // Intake list
-          layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/intake/layout.tsx", [
-            route(
-              ":workspaceSlug/projects/:projectId/intake",
-              "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/intake/page.tsx"
-            ),
-          ]),
         ]),
 
         // Project Archives - Issues, Cycles, Modules
@@ -300,10 +294,6 @@ export const coreRoutes: RouteConfigEntry[] = [
               ":workspaceSlug/settings/projects/:projectId/features/pages",
               "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/features/pages/page.tsx"
             ),
-            route(
-              ":workspaceSlug/settings/projects/:projectId/features/intake",
-              "./(all)/[workspaceSlug]/(settings)/settings/projects/[projectId]/features/intake/page.tsx"
-            ),
             // Project States
             route(
               ":workspaceSlug/settings/projects/:projectId/states",
@@ -359,10 +349,6 @@ export const coreRoutes: RouteConfigEntry[] = [
   // API tokens redirect: /:workspaceSlug/settings/api-tokens
   // → /settings/profile/api-tokens
   route(":workspaceSlug/settings/api-tokens", "routes/redirects/core/api-tokens.tsx"),
-
-  // Inbox redirect: /:workspaceSlug/projects/:projectId/inbox
-  // → /:workspaceSlug/projects/:projectId/intake
-  route(":workspaceSlug/projects/:projectId/inbox", "routes/redirects/core/inbox.tsx"),
 
   // Sign-up redirects
   route("accounts/sign-up", "routes/redirects/core/accounts-signup.tsx"),

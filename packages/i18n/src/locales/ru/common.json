@@ -327,13 +327,9 @@
   "show_less": "Свернуть",
   "no_data_yet": "Нет данных",
   "syncing": "Синхронизация",
-  "add_work_item": "Добавить рабочий элемент",
   "advanced_description_placeholder": "Нажмите '/' для команд",
   "create_work_item": "Создать рабочий элемент",
   "attachments": "Вложения",
-  "declining": "Отмена...",
-  "declined": "Отменено",
-  "decline": "Отменить",
   "work_items": "Рабочие элементы",
   "add_link": "Добавить ссылку",
   "points": "Очки",
@@ -708,9 +704,7 @@
     "administration": "Администрирование",
     "status": "Статус",
     "tooltip": {
-      "copy_to_clipboard": "Копировать в буфер обмена",
-      "created_on_date": "Создано {date}",
-      "priority": "Приоритет: {value}"
+      "copy_to_clipboard": "Копировать в буфер обмена"
     },
     "locked": "Заблокировано"
   },

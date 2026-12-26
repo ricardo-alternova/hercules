@@ -85,14 +85,6 @@
       "title": "Ainda não há páginas arquivadas",
       "description": "Arquive páginas que não estão no seu radar. Acesse-as aqui quando necessário."
     },
-    "intake_sidebar": {
-      "title": "Registrar solicitações de Entrada",
-      "description": "Envie novas solicitações para serem revisadas, priorizadas e rastreadas dentro do fluxo de trabalho do seu projeto.",
-      "cta_primary": "Criar solicitação de Entrada"
-    },
-    "intake_main": {
-      "title": "Selecione um item de trabalho de Entrada para ver seus detalhes"
-    },
     "epics": {
       "title": "Transforme projetos complexos em épicos estruturados.",
       "description": "Um épico ajuda você a organizar grandes objetivos em tarefas menores e rastreáveis.",
