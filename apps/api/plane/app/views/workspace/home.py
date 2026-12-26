@@ -31,7 +31,7 @@ class WorkspaceHomePreferenceViewSet(BaseAPIView):
         keys = [
             key
             for key, _ in WorkspaceHomePreference.HomeWidgetKeys.choices
-            if key not in ["quick_tutorial", "new_at_plane"]
+            if key not in ["quick_tutorial", "new_at_plane", "my_stickies"]
         ]
 
         sort_order_counter = 1
@@ -57,7 +57,10 @@ class WorkspaceHomePreferenceViewSet(BaseAPIView):
                 )
                 sort_order_counter += 1
 
-        preference = WorkspaceHomePreference.objects.filter(user=request.user, workspace_id=workspace.id)
+        # Stickies are not part of Hercules; stored my_stickies rows stay for Plane.
+        preference = WorkspaceHomePreference.objects.filter(user=request.user, workspace_id=workspace.id).exclude(
+            key="my_stickies"
+        )
 
         return Response(
             preference.values("key", "is_enabled", "config", "sort_order"),

@@ -67,4 +67,3 @@ from .member import (
     WorkspaceMemberLiteAPISerializer,
     ProjectMemberLiteAPISerializer,
 )
-from .sticky import StickySerializer

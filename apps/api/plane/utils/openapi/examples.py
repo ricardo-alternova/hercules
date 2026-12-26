@@ -676,16 +676,6 @@ CYCLE_ISSUE_EXAMPLE = OpenApiExample(
     },
 )
 
-STICKY_EXAMPLE = OpenApiExample(
-    name="Sticky",
-    value={
-        "id": "550e8400-e29b-41d4-a716-446655440000",
-        "name": "Sticky 1",
-        "description_html": "<p>Sticky 1 description</p>",
-        "created_at": "2024-01-01T10:30:00Z",
-    },
-)
-
 # Estimate Examples
 ESTIMATE_EXAMPLE = OpenApiExample(
     name="Estimate",
@@ -857,13 +847,6 @@ SAMPLE_CYCLE_ISSUE = {
     "created_at": "2024-01-01T10:30:00Z",
 }
 
-SAMPLE_STICKY = {
-    "id": "550e8400-e29b-41d4-a716-446655440000",
-    "name": "Sticky 1",
-    "description_html": "<p>Sticky 1 description</p>",
-    "created_at": "2024-01-01T10:30:00Z",
-}
-
 SAMPLE_ESTIMATE = {
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "name": "Estimate 1",
@@ -896,7 +879,6 @@ SCHEMA_EXAMPLES = {
     "Activity": SAMPLE_ACTIVITY,
     "Intake": SAMPLE_INTAKE,
     "CycleIssue": SAMPLE_CYCLE_ISSUE,
-    "Sticky": SAMPLE_STICKY,
     "Estimate": SAMPLE_ESTIMATE,
     "EstimatePoint": SAMPLE_ESTIMATE_POINT,
 }

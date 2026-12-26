@@ -3,3 +3,19 @@
 # Beat: beat <name> <old definition> -> <new definition> # <Task>, ruling <n>
 # NEW = fix the regression or list it here with a ruling; UNUSED = remove the line.
 W ATL.page.embed owner 200 stripped -> 200 kept # W3.3, ruling 80
+R north.stickies admin 200 n=0 -> 404 # W4.3 A Stickies, ruling 99
+R north.stickies anon 401 -> 404 # W4.3 A Stickies, ruling 99
+R north.stickies guest 200 n=0 -> 404 # W4.3 A Stickies, ruling 99
+R north.stickies member 200 n=0 -> 404 # W4.3 A Stickies, ruling 99
+R north.stickies owner 200 n=1 -> 404 # W4.3 A Stickies, ruling 99
+R north.stickies viewer 200 n=0 -> 404 # W4.3 A Stickies, ruling 99
+R south.stickies admin 403 -> 404 # W4.3 A Stickies, ruling 99
+R south.stickies anon 401 -> 404 # W4.3 A Stickies, ruling 99
+R south.stickies guest 200 n=0 -> 404 # W4.3 A Stickies, ruling 99
+R south.stickies member 200 n=0 -> 404 # W4.3 A Stickies, ruling 99
+R south.stickies owner 200 n=1 -> 404 # W4.3 A Stickies, ruling 99
+R south.stickies viewer 403 -> 404 # W4.3 A Stickies, ruling 99
+S north.stickies admin 200 n=0 -> 404 # W4.3 A Stickies, ruling 99
+S north.stickies member 200 n=0 -> 404 # W4.3 A Stickies, ruling 99
+S south.stickies admin 403 -> 404 # W4.3 A Stickies, ruling 99
+S south.stickies member 200 n=0 -> 404 # W4.3 A Stickies, ruling 99

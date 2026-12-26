@@ -37,9 +37,6 @@ def _write_targets(workspace, project, issue):
         "comment_post": ("post", f"{base}/projects/{project.id}/issues/{issue.id}/comments/"),
         "comment_patch": ("patch", f"{base}/projects/{project.id}/issues/{issue.id}/comments/{missing_id}/"),
         "issue_put": ("put", f"{base}/projects/{project.id}/issues/"),
-        "sticky_post": ("post", f"{base}/stickies/"),
-        "sticky_patch": ("patch", f"{base}/stickies/{missing_id}/"),
-        "sticky_put": ("put", f"{base}/stickies/{missing_id}/"),
     }
 
 
@@ -48,7 +45,7 @@ def _write_targets(workspace, project, issue):
 @pytest.mark.parametrize("body", ['"hello"', "42", "true", "null"])
 @pytest.mark.parametrize(
     "target",
-    ["comment_post", "comment_patch", "issue_put", "sticky_post", "sticky_patch", "sticky_put"],
+    ["comment_post", "comment_patch", "issue_put"],
 )
 def test_scalar_json_body_is_400(api_key_client, workspace, project_issue, body, target):
     project, issue = project_issue
