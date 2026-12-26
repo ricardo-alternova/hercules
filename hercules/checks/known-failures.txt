@@ -521,7 +521,6 @@ semgrep python.lang.security.audit.dynamic-urllib-use-detected hercules/baseline
 semgrep python.lang.security.audit.dynamic-urllib-use-detected hercules/baseline/fixture.py # accepted, ruling 19
 semgrep python.lang.security.audit.dynamic-urllib-use-detected hercules/baseline/fixture.py # accepted, ruling 19
 semgrep python.lang.security.audit.non-literal-import apps/api/plane/authentication/middleware/session.py
-semgrep python.requests.best-practice.use-raise-for-status apps/api/plane/app/views/external/base.py
 semgrep python.requests.best-practice.use-raise-for-status apps/api/plane/authentication/provider/oauth/github.py
 semgrep python.requests.best-practice.use-raise-for-status apps/api/plane/authentication/provider/oauth/github.py
 semgrep python.requests.best-practice.use-timeout apps/api/plane/authentication/adapter/oauth.py
@@ -691,7 +690,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(al
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(settings)/settings/(workspace)/exports/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(settings)/settings/(workspace)/exports/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(settings)/settings/(workspace)/exports/page.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(settings)/settings/(workspace)/integrations/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(settings)/settings/(workspace)/members/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(settings)/settings/(workspace)/members/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(settings)/settings/(workspace)/members/page.tsx

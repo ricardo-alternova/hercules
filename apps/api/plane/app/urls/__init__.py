@@ -7,7 +7,6 @@ from .api import urlpatterns as api_urls
 from .asset import urlpatterns as asset_urls
 from .cycle import urlpatterns as cycle_urls
 from .estimate import urlpatterns as estimate_urls
-from .external import urlpatterns as external_urls
 from .intake import urlpatterns as intake_urls
 from .issue import urlpatterns as issue_urls
 from .module import urlpatterns as module_urls
@@ -28,7 +27,6 @@ urlpatterns = [
     *asset_urls,
     *cycle_urls,
     *estimate_urls,
-    *external_urls,
     *intake_urls,
     *issue_urls,
     *module_urls,

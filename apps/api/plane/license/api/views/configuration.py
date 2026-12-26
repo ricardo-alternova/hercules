@@ -28,8 +28,8 @@ from plane.license.utils.encryption import encrypt_data
 from plane.utils.cache import cache_response, invalidate_cache
 from plane.license.utils.instance_value import get_email_configuration
 
-# AI settings Hercules no longer uses: never returned or changed here; their rows stay as they are for Plane.
-REMOVED_AI_KEYS = ["LLM_API_KEY", "LLM_PROVIDER", "LLM_MODEL", "GPT_ENGINE"]
+# Settings of removed features (AI, Unsplash): never returned or changed here; their rows stay as they are for Plane.
+REMOVED_KEYS = ["LLM_API_KEY", "LLM_PROVIDER", "LLM_MODEL", "GPT_ENGINE", "UNSPLASH_ACCESS_KEY"]
 
 
 class InstanceConfigurationEndpoint(BaseAPIView):
@@ -37,7 +37,7 @@ class InstanceConfigurationEndpoint(BaseAPIView):
 
     @cache_response(60 * 60 * 2, user=False)
     def get(self, request):
-        instance_configurations = InstanceConfiguration.objects.exclude(key__in=REMOVED_AI_KEYS)
+        instance_configurations = InstanceConfiguration.objects.exclude(key__in=REMOVED_KEYS)
         serializer = InstanceConfigurationSerializer(instance_configurations, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -45,7 +45,7 @@ class InstanceConfigurationEndpoint(BaseAPIView):
     @invalidate_cache(path="/api/instances/", user=False)
     def patch(self, request):
         configurations = InstanceConfiguration.objects.filter(key__in=request.data.keys()).exclude(
-            key__in=REMOVED_AI_KEYS
+            key__in=REMOVED_KEYS
         )
 
         bulk_configurations = []

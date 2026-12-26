@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # See the LICENSE file for details.
 
-"""The instance configuration endpoints neither return nor change the AI settings Hercules removed;
+"""The instance configuration endpoints neither return nor change the settings Hercules removed;
 their stored rows stay as they are for Plane."""
 
 from uuid import uuid4
@@ -18,7 +18,7 @@ from plane.license.models import Instance, InstanceAdmin, InstanceConfiguration
 from plane.license.utils.encryption import encrypt_data
 
 PATH = "/api/instances/configurations/"
-AI_KEYS = ["LLM_API_KEY", "LLM_PROVIDER", "LLM_MODEL", "GPT_ENGINE"]
+REMOVED_KEYS = ["LLM_API_KEY", "LLM_PROVIDER", "LLM_MODEL", "GPT_ENGINE", "UNSPLASH_ACCESS_KEY"]
 SYNTHETIC_KEY = "sk-w42-synthetic-not-a-key"
 
 
@@ -40,7 +40,7 @@ def admin_client(db):
     InstanceConfiguration.objects.create(
         key="LLM_API_KEY", value=encrypt_data(SYNTHETIC_KEY), category="AI", is_encrypted=True
     )
-    for key in AI_KEYS[1:]:
+    for key in REMOVED_KEYS[1:]:
         InstanceConfiguration.objects.create(key=key, value=f"stored-{key}", category="AI")
     InstanceConfiguration.objects.create(key="ENABLE_SIGNUP", value="1", category="AUTHENTICATION")
     client = APIClient()
@@ -53,30 +53,32 @@ def admin_client(db):
 @pytest.mark.contract
 @pytest.mark.django_db
 class TestAIConfigurationHidden:
-    def test_get_omits_the_ai_settings(self, admin_client):
+    def test_get_omits_the_removed_settings(self, admin_client):
         response = admin_client.get(PATH)
 
         assert response.status_code == status.HTTP_200_OK
         keys = {item["key"] for item in response.data}
         assert "ENABLE_SIGNUP" in keys
-        assert not keys & set(AI_KEYS)
+        assert not keys & set(REMOVED_KEYS)
         assert SYNTHETIC_KEY not in response.content.decode()
 
-    def test_patch_naming_only_ai_settings_changes_nothing(self, admin_client):
-        before = rows(AI_KEYS)
+    def test_patch_naming_only_removed_settings_changes_nothing(self, admin_client):
+        before = rows(REMOVED_KEYS)
 
-        response = admin_client.patch(PATH, {key: "changed" for key in AI_KEYS}, format="json")
+        response = admin_client.patch(PATH, {key: "changed" for key in REMOVED_KEYS}, format="json")
 
         assert response.status_code == status.HTTP_200_OK
         assert response.data == []
-        assert rows(AI_KEYS) == before
+        assert rows(REMOVED_KEYS) == before
 
     def test_mixed_patch_updates_only_the_other_settings(self, admin_client):
-        before = rows(AI_KEYS)
+        before = rows(REMOVED_KEYS)
 
-        response = admin_client.patch(PATH, {"LLM_API_KEY": "changed", "ENABLE_SIGNUP": "0"}, format="json")
+        response = admin_client.patch(
+            PATH, {"LLM_API_KEY": "changed", "UNSPLASH_ACCESS_KEY": "changed", "ENABLE_SIGNUP": "0"}, format="json"
+        )
 
         assert response.status_code == status.HTTP_200_OK
         assert [item["key"] for item in response.data] == ["ENABLE_SIGNUP"]
         assert InstanceConfiguration.objects.get(key="ENABLE_SIGNUP").value == "0"
-        assert rows(AI_KEYS) == before
+        assert rows(REMOVED_KEYS) == before

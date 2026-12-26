@@ -52,14 +52,11 @@ class InstanceEndpoint(BaseAPIView):
             DISABLE_WORKSPACE_CREATION,
             IS_GOOGLE_ENABLED,
             IS_GITHUB_ENABLED,
-            GITHUB_APP_NAME,
             IS_GITLAB_ENABLED,
             IS_GITEA_ENABLED,
             EMAIL_HOST,
             ENABLE_MAGIC_LINK_LOGIN,
             ENABLE_EMAIL_PASSWORD,
-            SLACK_CLIENT_ID,
-            UNSPLASH_ACCESS_KEY,
         ) = get_configuration_value(
             [
                 {
@@ -79,10 +76,6 @@ class InstanceEndpoint(BaseAPIView):
                     "default": os.environ.get("IS_GITHUB_ENABLED", "0"),
                 },
                 {
-                    "key": "GITHUB_APP_NAME",
-                    "default": os.environ.get("GITHUB_APP_NAME", ""),
-                },
-                {
                     "key": "IS_GITLAB_ENABLED",
                     "default": os.environ.get("IS_GITLAB_ENABLED", "0"),
                 },
@@ -99,14 +92,6 @@ class InstanceEndpoint(BaseAPIView):
                     "key": "ENABLE_EMAIL_PASSWORD",
                     "default": os.environ.get("ENABLE_EMAIL_PASSWORD", "1"),
                 },
-                {
-                    "key": "SLACK_CLIENT_ID",
-                    "default": os.environ.get("SLACK_CLIENT_ID", None),
-                },
-                {
-                    "key": "UNSPLASH_ACCESS_KEY",
-                    "default": os.environ.get("UNSPLASH_ACCESS_KEY", ""),
-                },
             ]
         )
 
@@ -120,15 +105,6 @@ class InstanceEndpoint(BaseAPIView):
         data["is_gitea_enabled"] = IS_GITEA_ENABLED == "1"
         data["is_magic_login_enabled"] = ENABLE_MAGIC_LINK_LOGIN == "1"
         data["is_email_password_enabled"] = ENABLE_EMAIL_PASSWORD == "1"
-
-        # Github app name
-        data["github_app_name"] = str(GITHUB_APP_NAME)
-
-        # Slack client
-        data["slack_client_id"] = SLACK_CLIENT_ID
-
-        # Unsplash
-        data["has_unsplash_configured"] = bool(UNSPLASH_ACCESS_KEY)
 
         # File size settings
         data["file_size_limit"] = float(os.environ.get("FILE_SIZE_LIMIT", 5242880))

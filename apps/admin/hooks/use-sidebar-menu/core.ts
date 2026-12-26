@@ -5,11 +5,11 @@
  */
 
 // plane imports
-import { ImageOutline, LockOutline, MailOutline, SettingsOutline, WorkspaceOutline } from "@makeplane/propel/icons";
+import { LockOutline, MailOutline, SettingsOutline, WorkspaceOutline } from "@makeplane/propel/icons";
 // types
 import type { TSidebarMenuItem } from "./types";
 
-export type TCoreSidebarMenuKey = "general" | "email" | "workspace" | "authentication" | "image";
+export type TCoreSidebarMenuKey = "general" | "email" | "workspace" | "authentication";
 
 export const coreSidebarMenuLinks: Record<TCoreSidebarMenuKey, TSidebarMenuItem> = {
   general: {
@@ -35,11 +35,5 @@ export const coreSidebarMenuLinks: Record<TCoreSidebarMenuKey, TSidebarMenuItem>
     name: "Authentication",
     description: "Configure authentication modes.",
     href: `/authentication/`,
-  },
-  image: {
-    Icon: ImageOutline,
-    name: "Images in Plane",
-    description: "Allow third-party image libraries.",
-    href: `/image/`,
   },
 };
