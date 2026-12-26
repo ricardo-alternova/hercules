@@ -1875,6 +1875,21 @@ else
     printf '%s\n' "$output" | head -5
 fi
 
+# Ruling 136 (1): between nearly equal neighbours, a drag onto a hidden rank still lands above the destination.
+if output=$(node --no-warnings --experimental-strip-types --input-type=module -e '
+const { rankAvoidingHidden } = await import(process.argv[1]);
+const above = 10000, below = 10000.000000000004, midpoint = (above + below) / 2;
+const rank = rankAvoidingHidden(midpoint, below, { stickies: { sort_order: midpoint } });
+const order = [["above", above], ["destination", below], ["dragged", rank]].sort((a, b) => a[1] - b[1]).map(([key]) => key);
+if (!(above < rank && rank < below) || order.join() !== "above,dragged,destination") throw new Error(`rank ${rank} order ${order}`);
+console.log("ok");
+' "$root/apps/web/helpers/navigation-rank.helper.ts" 2>&1) && [[ $output == ok ]]; then
+    pass "a sidebar drag between nearly equal ranks keeps the dropped order"
+else
+    fail "a sidebar drag between nearly equal ranks keeps the dropped order"
+    printf '%s\n' "$output" | head -5
+fi
+
 if grep -q 'HERCULES_LIVE_URL: http://live:3000' "$root/hercules/existing/existing.yml" &&
     ! grep -q 'LIVE_BASE_URL' "$root/hercules/existing/existing.yml" &&
     grep -q 'os.environ.get("HERCULES_LIVE_URL")' "$root/apps/api/plane/mcp/revision.py"; then

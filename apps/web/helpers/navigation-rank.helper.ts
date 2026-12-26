@@ -15,13 +15,19 @@ export const ranksSkippingHidden = (count: number, stored: Record<string, { sort
 };
 
 // A dragged entry's new rank is computed from its visible neighbours only. Move it toward the entry below
-// until it no longer equals a hidden entry's stored rank.
+// until it no longer equals a hidden entry's stored rank. When the gap holds no further value, keep the
+// midpoint: a tie with a hidden entry is harmless, while the entry below's rank would reorder the list.
 export const rankAvoidingHidden = (
   rank: number,
   below: number,
   stored: Record<string, { sort_order: number } | undefined>
 ) => {
   const taken = new Set(HIDDEN_KEYS.map((key) => stored[key]?.sort_order));
-  while (taken.has(rank) && rank !== below) rank = (rank + below) / 2;
-  return rank;
+  let free = rank;
+  while (taken.has(free)) {
+    const next = (free + below) / 2;
+    if (next === free || next === below) return rank;
+    free = next;
+  }
+  return free;
 };
