@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Visualizza in anteprima gli elementi di lavoro ad alta priorità per ogni ciclo in base alle scadenze. Vedi tutti con un solo clic.",
   "zoom_into_cycles_that_need_attention_description": "Esamina lo stato di ogni ciclo che non rispetta le aspettative con un clic.",
   "stay_ahead_of_blockers_description": "Individua le sfide tra i progetti e visualizza le dipendenze inter-cicliche non evidenti in altre viste.",
-  "analytics": "Analisi",
   "workspace_invites": "Inviti allo spazio di lavoro",
   "enter_god_mode": "Entra in modalità dio",
   "workspace_logo": "Logo dello spazio di lavoro",
@@ -336,7 +335,6 @@
   "declining": "Rifiuto in corso",
   "declined": "Rifiutato",
   "decline": "Rifiuta",
-  "unassigned": "Non assegnato",
   "work_items": "Elementi di lavoro",
   "add_link": "Aggiungi link",
   "points": "Punti",
@@ -431,9 +429,6 @@
     "modules": "Moduli",
     "labels": "Etichette",
     "label": "Etichetta",
-    "admins": "Amministratori",
-    "users": "Utenti",
-    "guests": "Ospiti",
     "assignees": "Assegnatari",
     "assignee": "Assegnatario",
     "created_by": "Creato da",
@@ -449,7 +444,6 @@
     "display": "Visualizza",
     "load_more": "Carica di più",
     "activity": "Attività",
-    "analytics": "Analisi",
     "dates": "Date",
     "success": "Successo!",
     "something_went_wrong": "Qualcosa è andato storto",
@@ -459,9 +453,7 @@
     },
     "group_by": "Raggruppa per",
     "epic": "Epic",
-    "epics": "Epiche",
     "work_item": "Elemento di lavoro",
-    "work_items": "Elementi di lavoro",
     "sub_work_item": "Sotto-elemento di lavoro",
     "views": "Visualizzazioni",
     "pages": "Pagine",
@@ -697,8 +689,6 @@
     "deactivated_user": "Utente disattivato",
     "apply": "Applica",
     "applying": "Applicazione",
-    "overview": "Panoramica",
-    "no_of": "N. di {entity}",
     "resolved": "Risolto",
     "get_started": "Inizia",
     "worklogs": "Registrazioni di lavoro",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Esporta elementi di lavoro in un file CSV.",
-      "short_description": "Esporta come CSV"
+      "description": "Esporta elementi di lavoro in un file CSV."
     },
     "excel": {
       "title": "Excel",

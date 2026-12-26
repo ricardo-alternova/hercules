@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Prabaca item kerja prioritas tinggi untuk setiap siklus terhadap tanggal jatuh tempo. Lihat semuanya per siklus hanya dengan satu klik.",
   "zoom_into_cycles_that_need_attention_description": "Selidiki status siklus mana pun yang tidak sesuai dengan harapan dengan satu klik.",
   "stay_ahead_of_blockers_description": "Identifikasi tantangan dari satu proyek ke proyek lainnya dan lihat ketergantungan antar siklus yang tidak terlihat dari tampilan lain mana pun.",
-  "analytics": "Analitik",
   "workspace_invites": "Undangan ruang kerja",
   "enter_god_mode": "Masuk ke mode dewa",
   "workspace_logo": "Logo ruang kerja",
@@ -336,7 +335,6 @@
   "declining": "Menolak",
   "declined": "Ditolak",
   "decline": "Tolak",
-  "unassigned": "Belum ditugaskan",
   "work_items": "Item kerja",
   "add_link": "Tambahkan tautan",
   "points": "Poin",
@@ -431,9 +429,6 @@
     "modules": "Modul",
     "labels": "Label",
     "label": "Label",
-    "admins": "Admin",
-    "users": "Pengguna",
-    "guests": "Tamu",
     "assignees": "Penugas",
     "assignee": "Penugas",
     "created_by": "Dibuat oleh",
@@ -449,7 +444,6 @@
     "display": "Tampilan",
     "load_more": "Muat lebih banyak",
     "activity": "Aktivitas",
-    "analytics": "Analitik",
     "dates": "Tanggal",
     "success": "Sukses!",
     "something_went_wrong": "Ada yang salah",
@@ -459,9 +453,7 @@
     },
     "group_by": "Kelompok berdasarkan",
     "epic": "Epik",
-    "epics": "Epik",
     "work_item": "Item kerja",
-    "work_items": "Item kerja",
     "sub_work_item": "Sub-item kerja",
     "views": "Tampilan",
     "pages": "Halaman",
@@ -697,8 +689,6 @@
     "deactivated_user": "Pengguna dinonaktifkan",
     "apply": "Terapkan",
     "applying": "Terapkan",
-    "overview": "Ikhtisar",
-    "no_of": "Jumlah {entity}",
     "resolved": "Terselesaikan",
     "get_started": "Mulai",
     "worklogs": "Log Kerja",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Ekspor item kerja ke file CSV.",
-      "short_description": "Ekspor sebagai csv"
+      "description": "Ekspor item kerja ke file CSV."
     },
     "excel": {
       "title": "Excel",

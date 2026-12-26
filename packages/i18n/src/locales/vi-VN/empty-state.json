@@ -156,9 +156,6 @@
     "analytics_projects": {
       "title": "Tạo dự án để trực quan hóa số liệu dự án ở đây."
     },
-    "analytics_work_items": {
-      "title": "Tạo dự án với các mục công việc và người được giao để bắt đầu theo dõi hiệu suất, tiến độ và tác động của đội ở đây."
-    },
     "analytics_no_cycle": {
       "title": "Tạo chu kỳ để tổ chức công việc thành các giai đoạn có giới hạn thời gian và theo dõi tiến độ qua các sprint."
     },

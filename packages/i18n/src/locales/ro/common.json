@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Previzualizează activitățile prioritare pentru fiecare ciclu în funcție de termene. Vizualizează-le pe toate dintr-un singur click.",
   "zoom_into_cycles_that_need_attention_description": "Analizează starea oricărui ciclu care nu corespunde așteptărilor, dintr-un singur click.",
   "stay_ahead_of_blockers_description": "Identifică provocările între proiecte și vezi dependențele între cicluri care altfel nu sunt evidente.",
-  "analytics": "Statistici",
   "workspace_invites": "Invitațiile din spațiul de lucru",
   "enter_god_mode": "Activează modul Dumnezeu",
   "workspace_logo": "Sigla spațiului de lucru",
@@ -336,7 +335,6 @@
   "declining": "Se refuză",
   "declined": "Refuzat",
   "decline": "Refuză",
-  "unassigned": "Fără responsabil",
   "work_items": "Activități",
   "add_link": "Adaugă link",
   "points": "Puncte",
@@ -431,9 +429,6 @@
     "modules": "Module",
     "labels": "Etichete",
     "label": "Etichetă",
-    "admins": "Administratori",
-    "users": "Utilizatori",
-    "guests": "Invitați",
     "assignees": "Responsabili",
     "assignee": "Responsabil",
     "created_by": "Creat de",
@@ -449,7 +444,6 @@
     "display": "Afișare",
     "load_more": "Încarcă mai mult",
     "activity": "Activitate",
-    "analytics": "Analitice",
     "dates": "Date",
     "success": "Succes!",
     "something_went_wrong": "Ceva a mers greșit",
@@ -459,9 +453,7 @@
     },
     "group_by": "Grupează după",
     "epic": "Sarcină majoră",
-    "epics": "Epice",
     "work_item": "Activitate",
-    "work_items": "Activități",
     "sub_work_item": "Sub-activitate",
     "views": "Perspective",
     "pages": "Documentație",
@@ -697,8 +689,6 @@
     "deactivated_user": "Utilizator dezactivat",
     "apply": "Aplică",
     "applying": "Aplicând",
-    "overview": "Prezentare generală",
-    "no_of": "Nr. de {entity}",
     "resolved": "Rezolvat",
     "get_started": "Începe",
     "worklogs": "Jurnale de lucru",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Exportă activitățile într-un fișier CSV.",
-      "short_description": "Exportă ca CSV"
+      "description": "Exportă activitățile într-un fișier CSV."
     },
     "excel": {
       "title": "Excel",

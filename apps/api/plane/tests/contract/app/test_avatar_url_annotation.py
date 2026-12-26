@@ -169,25 +169,6 @@ class TestAvatarUrlAnnotation:
         assert response.status_code == status.HTTP_200_OK
 
     @pytest.mark.django_db
-    def test_workspace_analytics(self, session_client, workspace, project, assigned_issue):
-        response = session_client.get(
-            f"/api/workspaces/{workspace.slug}/analytics/?x_axis=assignees__id&y_axis=issue_count"
-        )
-        assert response.status_code == status.HTTP_200_OK
-
-    @pytest.mark.django_db
-    def test_default_analytics(self, session_client, workspace, project, assigned_issue):
-        response = session_client.get(f"/api/workspaces/{workspace.slug}/default-analytics/")
-        assert response.status_code == status.HTTP_200_OK
-
-    @pytest.mark.django_db
-    def test_project_advance_analytics_stats(self, session_client, workspace, project, assigned_issue):
-        response = session_client.get(
-            f"/api/workspaces/{workspace.slug}/projects/{project.id}/advance-analytics-stats/?type=work-items"
-        )
-        assert response.status_code == status.HTTP_200_OK
-
-    @pytest.mark.django_db
     def test_entity_search_user_mention(self, session_client, workspace, project):
         response = session_client.get(
             f"/api/workspaces/{workspace.slug}/entity-search/"

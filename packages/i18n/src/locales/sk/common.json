@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Pozrite si vysoko prioritné pracovné položky pre každý cyklus vzhľadom na termíny. Zobrazte všetky jedným kliknutím.",
   "zoom_into_cycles_that_need_attention_description": "Preskúmajte stav akéhokoľvek cyklu, ktorý nespĺňa očakávania, jedným kliknutím.",
   "stay_ahead_of_blockers_description": "Identifikujte problémy medzi projektmi a zistite závislosti medzi cyklami, ktoré nie sú z iných pohľadov zrejmé.",
-  "analytics": "Analytika",
   "workspace_invites": "Pozvánky do pracovného priestoru",
   "enter_god_mode": "Vstúpiť do božského režimu",
   "workspace_logo": "Logo pracovného priestoru",
@@ -336,7 +335,6 @@
   "declining": "Odmietanie",
   "declined": "Odmietnuté",
   "decline": "Odmietnuť",
-  "unassigned": "Nepriradené",
   "work_items": "Pracovné položky",
   "add_link": "Pridať odkaz",
   "points": "Body",
@@ -431,9 +429,6 @@
     "modules": "Moduly",
     "labels": "Štítky",
     "label": "Štítok",
-    "admins": "Administrátori",
-    "users": "Používatelia",
-    "guests": "Hostia",
     "assignees": "Priradení",
     "assignee": "Priradené",
     "created_by": "Vytvoril",
@@ -449,7 +444,6 @@
     "display": "Zobrazenie",
     "load_more": "Načítať viac",
     "activity": "Aktivita",
-    "analytics": "Analytika",
     "dates": "Dáta",
     "success": "Úspech!",
     "something_went_wrong": "Niečo sa pokazilo",
@@ -459,9 +453,7 @@
     },
     "group_by": "Zoskupiť podľa",
     "epic": "Epika",
-    "epics": "Epiky",
     "work_item": "Pracovná položka",
-    "work_items": "Pracovné položky",
     "sub_work_item": "Podriadená pracovná položka",
     "views": "Pohľady",
     "pages": "Stránky",
@@ -697,8 +689,6 @@
     "deactivated_user": "Deaktivovaný používateľ",
     "apply": "Použiť",
     "applying": "Používanie",
-    "overview": "Prehľad",
-    "no_of": "Počet {entity}",
     "resolved": "Vyriešené",
     "get_started": "Začať",
     "worklogs": "Pracovné záznamy",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Exportujte položky do CSV.",
-      "short_description": "Exportovať ako CSV"
+      "description": "Exportujte položky do CSV."
     },
     "excel": {
       "title": "Excel",

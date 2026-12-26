@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Previsualiza elementos de trabajo de alta prioridad para cada ciclo contra fechas de vencimiento. Vélos todos por ciclo con un clic.",
   "zoom_into_cycles_that_need_attention_description": "Investiga el estado de cualquier ciclo que no se ajuste a las expectativas con un clic.",
   "stay_ahead_of_blockers_description": "Detecta desafíos de un proyecto a otro y ve dependencias entre ciclos que no son obvias desde ninguna otra vista.",
-  "analytics": "Análisis",
   "workspace_invites": "Invitaciones al espacio de trabajo",
   "enter_god_mode": "Entrar en modo dios",
   "workspace_logo": "Logo del espacio de trabajo",
@@ -336,7 +335,6 @@
   "declining": "Rechazando",
   "declined": "Rechazado",
   "decline": "Rechazar",
-  "unassigned": "Sin asignar",
   "work_items": "Elementos de trabajo",
   "add_link": "Agregar enlace",
   "points": "Puntos",
@@ -431,9 +429,6 @@
     "modules": "Módulos",
     "labels": "Etiquetas",
     "label": "Etiqueta",
-    "admins": "Administradores",
-    "users": "Usuarios",
-    "guests": "Invitados",
     "assignees": "Asignados",
     "assignee": "Asignado",
     "created_by": "Creado por",
@@ -449,7 +444,6 @@
     "display": "Mostrar",
     "load_more": "Cargar más",
     "activity": "Actividad",
-    "analytics": "Análisis",
     "dates": "Fechas",
     "success": "¡Éxito!",
     "something_went_wrong": "Algo salió mal",
@@ -459,9 +453,7 @@
     },
     "group_by": "Agrupar por",
     "epic": "Epic",
-    "epics": "Epics",
     "work_item": "Elemento de trabajo",
-    "work_items": "Elementos de trabajo",
     "sub_work_item": "Sub-elemento de trabajo",
     "views": "Vistas",
     "pages": "Páginas",
@@ -697,8 +689,6 @@
     "deactivated_user": "Usuario desactivado",
     "apply": "Aplicar",
     "applying": "Aplicando",
-    "overview": "Resumen",
-    "no_of": "N.º de {entity}",
     "resolved": "Resuelto",
     "get_started": "Comenzar",
     "worklogs": "Registros de trabajo",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Exporta elementos de trabajo a un archivo CSV.",
-      "short_description": "Exportar como csv"
+      "description": "Exporta elementos de trabajo a un archivo CSV."
     },
     "excel": {
       "title": "Excel",

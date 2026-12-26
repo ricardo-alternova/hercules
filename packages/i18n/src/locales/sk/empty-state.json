@@ -156,9 +156,6 @@
     "analytics_projects": {
       "title": "Vytvorte projekty na vizualizáciu metrík projektu tu."
     },
-    "analytics_work_items": {
-      "title": "Vytvorte projekty s pracovnými položkami a priradenými osobami na začatie sledovania výkonu, pokroku a dopadu tímu tu."
-    },
     "analytics_no_cycle": {
       "title": "Vytvorte cykly na organizáciu práce do časovo obmedzených fáz a sledovanie pokroku naprieč šprintmi."
     },

@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Przeglądaj elementy o wysokim priorytecie w każdym cyklu w kontekście terminów. Jeden klik i wszystko widzisz.",
   "zoom_into_cycles_that_need_attention_description": "Zbadaj stan każdego cyklu, który nie spełnia oczekiwań, za pomocą jednego kliknięcia.",
   "stay_ahead_of_blockers_description": "Identyfikuj problemy między projektami i odkrywaj zależności między cyklami, niewidoczne w innych widokach.",
-  "analytics": "Analizy",
   "workspace_invites": "Zaproszenia do przestrzeni roboczej",
   "enter_god_mode": "Wejdź w tryb boga",
   "workspace_logo": "Logo przestrzeni roboczej",
@@ -336,7 +335,6 @@
   "declining": "Odrzucanie",
   "declined": "Odrzucono",
   "decline": "Odrzuć",
-  "unassigned": "Nieprzypisane",
   "work_items": "Elementy pracy",
   "add_link": "Dodaj link",
   "points": "Punkty",
@@ -431,9 +429,6 @@
     "modules": "Moduły",
     "labels": "Etykiety",
     "label": "Etykieta",
-    "admins": "Administratorzy",
-    "users": "Użytkownicy",
-    "guests": "Goście",
     "assignees": "Przypisani",
     "assignee": "Przypisano",
     "created_by": "Utworzone przez",
@@ -449,7 +444,6 @@
     "display": "Wyświetlanie",
     "load_more": "Załaduj więcej",
     "activity": "Aktywność",
-    "analytics": "Analizy",
     "dates": "Daty",
     "success": "Sukces!",
     "something_went_wrong": "Coś poszło nie tak",
@@ -459,9 +453,7 @@
     },
     "group_by": "Grupuj według",
     "epic": "Epik",
-    "epics": "Epiki",
     "work_item": "Element pracy",
-    "work_items": "Elementy pracy",
     "sub_work_item": "Podrzędny element pracy",
     "views": "Widoki",
     "pages": "Strony",
@@ -697,8 +689,6 @@
     "deactivated_user": "Dezaktywowany użytkownik",
     "apply": "Zastosuj",
     "applying": "Zastosowanie",
-    "overview": "Przegląd",
-    "no_of": "Liczba {entity}",
     "resolved": "Rozwiązane",
     "get_started": "Rozpocznij",
     "worklogs": "Logi pracy",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Eksportuj elementy do pliku CSV.",
-      "short_description": "Eksportuj jako CSV"
+      "description": "Eksportuj elementy do pliku CSV."
     },
     "excel": {
       "title": "Excel",

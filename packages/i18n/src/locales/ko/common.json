@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "각 주기의 고우선 작업 항목을 미리 보고 마감일에 대한 모든 작업 항목을 한 번에 확인합니다.",
   "zoom_into_cycles_that_need_attention_description": "기대에 부합하지 않는 주기의 상태를 한 번에 조사합니다.",
   "stay_ahead_of_blockers_description": "프로젝트 간의 문제를 파악하고 다른 뷰에서 명확하지 않은 주기 간의 종속성을 확인합니다.",
-  "analytics": "분석",
   "workspace_invites": "작업 공간 초대",
   "enter_god_mode": "갓 모드로 전환",
   "workspace_logo": "작업 공간 로고",
@@ -336,7 +335,6 @@
   "declining": "거절 중",
   "declined": "거절됨",
   "decline": "거절",
-  "unassigned": "미할당",
   "work_items": "작업 항목",
   "add_link": "링크 추가",
   "points": "포인트",
@@ -431,9 +429,6 @@
     "modules": "모듈",
     "labels": "레이블",
     "label": "레이블",
-    "admins": "관리자",
-    "users": "사용자",
-    "guests": "게스트",
     "assignees": "담당자",
     "assignee": "담당자",
     "created_by": "생성자",
@@ -449,7 +444,6 @@
     "display": "디스플레이",
     "load_more": "더 보기",
     "activity": "활동",
-    "analytics": "분석",
     "dates": "날짜",
     "success": "성공!",
     "something_went_wrong": "문제가 발생했습니다",
@@ -459,9 +453,7 @@
     },
     "group_by": "그룹화 기준",
     "epic": "에픽",
-    "epics": "에픽스",
     "work_item": "작업 항목",
-    "work_items": "작업 항목",
     "sub_work_item": "하위 작업 항목",
     "views": "보기",
     "pages": "페이지",
@@ -697,8 +689,6 @@
     "deactivated_user": "비활성화된 사용자",
     "apply": "적용",
     "applying": "적용 중",
-    "overview": "오버뷰",
-    "no_of": "{entity} 수",
     "resolved": "해결됨",
     "get_started": "시작하기",
     "worklogs": "워크로그",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "작업 항목을 CSV 파일로 내보냅니다.",
-      "short_description": "CSV로 내보내기"
+      "description": "작업 항목을 CSV 파일로 내보냅니다."
     },
     "excel": {
       "title": "Excel",

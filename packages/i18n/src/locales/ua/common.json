@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Переглядайте найпріоритетніші робочі одиниці для кожного циклу з урахуванням термінів. Усе за один клік.",
   "zoom_into_cycles_that_need_attention_description": "Одним кліком вивчайте стан будь-якого циклу, який не відповідає очікуванням.",
   "stay_ahead_of_blockers_description": "Виявляйте проблеми між проєктами та залежності між циклами, які неочевидні в інших поданнях.",
-  "analytics": "Аналітика",
   "workspace_invites": "Запрошення до робочого простору",
   "enter_god_mode": "Увійти в режим Бога",
   "workspace_logo": "Логотип робочого простору",
@@ -336,7 +335,6 @@
   "declining": "Відхилення",
   "declined": "Відхилено",
   "decline": "Відхилити",
-  "unassigned": "Не призначено",
   "work_items": "Робочі одиниці",
   "add_link": "Додати посилання",
   "points": "Бали",
@@ -431,9 +429,6 @@
     "modules": "Модулі",
     "labels": "Мітки",
     "label": "Мітка",
-    "admins": "Адміністратори",
-    "users": "Користувачі",
-    "guests": "Гості",
     "assignees": "Призначені",
     "assignee": "Призначено",
     "created_by": "Створено",
@@ -449,7 +444,6 @@
     "display": "Відображення",
     "load_more": "Завантажити ще",
     "activity": "Активність",
-    "analytics": "Аналітика",
     "dates": "Дати",
     "success": "Успіх!",
     "something_went_wrong": "Щось пішло не так",
@@ -459,9 +453,7 @@
     },
     "group_by": "Групувати за",
     "epic": "Епік",
-    "epics": "Епіки",
     "work_item": "Робоча одиниця",
-    "work_items": "Робочі одиниці",
     "sub_work_item": "Похідна робоча одиниця",
     "views": "Подання",
     "pages": "Сторінки",
@@ -697,8 +689,6 @@
     "deactivated_user": "Деактивований користувач",
     "apply": "Застосувати",
     "applying": "Застосовується",
-    "overview": "Оверв'ю",
-    "no_of": "Кількість {entity}",
     "resolved": "Вирішено",
     "get_started": "Почати",
     "worklogs": "Ворклоги",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Експортуйте одиниці у формат CSV.",
-      "short_description": "Експортувати як CSV"
+      "description": "Експортуйте одиниці у формат CSV."
     },
     "excel": {
       "title": "Excel",

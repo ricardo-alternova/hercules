@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Просмотр высокоприоритетных рабочих элементов с указанием сроков для каждого цикла в один клик.",
   "zoom_into_cycles_that_need_attention_description": "Исследование состояния циклов, не соответствующих ожиданиям, в один клик.",
   "stay_ahead_of_blockers_description": "Выявление проблем между проектами и скрытых зависимостей между циклами.",
-  "analytics": "Аналитика",
   "workspace_invites": "Приглашения в рабочее пространство",
   "enter_god_mode": "Режим администратора",
   "workspace_logo": "Логотип рабочего пространства",
@@ -336,7 +335,6 @@
   "declining": "Отмена...",
   "declined": "Отменено",
   "decline": "Отменить",
-  "unassigned": "Не назначено",
   "work_items": "Рабочие элементы",
   "add_link": "Добавить ссылку",
   "points": "Очки",
@@ -431,9 +429,6 @@
     "modules": "Модули",
     "labels": "Метки",
     "label": "Метка",
-    "admins": "Администраторы",
-    "users": "Пользователи",
-    "guests": "Гости",
     "assignees": "Назначенные",
     "assignee": "Назначенный",
     "created_by": "Создано",
@@ -449,7 +444,6 @@
     "display": "Отображение",
     "load_more": "Загрузить еще",
     "activity": "Активность",
-    "analytics": "Аналитика",
     "dates": "Даты",
     "success": "Успешно!",
     "something_went_wrong": "Что-то пошло не так",
@@ -459,9 +453,7 @@
     },
     "group_by": "Группировать по",
     "epic": "Эпик",
-    "epics": "Эпики",
     "work_item": "Рабочий элемент",
-    "work_items": "Рабочие элементы",
     "sub_work_item": "Подэлемент",
     "views": "Представления",
     "pages": "Страницы",
@@ -697,8 +689,6 @@
     "deactivated_user": "Деактивированный пользователь",
     "apply": "Применить",
     "applying": "Применение",
-    "overview": "Обзор",
-    "no_of": "Количество {entity}",
     "resolved": "Решено",
     "get_started": "Начать",
     "worklogs": "Рабочие журналы",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Экспорт рабочих элементов в CSV-файл.",
-      "short_description": "Экспорт в csv"
+      "description": "Экспорт рабочих элементов в CSV-файл."
     },
     "excel": {
       "title": "Excel",

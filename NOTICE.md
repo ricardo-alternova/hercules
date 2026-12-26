@@ -20,5 +20,6 @@ The unmodified source is commit `940e27cb8a31c153d9a96cc17934235c0149c9c8` of ht
 - 2026-12-26: Removed the paid-plan prompts from the web app: the billing and plans page, the active-cycles upgrade page, the edition and upgrade badges, the plan upgrade dialogs and the Contact sales menu item.
 - 2026-12-26: Removed the unused importer and integration code (Jira, GitHub and Slack) and the Unsplash cover-image search; new workspaces' sample project no longer gets an Unsplash cover. GitHub, GitLab, Gitea and Google sign-in, webhooks and exports are unchanged. Stored settings and covers are left unchanged for Plane.
 - 2026-12-26: Removed Stickies: the stickies page, the home widget, the sidebar item and the stickies API. Stored stickies are left unchanged for Plane.
+- 2026-12-26: Removed the Analytics dashboards: the workspace Analytics pages, the analytics dialogs in the cycle, module and work-item headers, analytics export and their API endpoints. Cycle and module progress charts are unchanged. Saved analytic views are left unchanged for Plane.
 
 Each later change is listed here with its date; the commit history has the details.

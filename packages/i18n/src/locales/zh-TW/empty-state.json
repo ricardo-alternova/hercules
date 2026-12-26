@@ -156,9 +156,6 @@
     "analytics_projects": {
       "title": "建立專案以在此處視覺化專案指標。"
     },
-    "analytics_work_items": {
-      "title": "建立包含工作項和受託人的專案,以開始在此處追蹤績效、進度和團隊影響。"
-    },
     "analytics_no_cycle": {
       "title": "建立週期以將工作組織成有時限的階段並追蹤衝刺進度。"
     },

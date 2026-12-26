@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Xem trước các mục công việc ưu tiên cao liên quan đến thời hạn trong mỗi chu kỳ. Xem tất cả mục công việc trong mỗi chu kỳ chỉ bằng một cú nhấp chuột.",
   "zoom_into_cycles_that_need_attention_description": "Điều tra bất kỳ trạng thái chu kỳ nào không đáp ứng mong đợi chỉ bằng một cú nhấp chuột.",
   "stay_ahead_of_blockers_description": "Phát hiện thách thức từ dự án này sang dự án khác và xem các phụ thuộc giữa các chu kỳ không dễ thấy từ các chế độ xem khác.",
-  "analytics": "Phân tích",
   "workspace_invites": "Lời mời không gian làm việc",
   "enter_god_mode": "Vào chế độ quản trị viên",
   "workspace_logo": "Logo không gian làm việc",
@@ -336,7 +335,6 @@
   "declining": "Đang từ chối",
   "declined": "Đã từ chối",
   "decline": "Từ chối",
-  "unassigned": "Chưa phân công",
   "work_items": "Mục công việc",
   "add_link": "Thêm liên kết",
   "points": "Điểm",
@@ -431,9 +429,6 @@
     "modules": "Mô-đun",
     "labels": "Nhãn",
     "label": "Nhãn",
-    "admins": "Quản trị viên",
-    "users": "Người dùng",
-    "guests": "Khách",
     "assignees": "Người phụ trách",
     "assignee": "Người phụ trách",
     "created_by": "Người tạo",
@@ -449,7 +444,6 @@
     "display": "Hiển thị",
     "load_more": "Tải thêm",
     "activity": "Hoạt động",
-    "analytics": "Phân tích",
     "dates": "Ngày tháng",
     "success": "Thành công!",
     "something_went_wrong": "Đã xảy ra lỗi",
@@ -459,9 +453,7 @@
     },
     "group_by": "Nhóm theo",
     "epic": "Sử thi",
-    "epics": "Epics",
     "work_item": "Mục công việc",
-    "work_items": "Mục công việc",
     "sub_work_item": "Mục công việc con",
     "views": "Chế độ xem",
     "pages": "Trang",
@@ -697,8 +689,6 @@
     "deactivated_user": "Người dùng bị vô hiệu hóa",
     "apply": "Áp dụng",
     "applying": "Đang áp dụng",
-    "overview": "Tổng quan",
-    "no_of": "Số lượng {entity}",
     "resolved": "Đã giải quyết",
     "get_started": "Bắt đầu",
     "worklogs": "Nhật ký công việc",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Xuất mục công việc thành tệp CSV.",
-      "short_description": "Xuất sang CSV"
+      "description": "Xuất mục công việc thành tệp CSV."
     },
     "excel": {
       "title": "Excel",

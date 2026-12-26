@@ -156,9 +156,6 @@
     "analytics_projects": {
       "title": "Buat proyek untuk memvisualisasikan metrik proyek di sini."
     },
-    "analytics_work_items": {
-      "title": "Buat proyek dengan item kerja dan penerima tugas untuk mulai melacak kinerja, kemajuan, dan dampak tim di sini."
-    },
     "analytics_no_cycle": {
       "title": "Buat siklus untuk mengorganisir pekerjaan ke dalam fase berbatas waktu dan melacak kemajuan di seluruh sprint."
     },

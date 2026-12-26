@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Prévisualisez les éléments de travail hautement prioritaires pour chaque cycle par rapport aux dates d’échéance. Visualisez-les pour chaque cycle en un clic.",
   "zoom_into_cycles_that_need_attention_description": "Examinez l’état de tout cycle qui ne corresponde pas aux attentes en un clic.",
   "stay_ahead_of_blockers_description": "Repérez les défis d’un projet à l’autre et repérez les dépendances inter-cycles qui ne sont pas évidentes depuis une autre vue.",
-  "analytics": "Analyses",
   "workspace_invites": "Invitations à l’espace de travail",
   "enter_god_mode": "Entrer en mode dieu",
   "workspace_logo": "Logo de l’espace de travail",
@@ -336,7 +335,6 @@
   "declining": "Refus",
   "declined": "Refusé",
   "decline": "Refuser",
-  "unassigned": "Non attribué",
   "work_items": "Éléments de travail",
   "add_link": "Ajouter un lien",
   "points": "Points",
@@ -431,9 +429,6 @@
     "modules": "Modules",
     "labels": "Étiquettes",
     "label": "Étiquette",
-    "admins": "Administrateurs",
-    "users": "Utilisateurs",
-    "guests": "Invités",
     "assignees": "Acteurs",
     "assignee": "Acteur",
     "created_by": "Créé par",
@@ -449,7 +444,6 @@
     "display": "Affichage",
     "load_more": "Charger plus",
     "activity": "Activité",
-    "analytics": "Analyses",
     "dates": "Dates",
     "success": "Succès !",
     "something_went_wrong": "Quelque chose s’est mal passé",
@@ -459,9 +453,7 @@
     },
     "group_by": "Grouper par",
     "epic": "Epic",
-    "epics": "Epics",
     "work_item": "Élément de travail",
-    "work_items": "Éléments de travail",
     "sub_work_item": "Sous-élément de travail",
     "views": "Vues",
     "pages": "Pages",
@@ -697,8 +689,6 @@
     "deactivated_user": "Utilisateur désactivé",
     "apply": "Appliquer",
     "applying": "Application",
-    "overview": "Vue d'ensemble",
-    "no_of": "Nº de {entity}",
     "resolved": "Résolu",
     "get_started": "Commencer",
     "worklogs": "Journaux de travail",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Exportez les éléments de travail vers un fichier CSV.",
-      "short_description": "Exporter en csv"
+      "description": "Exportez les éléments de travail vers un fichier CSV."
     },
     "excel": {
       "title": "Excel",

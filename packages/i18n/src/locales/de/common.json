@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Sehen Sie sich hochpriorisierte Arbeitselemente für jeden Zyklus in Bezug auf Fristen an. Alle auf einen Klick anzeigen.",
   "zoom_into_cycles_that_need_attention_description": "Untersuchen Sie den Status jedes Zyklus, der nicht den Erwartungen entspricht, mit nur einem Klick.",
   "stay_ahead_of_blockers_description": "Identifizieren Sie projektübergreifende Probleme und erkennen Sie Abhängigkeiten zwischen Zyklen, die sonst nicht offensichtlich wären.",
-  "analytics": "Analysen",
   "workspace_invites": "Einladungen zum Arbeitsbereich",
   "enter_god_mode": "God-Mode betreten",
   "workspace_logo": "Arbeitsbereichslogo",
@@ -336,7 +335,6 @@
   "declining": "Wird abgelehnt",
   "declined": "Abgelehnt",
   "decline": "Ablehnen",
-  "unassigned": "Nicht zugewiesen",
   "work_items": "Arbeitselemente",
   "add_link": "Link hinzufügen",
   "points": "Punkte",
@@ -431,9 +429,6 @@
     "modules": "Module",
     "labels": "Labels",
     "label": "Label",
-    "admins": "Administratoren",
-    "users": "Benutzer",
-    "guests": "Gäste",
     "assignees": "Zugewiesene",
     "assignee": "Zugewiesen",
     "created_by": "Erstellt von",
@@ -449,7 +444,6 @@
     "display": "Anzeigen",
     "load_more": "Mehr laden",
     "activity": "Aktivität",
-    "analytics": "Analysen",
     "dates": "Daten",
     "success": "Erfolg!",
     "something_went_wrong": "Etwas ist schiefgelaufen",
@@ -459,9 +453,7 @@
     },
     "group_by": "Gruppieren nach",
     "epic": "Epic",
-    "epics": "Epics",
     "work_item": "Arbeitselement",
-    "work_items": "Arbeitselemente",
     "sub_work_item": "Untergeordnetes Arbeitselement",
     "views": "Ansichten",
     "pages": "Seiten",
@@ -697,8 +689,6 @@
     "deactivated_user": "Deaktivierter Benutzer",
     "apply": "Anwenden",
     "applying": "Wird angewendet",
-    "overview": "Übersicht",
-    "no_of": "Anzahl {entity}",
     "resolved": "Gelöst",
     "get_started": "Loslegen",
     "worklogs": "Arbeitsberichte",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Arbeitselemente in CSV exportieren.",
-      "short_description": "Als CSV exportieren"
+      "description": "Arbeitselemente in CSV exportieren."
     },
     "excel": {
       "title": "Excel",

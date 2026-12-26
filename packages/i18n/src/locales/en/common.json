@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Preview high-priority work items for each cycle against due dates. See all of them per cycle in one click.",
   "zoom_into_cycles_that_need_attention_description": "Investigate the state of any cycle that doesn't conform to expectations in one click.",
   "stay_ahead_of_blockers_description": "Spot challenges from one project to another and see inter-cycle dependencies that aren't obvious from any other view.",
-  "analytics": "Analytics",
   "workspace_invites": "Workspace invites",
   "enter_god_mode": "Enter god mode",
   "workspace_logo": "Workspace logo",
@@ -336,7 +335,6 @@
   "declining": "Declining",
   "declined": "Declined",
   "decline": "Decline",
-  "unassigned": "Unassigned",
   "work_items": "Work items",
   "add_link": "Add link",
   "points": "Points",
@@ -431,9 +429,6 @@
     "modules": "Modules",
     "labels": "Labels",
     "label": "Label",
-    "admins": "Admins",
-    "users": "Users",
-    "guests": "Guests",
     "assignees": "Assignees",
     "assignee": "Assignee",
     "created_by": "Created by",
@@ -449,7 +444,6 @@
     "display": "Display",
     "load_more": "Load more",
     "activity": "Activity",
-    "analytics": "Analytics",
     "dates": "Dates",
     "success": "Success!",
     "something_went_wrong": "Something went wrong",
@@ -459,9 +453,7 @@
     },
     "group_by": "Group by",
     "epic": "Epic",
-    "epics": "Epics",
     "work_item": "Work item",
-    "work_items": "Work items",
     "sub_work_item": "Sub-work item",
     "views": "Views",
     "pages": "Pages",
@@ -697,8 +689,6 @@
     "deactivated_user": "Deactivated user",
     "apply": "Apply",
     "applying": "Applying",
-    "overview": "Overview",
-    "no_of": "No. of {entity}",
     "resolved": "Resolved",
     "get_started": "Get started",
     "worklogs": "Worklogs",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Export work items to a CSV file.",
-      "short_description": "Export as csv"
+      "description": "Export work items to a CSV file."
     },
     "excel": {
       "title": "Excel",

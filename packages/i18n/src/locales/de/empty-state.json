@@ -156,9 +156,6 @@
     "analytics_projects": {
       "title": "Erstellen Sie Projekte, um hier Projektmetriken zu visualisieren."
     },
-    "analytics_work_items": {
-      "title": "Erstellen Sie Projekte mit Arbeitselementen und Zugewiesenen, um hier Leistung, Fortschritt und Teameinfluss zu verfolgen."
-    },
     "analytics_no_cycle": {
       "title": "Erstellen Sie Zyklen, um Arbeit in zeitlich begrenzte Phasen zu organisieren und Fortschritte über Sprints hinweg zu verfolgen."
     },

@@ -4,15 +4,12 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { observer } from "mobx-react";
-import { AnalyticsOutline, PreferencesOutline } from "@makeplane/propel/icons";
+import { PreferencesOutline } from "@makeplane/propel/icons";
 // plane imports
 import { EIssueFilterType, ISSUE_STORE_TO_FILTERS_MAP } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import { Button } from "@makeplane/propel/components/button";
-import { Icon } from "@makeplane/propel/components/icon";
-import { IconButton } from "@makeplane/propel/components/icon-button";
 import type { IIssueDisplayFilterOptions, IIssueDisplayProperties } from "@plane/types";
 import { EIssueLayoutTypes, EIssuesStoreType } from "@plane/types";
 // hooks
@@ -20,7 +17,6 @@ import { useIssues } from "@/hooks/store/use-issues";
 // plane web imports
 import type { TProject } from "@plane/types";
 // local imports
-import { WorkItemsModal } from "../analytics/work-items/modal";
 import { WorkItemFiltersToggle } from "../work-item-filters/filters-toggle";
 import {
   DisplayFiltersSelection,
@@ -33,7 +29,6 @@ type Props = {
   currentProjectDetails: TProject | undefined;
   projectId: string;
   workspaceSlug: string;
-  canUserCreateIssue: boolean | undefined;
   storeType?: EIssuesStoreType.PROJECT | EIssuesStoreType.EPIC;
 };
 const LAYOUTS = [
@@ -45,17 +40,10 @@ const LAYOUTS = [
 ];
 
 export const HeaderFilters = observer(function HeaderFilters(props: Props) {
-  const {
-    currentProjectDetails,
-    projectId,
-    workspaceSlug,
-    canUserCreateIssue,
-    storeType = EIssuesStoreType.PROJECT,
-  } = props;
+  const { currentProjectDetails, projectId, workspaceSlug, storeType = EIssuesStoreType.PROJECT } = props;
   // i18n
   const { t } = useTranslation();
   // states
-  const [analyticsModal, setAnalyticsModal] = useState(false);
   // store hooks
   const {
     issuesFilter: { issueFilters, updateFilters },
@@ -90,12 +78,6 @@ export const HeaderFilters = observer(function HeaderFilters(props: Props) {
 
   return (
     <>
-      <WorkItemsModal
-        isOpen={analyticsModal}
-        onClose={() => setAnalyticsModal(false)}
-        projectDetails={currentProjectDetails ?? undefined}
-        isEpic={storeType === EIssuesStoreType.EPIC}
-      />
       <div className="hidden @4xl:flex">
         <LayoutSelection
           layouts={LAYOUTS}
@@ -127,31 +109,6 @@ export const HeaderFilters = observer(function HeaderFilters(props: Props) {
           isEpic={storeType === EIssuesStoreType.EPIC}
         />
       </FiltersDropdown>
-      {canUserCreateIssue ? (
-        <>
-          {/* icon-only below the header's @4xl container breakpoint, labelled at and above it */}
-          <div className="hidden md:flex @4xl:hidden">
-            <IconButton
-              variant="secondary"
-              size="md"
-              icon={<Icon icon={AnalyticsOutline} />}
-              aria-label={t("common.analytics")}
-              onClick={() => setAnalyticsModal(true)}
-            />
-          </div>
-          <div className="hidden @4xl:flex">
-            <Button
-              variant="secondary"
-              size="md"
-              stretch="auto"
-              label={t("common.analytics")}
-              onClick={() => setAnalyticsModal(true)}
-            />
-          </div>
-        </>
-      ) : (
-        <></>
-      )}
     </>
   );
 });

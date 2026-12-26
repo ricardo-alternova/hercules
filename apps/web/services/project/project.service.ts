@@ -5,15 +5,7 @@
  */
 
 import { API_BASE_URL } from "@plane/constants";
-import type {
-  IProjectUserPropertiesResponse,
-  ISearchIssueResponse,
-  TProjectAnalyticsCount,
-  TProjectAnalyticsCountParams,
-  TProjectIssuesSearchParams,
-} from "@plane/types";
-// helpers
-// plane web types
+import type { IProjectUserPropertiesResponse, ISearchIssueResponse, TProjectIssuesSearchParams } from "@plane/types";
 import type { TProject, TPartialProject } from "@plane/types";
 // services
 import { APIService } from "@/services/api.service";
@@ -64,19 +56,6 @@ export class ProjectService extends APIService {
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response;
-      });
-  }
-
-  async getProjectAnalyticsCount(
-    workspaceSlug: string,
-    params?: TProjectAnalyticsCountParams
-  ): Promise<TProjectAnalyticsCount[]> {
-    return this.get(`/api/workspaces/${workspaceSlug}/project-stats/`, {
-      params,
-    })
-      .then((response) => response?.data)
-      .catch((error) => {
-        throw error?.response?.data;
       });
   }
 

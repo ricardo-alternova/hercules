@@ -156,9 +156,6 @@
     "analytics_projects": {
       "title": "创建项目以在此处可视化项目指标。"
     },
-    "analytics_work_items": {
-      "title": "创建包含工作项和受理人的项目,以开始在此处跟踪绩效、进度和团队影响。"
-    },
     "analytics_no_cycle": {
       "title": "创建周期以将工作组织成有时限的阶段并跟踪冲刺进度。"
     },

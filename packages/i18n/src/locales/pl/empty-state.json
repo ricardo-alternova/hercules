@@ -156,9 +156,6 @@
     "analytics_projects": {
       "title": "Utwórz projekty, aby wizualizować metryki projektu tutaj."
     },
-    "analytics_work_items": {
-      "title": "Utwórz projekty z elementami roboczymi i osobami przypisanymi, aby rozpocząć śledzenie wydajności, postępów i wpływu zespołu tutaj."
-    },
     "analytics_no_cycle": {
       "title": "Utwórz cykle, aby organizować pracę w fazy czasowe i śledzić postępy przez sprinty."
     },

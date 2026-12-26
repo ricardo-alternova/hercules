@@ -111,15 +111,6 @@ def test_module_retrieve_skips_non_numeric_point(session_client, workspace, proj
     assert [row["total_estimates"] for row in response.data["estimate_distribution"]["assignees"]] == [3.0]
 
 
-@pytest.mark.contract
-@pytest.mark.django_db
-def test_workspace_analytics_skips_non_numeric_point(session_client, workspace, bad_points):
-    response = session_client.get(f"/api/workspaces/{workspace.slug}/analytics/?x_axis=priority&y_axis=estimate")
-
-    assert response.status_code == status.HTTP_200_OK
-    assert response.data["distribution"] == {"none": [{"dimension": "none", "estimate": 3.0}]}
-
-
 # Values Python float() and Postgres would otherwise read differently, or that Postgres refuses to cast
 TRICKY_VALUES = ["3", "2.5", "3.", ".5", "007", " 2 ", "9" * 255, "M = 2", "", " ", ".", "-1", "+1", "1e3"]
 TRICKY_VALUES += ["NaN", "inf", "Infinity", "0x10", "1_000", "1,5", "1.2.3", "3\n", "\t3", "\u0663"]

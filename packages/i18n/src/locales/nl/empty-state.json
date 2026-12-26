@@ -156,9 +156,6 @@
     "analytics_projects": {
       "title": "Maak projecten aan om hier projectstatistieken te visualiseren."
     },
-    "analytics_work_items": {
-      "title": "Maak projecten aan met werkitems en toegewezenen om hier prestaties, voortgang en teamimpact te gaan volgen."
-    },
     "analytics_no_cycle": {
       "title": "Maak cycli aan om werk in tijdgebonden fasen te organiseren en de voortgang over sprints te volgen."
     },

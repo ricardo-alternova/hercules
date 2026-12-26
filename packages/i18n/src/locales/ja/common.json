@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "期限に対する各サイクルの優先度の高い作業項目をプレビューします。ワンクリックでサイクルごとにすべての項目を確認できます。",
   "zoom_into_cycles_that_need_attention_description": "期待に沿わないサイクルの状態をワンクリックで調査します。",
   "stay_ahead_of_blockers_description": "プロジェクト間の課題を特定し、他のビューでは明らかでないサイクル間の依存関係を確認します。",
-  "analytics": "アナリティクス",
   "workspace_invites": "ワークスペースの招待",
   "enter_god_mode": "ゴッドモードに入る",
   "workspace_logo": "ワークスペースのロゴ",
@@ -336,7 +335,6 @@
   "declining": "辞退中",
   "declined": "辞退済み",
   "decline": "辞退",
-  "unassigned": "未割り当て",
   "work_items": "作業項目",
   "add_link": "リンクを追加",
   "points": "ポイント",
@@ -431,9 +429,6 @@
     "modules": "モジュール",
     "labels": "ラベル",
     "label": "ラベル",
-    "admins": "管理者",
-    "users": "ユーザー",
-    "guests": "ゲスト",
     "assignees": "担当者",
     "assignee": "担当者",
     "created_by": "作成者",
@@ -449,7 +444,6 @@
     "display": "表示",
     "load_more": "もっと読み込む",
     "activity": "アクティビティ",
-    "analytics": "アナリティクス",
     "dates": "日付",
     "success": "成功！",
     "something_went_wrong": "問題が発生しました",
@@ -459,9 +453,7 @@
     },
     "group_by": "グループ化",
     "epic": "エピック",
-    "epics": "エピック",
     "work_item": "作業項目",
-    "work_items": "作業項目",
     "sub_work_item": "サブ作業項目",
     "views": "ビュー",
     "pages": "ページ",
@@ -697,8 +689,6 @@
     "deactivated_user": "無効化されたユーザー",
     "apply": "適用",
     "applying": "適用中",
-    "overview": "概要",
-    "no_of": "{entity} の数",
     "resolved": "解決済み",
     "get_started": "はじめに",
     "worklogs": "作業ログ",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "作業項目をCSVファイルにエクスポートします。",
-      "short_description": "CSVとしてエクスポート"
+      "description": "作業項目をCSVファイルにエクスポートします。"
     },
     "excel": {
       "title": "Excel",

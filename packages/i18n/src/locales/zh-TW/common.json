@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "預覽每個週期中相對於截止日期的高優先順序工作事項。一鍵檢視每個週期的所有工作事項。",
   "zoom_into_cycles_that_need_attention_description": "一鍵調查任何不符合預期的週期狀態。",
   "stay_ahead_of_blockers_description": "發現跨專案的挑戰，並檢視其他檢視無法明顯看出的週期間相依性。",
-  "analytics": "分析",
   "workspace_invites": "工作區邀請",
   "enter_god_mode": "進入管理員模式",
   "workspace_logo": "工作區標誌",
@@ -336,7 +335,6 @@
   "declining": "拒絕中",
   "declined": "已拒絕",
   "decline": "拒絕",
-  "unassigned": "未指派",
   "work_items": "工作事項",
   "add_link": "新增連結",
   "points": "點數",
@@ -431,9 +429,6 @@
     "modules": "模組",
     "labels": "標籤",
     "label": "標籤",
-    "admins": "管理員",
-    "users": "使用者",
-    "guests": "訪客",
     "assignees": "指派對象",
     "assignee": "指派對象",
     "created_by": "建立者",
@@ -449,7 +444,6 @@
     "display": "顯示",
     "load_more": "載入更多",
     "activity": "活動",
-    "analytics": "分析",
     "dates": "日期",
     "success": "成功！",
     "something_went_wrong": "發生錯誤",
@@ -459,9 +453,7 @@
     },
     "group_by": "分組依據",
     "epic": "Epic",
-    "epics": "史詩",
     "work_item": "工作事項",
-    "work_items": "工作事項",
     "sub_work_item": "子工作事項",
     "views": "檢視",
     "pages": "頁面",
@@ -697,8 +689,6 @@
     "deactivated_user": "已停用用戶",
     "apply": "應用",
     "applying": "應用中",
-    "overview": "概覽",
-    "no_of": "{entity} 的數量",
     "resolved": "已解決",
     "get_started": "開始使用",
     "worklogs": "工作日誌",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "將工作事項匯出為 CSV 檔案。",
-      "short_description": "匯出為 CSV"
+      "description": "將工作事項匯出為 CSV 檔案。"
     },
     "excel": {
       "title": "Excel",

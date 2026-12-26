@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Bekijk werkitems met hoge prioriteit voor elke cyclus ten opzichte van vervaldatums. Zie ze allemaal per cyclus met een klik.",
   "zoom_into_cycles_that_need_attention_description": "Onderzoek de status van elke cyclus die niet aan de verwachtingen voldoet met een klik.",
   "stay_ahead_of_blockers_description": "Spot uitdagingen van het ene project naar het andere en zie afhankelijkheden tussen cycli die niet duidelijk zijn vanuit een andere weergave.",
-  "analytics": "Analyses",
   "workspace_invites": "Werkruimte-uitnodigingen",
   "enter_god_mode": "God-modus activeren",
   "workspace_logo": "Werkruimtelogo",
@@ -336,7 +335,6 @@
   "declining": "Weigeren",
   "declined": "Geweigerd",
   "decline": "Weigeren",
-  "unassigned": "Niet toegewezen",
   "work_items": "Werkitems",
   "add_link": "Koppeling toevoegen",
   "points": "Punten",
@@ -431,9 +429,6 @@
     "modules": "Modules",
     "labels": "Labels",
     "label": "Label",
-    "admins": "Beheerders",
-    "users": "Gebruikers",
-    "guests": "Gasten",
     "assignees": "Toegewezenen",
     "assignee": "Toegewezene",
     "created_by": "Aangemaakt door",
@@ -449,7 +444,6 @@
     "display": "Weergave",
     "load_more": "Meer laden",
     "activity": "Activiteit",
-    "analytics": "Analyses",
     "dates": "Datums",
     "success": "Gelukt!",
     "something_went_wrong": "Er is iets misgegaan",
@@ -459,9 +453,7 @@
     },
     "group_by": "Groeperen op",
     "epic": "Epic",
-    "epics": "Epics",
     "work_item": "Werkitem",
-    "work_items": "Werkitems",
     "sub_work_item": "Subwerkitem",
     "views": "Weergaven",
     "pages": "Pagina's",
@@ -697,8 +689,6 @@
     "deactivated_user": "Gedeactiveerde gebruiker",
     "apply": "Toepassen",
     "applying": "Toepassen",
-    "overview": "Overzicht",
-    "no_of": "Aantal {entity}",
     "resolved": "Opgelost",
     "get_started": "Aan de slag",
     "worklogs": "Werklogs",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "Exporteer werkitems naar een CSV-bestand.",
-      "short_description": "Exporteren als csv"
+      "description": "Exporteer werkitems naar een CSV-bestand."
     },
     "excel": {
       "title": "Excel",

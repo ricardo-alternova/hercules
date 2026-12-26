@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "Her döngü için yüksek öncelikli iş öğelerini son teslim tarihlerine göre önizleyin. Tümünü tek tıkla görün.",
   "zoom_into_cycles_that_need_attention_description": "Beklentilere uymayan herhangi bir döngünün durumunu tek tıkla inceleyin.",
   "stay_ahead_of_blockers_description": "Projeler arası zorlukları ve diğer görünümlerde belirgin olmayan döngü bağımlılıklarını tespit edin.",
-  "analytics": "Analitik",
   "workspace_invites": "Çalışma Alanı Davetleri",
   "enter_god_mode": "Yönetici Moduna Geç",
   "workspace_logo": "Çalışma Alanı Logosu",
@@ -336,7 +335,6 @@
   "declining": "Reddediliyor",
   "declined": "Reddedildi",
   "decline": "Reddet",
-  "unassigned": "Atanmamış",
   "work_items": "İş Öğeleri",
   "add_link": "Bağlantı ekle",
   "points": "Puanlar",
@@ -431,9 +429,6 @@
     "modules": "Modüller",
     "labels": "Etiketler",
     "label": "Etiket",
-    "admins": "Yöneticiler",
-    "users": "Kullanıcılar",
-    "guests": "Misafirler",
     "assignees": "Atananlar",
     "assignee": "Atanan",
     "created_by": "Oluşturan",
@@ -449,7 +444,6 @@
     "display": "Görüntüle",
     "load_more": "Daha fazla yükle",
     "activity": "Aktivite",
-    "analytics": "Analitik",
     "dates": "Tarihler",
     "success": "Başarılı!",
     "something_went_wrong": "Bir şeyler yanlış gitti",
@@ -459,9 +453,7 @@
     },
     "group_by": "Gruplandır",
     "epic": "Epik",
-    "epics": "Epikler",
     "work_item": "İş öğesi",
-    "work_items": "İş Öğeleri",
     "sub_work_item": "Alt iş öğesi",
     "views": "Görünümler",
     "pages": "Sayfalar",
@@ -697,8 +689,6 @@
     "deactivated_user": "Devre dışı bırakılmış kullanıcı",
     "apply": "Uygula",
     "applying": "Uygulanıyor",
-    "overview": "Genel Bakış",
-    "no_of": "{entity} sayısı",
     "resolved": "Çözüldü",
     "get_started": "Başla",
     "worklogs": "Çalışma Logları",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "İş öğelerini CSV dosyasına aktarın.",
-      "short_description": "CSV olarak aktar"
+      "description": "İş öğelerini CSV dosyasına aktarın."
     },
     "excel": {
       "title": "Excel",

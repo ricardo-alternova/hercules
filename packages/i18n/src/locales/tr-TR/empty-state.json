@@ -156,9 +156,6 @@
     "analytics_projects": {
       "title": "Proje metriklerini burada görselleştirmek için projeler oluşturun."
     },
-    "analytics_work_items": {
-      "title": "Performansı, ilerlemeyi ve ekip etkisini burada izlemeye başlamak için iş öğeleri ve atananlar içeren projeler oluşturun."
-    },
     "analytics_no_cycle": {
       "title": "Çalışmayı zaman sınırlı aşamalara organize etmek ve sprintler boyunca ilerlemeyi takip etmek için döngüler oluşturun."
     },

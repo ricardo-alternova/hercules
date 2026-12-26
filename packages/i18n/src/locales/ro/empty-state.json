@@ -156,9 +156,6 @@
     "analytics_projects": {
       "title": "Creați proiecte pentru a vizualiza metricile proiectului aici."
     },
-    "analytics_work_items": {
-      "title": "Creați proiecte cu elemente de lucru și responsabili pentru a începe urmărirea performanței, progresului și impactului echipei aici."
-    },
     "analytics_no_cycle": {
       "title": "Creați cicluri pentru a organiza munca în faze limitate în timp și a urmări progresul în sprint-uri."
     },

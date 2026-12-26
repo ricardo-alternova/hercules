@@ -130,7 +130,6 @@
   "quickly_see_make_or_break_issues_description": "ნახეთ მაღალი პრიორიტეტის სამუშაო ელემენტები თითოეული ციკლისთვის ვადების წინააღმდეგ. ნახეთ ყველა მათგანი ერთი დაწკაპუნებით.",
   "zoom_into_cycles_that_need_attention_description": "გამოიძიეთ ნებისმიერი ციკლის მდგომარეობა, რომელიც არ შეესაბამება მოლოდინებს, ერთი დაწკაპუნებით.",
   "stay_ahead_of_blockers_description": "აღმოაჩინეთ გამოწვევები ერთი პროექტიდან მეორეზე და ნახეთ ციკლებს შორის დამოკიდებულებები, რომლებიც არ არის აშკარა სხვა ხედებიდან.",
-  "analytics": "ანალიტიკა",
   "workspace_invites": "სამუშაო სივრცის მოწვევები",
   "enter_god_mode": "ღმერთის რეჟიმის ჩართვა",
   "workspace_logo": "სამუშაო სივრცის ლოგო",
@@ -336,7 +335,6 @@
   "declining": "უარყოფა",
   "declined": "უარყოფილი",
   "decline": "უარყოფა",
-  "unassigned": "მიუნიჭებელი",
   "work_items": "სამუშაო ელემენტები",
   "add_link": "ბმულის დამატება",
   "points": "ქულები",
@@ -431,9 +429,6 @@
     "modules": "მოდულები",
     "labels": "იარლიყები",
     "label": "იარლიყი",
-    "admins": "ადმინები",
-    "users": "მომხმარებლები",
-    "guests": "სტუმრები",
     "assignees": "მინიჭებულები",
     "assignee": "მინიჭებული",
     "created_by": "შექმნილია",
@@ -449,7 +444,6 @@
     "display": "ჩვენება",
     "load_more": "მეტის ჩატვირთვა",
     "activity": "აქტივობა",
-    "analytics": "ანალიტიკა",
     "dates": "თარიღები",
     "success": "წარმატება!",
     "something_went_wrong": "რაღაც შეცდომა მოხდა",
@@ -459,9 +453,7 @@
     },
     "group_by": "ჯგუფის მიხედვით",
     "epic": "ეპიკი",
-    "epics": "ეპიკები",
     "work_item": "სამუშაო ელემენტი",
-    "work_items": "სამუშაო ელემენტები",
     "sub_work_item": "ქვე-სამუშაო ელემენტი",
     "views": "Views",
     "pages": "Pages",
@@ -697,8 +689,6 @@
     "deactivated_user": "გაუქმებული მომხმარებელი",
     "apply": "გამოყენება",
     "applying": "გამოყენება",
-    "overview": "მიმოხილვა",
-    "no_of": "{entity}-ის რაოდენობა",
     "resolved": "გადაჭრილი",
     "get_started": "Get started",
     "worklogs": "Worklogs",
@@ -855,8 +845,7 @@
   "exporter": {
     "csv": {
       "title": "CSV",
-      "description": "ექსპორტირეთ სამუშაო ელემენტები CSV ფაილში.",
-      "short_description": "ექსპორტი csv-ად"
+      "description": "ექსპორტირეთ სამუშაო ელემენტები CSV ფაილში."
     },
     "excel": {
       "title": "Excel",

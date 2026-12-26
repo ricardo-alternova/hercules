@@ -156,9 +156,6 @@
     "analytics_projects": {
       "title": "Créez des projets pour visualiser les métriques de projet ici."
     },
-    "analytics_work_items": {
-      "title": "Créez des projets avec des éléments de travail et des personnes assignées pour commencer à suivre les performances, les progrès et l’impact de l’équipe ici."
-    },
     "analytics_no_cycle": {
       "title": "Créez des cycles pour organiser le travail en phases délimitées dans le temps et suivre les progrès à travers les sprints."
     },

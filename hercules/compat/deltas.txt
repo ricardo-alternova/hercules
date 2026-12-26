@@ -19,3 +19,243 @@ S north.stickies admin 200 n=0 -> 404 # W4.3 A Stickies, ruling 99
 S north.stickies member 200 n=0 -> 404 # W4.3 A Stickies, ruling 99
 S south.stickies admin 403 -> 404 # W4.3 A Stickies, ruling 99
 S south.stickies member 200 n=0 -> 404 # W4.3 A Stickies, ruling 99
+R ATL.advance-analytics admin 200 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics-charts admin 200 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics-charts anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics-charts guest 200 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics-charts member 200 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics-charts owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics-charts viewer 200 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics-stats admin 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics-stats anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics-stats guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics-stats member 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics-stats owner 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.advance-analytics-stats viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics admin 200 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics member 403 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics viewer 200 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics-charts admin 200 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics-charts anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics-charts guest 200 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics-charts member 403 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics-charts owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics-charts viewer 200 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics-stats admin 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics-stats anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics-stats guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics-stats member 403 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics-stats owner 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R BOR.advance-analytics-stats viewer 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics-charts admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics-charts anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics-charts guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics-charts member 200 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics-charts owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics-charts viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics-stats admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics-stats anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics-stats guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics-stats member 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics-stats owner 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+R CIN.advance-analytics-stats viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics-charts admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics-charts anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics-charts guest 200 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics-charts member 200 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics-charts owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics-charts viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics-stats admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics-stats anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics-stats guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics-stats member 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics-stats owner 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R DEL.advance-analytics-stats viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics admin 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics viewer 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics-charts admin 200 n=7 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics-charts anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics-charts guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics-charts member 200 n=7 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics-charts owner 200 n=7 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics-charts viewer 200 n=7 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics-stats admin 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics-stats anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics-stats guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics-stats member 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics-stats owner 200 n=4 -> 404 # W4.3 B Analytics, ruling 99
+R north.advance-analytics-stats viewer 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytic-view admin 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytic-view anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytic-view guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytic-view member 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytic-view owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytic-view viewer 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytic-views admin 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytic-views anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytic-views guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytic-views member 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytic-views owner 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytic-views viewer 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytics admin 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytics anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytics guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytics owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.analytics viewer 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.default-analytics admin 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.default-analytics anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R north.default-analytics guest 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.default-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.default-analytics owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.default-analytics viewer 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.project-stats admin 200 n=4 -> 404 # W4.3 B Analytics, ruling 99
+R north.project-stats anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R north.project-stats guest 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+R north.project-stats member 200 n=3 -> 404 # W4.3 B Analytics, ruling 99
+R north.project-stats owner 200 n=4 -> 404 # W4.3 B Analytics, ruling 99
+R north.project-stats viewer 200 n=4 -> 404 # W4.3 B Analytics, ruling 99
+R north.saved-analytic-view admin 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.saved-analytic-view anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R north.saved-analytic-view guest 403 -> 404 # W4.3 B Analytics, ruling 99
+R north.saved-analytic-view member 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.saved-analytic-view owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R north.saved-analytic-view viewer 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics guest 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics-charts admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics-charts anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics-charts guest 200 n=7 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics-charts member 200 n=7 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics-charts owner 200 n=7 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics-charts viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics-stats admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics-stats anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics-stats guest 200 n=0 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics-stats member 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics-stats owner 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+R south.advance-analytics-stats viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytic-view admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytic-view anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytic-view guest 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytic-view member 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytic-view owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytic-view viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytic-views admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytic-views anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytic-views guest 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytic-views member 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytic-views owner 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytic-views viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytics admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytics anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytics guest 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytics owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.analytics viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.default-analytics admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.default-analytics anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R south.default-analytics guest 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.default-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.default-analytics owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.default-analytics viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.project-stats admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.project-stats anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R south.project-stats guest 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+R south.project-stats member 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+R south.project-stats owner 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+R south.project-stats viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.saved-analytic-view admin 403 -> 404 # W4.3 B Analytics, ruling 99
+R south.saved-analytic-view anon 401 -> 404 # W4.3 B Analytics, ruling 99
+R south.saved-analytic-view guest 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.saved-analytic-view member 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.saved-analytic-view owner 200 -> 404 # W4.3 B Analytics, ruling 99
+R south.saved-analytic-view viewer 403 -> 404 # W4.3 B Analytics, ruling 99
+S ATL.advance-analytics admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S ATL.advance-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+S ATL.advance-analytics-charts admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S ATL.advance-analytics-charts member 200 -> 404 # W4.3 B Analytics, ruling 99
+S ATL.advance-analytics-stats admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S ATL.advance-analytics-stats member 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+S BOR.advance-analytics admin 200 -> 404 # W4.3 B Analytics, ruling 99
+S BOR.advance-analytics member 403 -> 404 # W4.3 B Analytics, ruling 99
+S BOR.advance-analytics-charts admin 200 -> 404 # W4.3 B Analytics, ruling 99
+S BOR.advance-analytics-charts member 403 -> 404 # W4.3 B Analytics, ruling 99
+S BOR.advance-analytics-stats admin 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+S BOR.advance-analytics-stats member 403 -> 404 # W4.3 B Analytics, ruling 99
+S CIN.advance-analytics admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S CIN.advance-analytics member 403 -> 404 # W4.3 B Analytics, ruling 99
+S CIN.advance-analytics-charts admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S CIN.advance-analytics-charts member 200 -> 404 # W4.3 B Analytics, ruling 99
+S CIN.advance-analytics-stats admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S CIN.advance-analytics-stats member 403 -> 404 # W4.3 B Analytics, ruling 99
+S DEL.advance-analytics admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S DEL.advance-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+S DEL.advance-analytics-charts admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S DEL.advance-analytics-charts member 200 -> 404 # W4.3 B Analytics, ruling 99
+S DEL.advance-analytics-stats admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S DEL.advance-analytics-stats member 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+S north.advance-analytics admin 200 -> 404 # W4.3 B Analytics, ruling 99
+S north.advance-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+S north.advance-analytics-charts admin 200 n=7 -> 404 # W4.3 B Analytics, ruling 99
+S north.advance-analytics-charts member 200 n=7 -> 404 # W4.3 B Analytics, ruling 99
+S north.advance-analytics-stats admin 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+S north.advance-analytics-stats member 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+S north.analytic-view admin 200 -> 404 # W4.3 B Analytics, ruling 99
+S north.analytic-view member 200 -> 404 # W4.3 B Analytics, ruling 99
+S north.analytic-views admin 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+S north.analytic-views member 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+S north.analytics admin 200 -> 404 # W4.3 B Analytics, ruling 99
+S north.analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+S north.default-analytics admin 200 -> 404 # W4.3 B Analytics, ruling 99
+S north.default-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+S north.project-stats admin 200 n=4 -> 404 # W4.3 B Analytics, ruling 99
+S north.project-stats member 200 n=3 -> 404 # W4.3 B Analytics, ruling 99
+S north.saved-analytic-view admin 200 -> 404 # W4.3 B Analytics, ruling 99
+S north.saved-analytic-view member 200 -> 404 # W4.3 B Analytics, ruling 99
+S south.advance-analytics admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S south.advance-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+S south.advance-analytics-charts admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S south.advance-analytics-charts member 200 n=7 -> 404 # W4.3 B Analytics, ruling 99
+S south.advance-analytics-stats admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S south.advance-analytics-stats member 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+S south.analytic-view admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S south.analytic-view member 200 -> 404 # W4.3 B Analytics, ruling 99
+S south.analytic-views admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S south.analytic-views member 200 n=1 -> 404 # W4.3 B Analytics, ruling 99
+S south.analytics admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S south.analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+S south.default-analytics admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S south.default-analytics member 200 -> 404 # W4.3 B Analytics, ruling 99
+S south.project-stats admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S south.project-stats member 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
+S south.saved-analytic-view admin 403 -> 404 # W4.3 B Analytics, ruling 99
+S south.saved-analytic-view member 200 -> 404 # W4.3 B Analytics, ruling 99
