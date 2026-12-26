@@ -219,6 +219,16 @@ emit("INV-10", "both", "deploy_boards", " ".join("|".join(r) for r in sql("""SEL
     LEFT JOIN projects p ON p.id=d.project_id WHERE d.deleted_at IS NULL ORDER BY 2""")) or "none")
 emit("INV-10", "both", "pages.public", sql("SELECT count(*) FROM pages WHERE access=0 AND deleted_at IS NULL")[0][0])
 
+# INV-12 Stickies (decision A); per workspace slug, counts only
+emit("INV-12", "both", "stickies", "|".join(sql("SELECT count(*) FILTER (WHERE deleted_at IS NULL), count(*) FILTER (WHERE deleted_at IS NOT NULL) FROM stickies")[0]))
+emit("INV-12", "both", "stickies.by_workspace", " ".join("|".join(r) for r in sql("""SELECT w.slug, count(*) FROM stickies s JOIN workspaces w ON w.id=s.workspace_id
+    WHERE s.deleted_at IS NULL GROUP BY 1 ORDER BY 1""")) or "none")
+
+# INV-13 saved analytic views (decision B); per workspace slug, counts only
+emit("INV-13", "both", "analytic_views", "|".join(sql("SELECT count(*) FILTER (WHERE deleted_at IS NULL), count(*) FILTER (WHERE deleted_at IS NOT NULL) FROM analytic_views")[0]))
+emit("INV-13", "both", "analytic_views.by_workspace", " ".join("|".join(r) for r in sql("""SELECT w.slug, count(*) FROM analytic_views a JOIN workspaces w ON w.id=a.workspace_id
+    WHERE a.deleted_at IS NULL GROUP BY 1 ORDER BY 1""")) or "none")
+
 # INV-11 host headroom
 mem = dict(l.split(":", 1) for l in open("/proc/meminfo", encoding="utf-8"))
 emit("INV-11", "installation", "host.cores", os.cpu_count())
