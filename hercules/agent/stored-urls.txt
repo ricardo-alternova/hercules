@@ -1,0 +1,4 @@
+# Non-loopback URLs the exit test's browser may request because the fixture stores them as user content.
+# One per line: <exact URL> # <reason>. human.mjs never fetches them (it blocks every non-loopback request);
+# any other non-loopback request fails the exit test as a product defect (ruling 104).
+https://images.unsplash.com/photo-1691230995681-480d86cbc135?auto=format&fit=crop&q=80&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&w=870&q=80 # cover_image stored on seeded projects by Plane's workspace seed (projects.json); removed from the seed in W4.3

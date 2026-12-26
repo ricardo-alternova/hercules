@@ -9,6 +9,7 @@ import { observer } from "mobx-react";
 import { PageWrapper } from "@/components/common/page-wrapper";
 // hooks
 import { useInstance } from "@/hooks/store";
+import { coreSidebarMenuLinks } from "@/hooks/use-sidebar-menu/core";
 // local imports
 import { GeneralConfigurationForm } from "./form";
 // types
@@ -21,7 +22,7 @@ function GeneralPage() {
     <PageWrapper
       header={{
         title: "General settings",
-        description: "",
+        description: coreSidebarMenuLinks.general.description,
       }}
     >
       {instance && instanceAdmins && <GeneralConfigurationForm instance={instance} instanceAdmins={instanceAdmins} />}

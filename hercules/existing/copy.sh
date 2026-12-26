@@ -6,6 +6,9 @@ names=(pgdata redisdata uploads logs_api logs_worker logs_beat-worker logs_migra
 declare -A sources
 copied=()
 data+=(collector)
+# The SI-4 collector answers as each of these vendor hosts; check_vendor_hosts fails when built code names another.
+vendor_hosts=(telemetry.plane.so api.github.com plane.so api.plane.so app.plane.so cdn.plane.so developers.plane.so
+    docs.plane.so forum.plane.so go.plane.so mailer.plane.so media.docs.plane.so sites.plane.so smtp.plane.so status.plane.so)
 fixture_manifest_hash=
 fixture_stopped() {
     local running
@@ -103,7 +106,7 @@ with open(path, "w", encoding="utf-8") as f:
 PY
     printf '%s\n' "$project" > "$state/project"
     backend=$(sed -n 's/^  api: .*image: "\([^"]*\)".*/\1/p' "$state/pin.yml")
-    [[ -n $backend ]] || die "missing backend image in $state/pin.yml"
+    [[ -n $backend ]] || die "no api image in $state/pin.yml (the SI-4 collector runs that image); recreate WORK from a clean run"
     cat > "$state/copy.yml" <<YAML
 include:
   - pin.yml
@@ -117,9 +120,10 @@ services:
     image: "$backend"
     entrypoint: ["python", "-u", "/collector.py"]
     volumes: ["$existing/collector.py:/collector.py:ro"]
+    ulimits: {nofile: 70000}
     networks:
       rehearsal:
-        aliases: [telemetry.plane.so, api.github.com]
+        aliases: [$(IFS=,; echo "${vendor_hosts[*]}")]
   api: *hosts
   worker: *hosts
   beat-worker: *hosts
@@ -160,7 +164,7 @@ import json, sys
 file, env_file = sys.argv[1], sys.argv[2]
 data = json.load(sys.stdin)
 services = data["services"]
-vendors = {"telemetry.plane.so", "api.github.com"}
+vendors = set(sys.argv[3].split())
 hosts = {"hooks.hercules.test", "docs.hercules.test"}
 required = {"collector", "api", "worker", "beat-worker", "live", "web", "space", "admin", "proxy", "plane-db", "plane-redis", "plane-mq", "plane-minio"}
 for name in sorted(required):
@@ -190,10 +194,11 @@ for name, service in services.items():
     elif not attached or attached - internal:
         sys.exit(f"error: {file} must attach {name} only to the internal network")
 collector_networks = services["collector"]["networks"]
-if len(collector_networks) != 1 or not vendors <= set(
-    next(iter(collector_networks.values())).get("aliases", [])
-):
-    sys.exit(f"error: {file} must give collector both vendor aliases on the internal network")
+missing = " ".join(sorted(vendors - set(next(iter(collector_networks.values())).get("aliases") or [])))
+if len(collector_networks) != 1:
+    missing = " ".join(sorted(vendors))
+if missing:
+    sys.exit(f"error: {file} must give collector the aliases {missing} on the internal network, or vendor traffic is not caught")
 for name, service in services.items():
     for port in service.get("ports", []):
         ip = port.get("host_ip")
@@ -216,26 +221,27 @@ for key, want in (("SITE_ADDRESS", ":80"), ("CERT_EMAIL", ""), ("CERT_ACME_CA", 
 for key, value in env.items():
     if key.startswith(("EMAIL_", "DEFAULT_FROM_EMAIL")) and value:
         sys.exit(f"error: {env_file} must clear {key}")
-' "$state/copy.yml" "$state/plane.env"
+' "$state/copy.yml" "$state/plane.env" "${vendor_hosts[*]}"
 }
 
 check_copy_hosts() {
     local collector service
-    collector=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(dc plane ps -q collector)")
-    [[ -n $collector ]] || die "collector has no internal address"
+    collector=$(dc plane ps -q collector)
+    [[ -z $collector ]] || collector=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$collector")
+    [[ -n $collector ]] || die "collector is not running in $project; see: docker compose -p $project logs collector"
     for service in "${apps[@]}"; do
         dc plane exec -T "$service" sh -ec '
-            collector=$1
-            shift
+            collector=$1 vendors=" $2 "
+            shift 2
             for host; do
                 expected=127.0.0.1
-                case "$host" in telemetry.plane.so|api.github.com) expected=$collector;; esac
+                case "$vendors" in *" $host "*) expected=$collector;; esac
                 addresses=$(getent hosts "$host" | awk "{print \$1}" | sort -u)
                 test "$addresses" = "$expected" || {
                     echo "unexpected addresses for $host: $addresses (expected $expected)" >&2
                     exit 1
                 }
-            done' _ "$collector" telemetry.plane.so api.github.com hooks.hercules.test docs.hercules.test ||
+            done' _ "$collector" "${vendor_hosts[*]}" "${vendor_hosts[@]}" hooks.hercules.test docs.hercules.test ||
             die "$service has an unexpected vendor or fixture host mapping"
     done
 }
@@ -246,44 +252,88 @@ collector_log() {
     sed -n '/^CONNECT /p' <<< "$logs"
 }
 
+# Every vendor hostname in the built images must be one the collector answers as (ruling 104).
+check_vendor_hosts() {
+    local image line name path result=0 found=$work/vendor-hosts
+    local -A pids=() seen=()
+    mkdir -p -- "$found"
+    for image; do
+        docker run --rm --pull never --network none --entrypoint sh "$image" -c '
+            for dir in /*; do case $dir in /proc|/sys|/dev) ;; *) set -- "$@" "$dir";; esac; done
+            grep -rliF -e plane.so -e api.github.com "$@" 2>/dev/null |
+                xargs -r grep -IioE "(^|[^a-z0-9.-])(([a-z0-9-]+\.)*plane\.so|api\.github\.com)" 2>/dev/null
+            exit 0' > "$found/${image//[\/:]/_}.txt" &
+        pids[$image]=$!
+    done
+    for image in "${!pids[@]}"; do
+        wait "${pids[$image]}" || { echo "SI-4 FAIL harness: could not search $image for vendor hosts; Hercules not judged"; result=1; }
+    done
+    ((result == 0)) || return 1
+    for image; do
+        while IFS= read -r line; do
+            name=${line##*:} path=${line%:*}
+            name=${name,,} name=${name##*[^a-z0-9.-]}
+            [[ -z ${seen[$name]:-} ]] || continue
+            seen[$name]="$image $path"
+            if [[ " ${vendor_hosts[*]} " != *" $name "* ]]; then
+                echo "SI-4 FAIL harness: vendor host $name found in $image $path is not mapped to the collector; add it to the collector aliases (vendor_hosts in hercules/existing/copy.sh)"
+                result=1
+            fi
+        done < "$found/${image//[\/:]/_}.txt"
+    done
+    ((result == 0)) || return 1
+    echo "SI-4 vendor hosts in the built images: ${#seen[@]} names, all answered by the collector"
+}
+
 si4_verdict() {
-    local before=$1 after=$2 peer=$3 expected
-    expected=$(printf '%s\n' "CONNECT port=443 from=$peer host=api.github.com control=yes" \
-        "CONNECT port=443 from=$peer host=telemetry.plane.so control=yes")
-    if [[ -z $before && $(LC_ALL=C sort <<< "$after") == "$expected" ]]; then
-        echo "SI-4 PASS (0 vendor connections; control 2 of 2)"
-    else
-        echo "SI-4 FAIL (expected no vendor connections and exactly two worker controls)"
-        printf '%s\n' "$after"
+    local before=$1 after=$2 peer=$3 count=$4 planted real line port host from received
+    planted=$(printf '%s\n' "CONNECT port=443 from=$peer host=telemetry.plane.so planted=yes" \
+        "CONNECT port=8443 from=$peer host=api.github.com planted=yes" | LC_ALL=C sort)
+    # after already holds the lines seen before; add any before line it lacks, never count one twice.
+    real=$({ printf '%s\n' "$after"; grep -Fxv -f <(printf '%s\n' "$after") <<< "$before"; } |
+        grep -Fxv -f <(printf '%s\n' "$planted") | sed '/^$/d' || :)
+    if [[ -n $real ]]; then
+        echo "SI-4 FAIL product: $(wc -l <<< "$real") vendor connections from Hercules (sources below); a Hercules service reports out, do not push"
+        while IFS= read -r line; do
+            port=${line#*port=} port=${port%% *} host=${line#*host=} host=${host%% *} from=${line#*from=} from=${from%% *}
+            echo "SI-4 FAIL product: connection to $host:$port from $from"
+        done <<< "$real"
         return 1
     fi
+    received=$(grep -Fx -f <(printf '%s\n' "$planted") <<< "$after" | LC_ALL=C sort || :)
+    if [[ $received != "$planted" ]]; then
+        echo "SI-4 FAIL harness: planted connections reached the collector $(grep -c . <<< "$received" || :) of 2; Hercules not judged, check the collector (docker compose -p $project logs collector)"
+        return 1
+    fi
+    echo "SI-4 PASS: telemetry on, $count scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2"
 }
 
 run_si4() {
-    local task tasks expected_count id ids=() deadline logs activity before after peer service address
+    local task tasks expected_count id ids=() names=() index deadline logs activity before after peer service address
     dc plane exec -T plane-db psql -h /var/run/postgresql -w -U plane -d plane -XqtA -v ON_ERROR_STOP=1 \
         -c 'UPDATE instances SET is_telemetry_enabled=true' || return
     tasks=$(dc plane exec -T api python -c 'from plane.celery import app; print(*sorted({entry["task"] for entry in app.conf.beat_schedule.values()}), sep="\n")') || return
-    [[ -n $tasks ]] || { echo "SI-4 FAIL (no scheduled tasks found)"; return 1; }
+    [[ -n $tasks ]] || { echo "SI-4 FAIL harness: no scheduled tasks found; Hercules not judged, see compat.log"; return 1; }
     expected_count=$(wc -l <<< "$tasks")
     while IFS= read -r task; do
         id=$(dc plane exec -T api celery -A plane call "$task" </dev/null) || return
-        [[ $id =~ ^[0-9a-f-]{36}$ ]] || { echo "SI-4 FAIL (no task ID for $task)"; return 1; }
+        [[ $id =~ ^[0-9a-f-]{36}$ ]] || { echo "SI-4 FAIL harness: no task ID for $task; Hercules not judged, see compat.log"; return 1; }
         ids+=("$id")
+        names+=("$task")
         printf 'SI-4 dispatched %s %s\n' "$task" "$id"
     done <<< "$tasks"
     if (( ${#ids[@]} != expected_count )); then
-        printf 'SI-4 FAIL (dispatched %s of %s scheduled tasks)\n' "${#ids[@]}" "$expected_count"
+        printf 'SI-4 FAIL harness: dispatched %s of %s scheduled tasks; Hercules not judged, see compat.log\n' "${#ids[@]}" "$expected_count"
         return 1
     fi
     printf 'SI-4 dispatched all %s scheduled tasks\n' "$expected_count"
     deadline=$((SECONDS + 90))
     while :; do
         logs=$(dc plane logs --no-color --no-log-prefix worker) || return
-        for id in "${ids[@]}"; do
-            if [[ $logs != *"[$id] received"* ]]; then
+        for index in "${!ids[@]}"; do
+            if [[ $logs != *"[${ids[$index]}] received"* ]]; then
                 if ((SECONDS >= deadline)); then
-                    echo "SI-4 FAIL (worker did not receive task $id)"
+                    echo "SI-4 FAIL harness: worker did not receive task ${names[$index]} within 90 s; Hercules not judged, see compat.log"
                     return 1
                 fi
                 sleep 1
@@ -295,7 +345,7 @@ run_si4() {
             break
         fi
         if ((SECONDS >= deadline)); then
-            echo "SI-4 FAIL (worker did not become idle)"
+            echo "SI-4 FAIL harness: worker did not finish its tasks within 90 s; Hercules not judged, see compat.log"
             return 1
         fi
         sleep 1
@@ -305,14 +355,15 @@ run_si4() {
     dc plane exec -T worker python - <<'PY_CONTROL' || return
 import socket
 
-for host in ("telemetry.plane.so", "api.github.com"):
-    with socket.create_connection((host, 443), timeout=5) as conn:
-        conn.sendall(f"hercules-si4-control {host}".encode())
+# The second goes to an unusual port, so every run proves the collector hears any TCP port.
+for host, port in (("telemetry.plane.so", 443), ("api.github.com", 8443)):
+    with socket.create_connection((host, port), timeout=5) as conn:
+        conn.sendall(f"hercules-si4-planted {host}".encode())
         conn.shutdown(socket.SHUT_WR)
         conn.recv(1)
 PY_CONTROL
     after=$(collector_log) || return
-    if si4_verdict "$before" "$after" "$peer"; then
+    if si4_verdict "$before" "$after" "$peer" "$expected_count"; then
         return 0
     fi
     for service in "${apps[@]}" migrator; do
@@ -320,7 +371,7 @@ PY_CONTROL
         [[ -n $id ]] || continue
         address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$id")
         if [[ -n $address && $after == *"from=$address "* ]]; then
-            printf 'SI-4 peer %s = %s\n' "$address" "$service"
+            printf 'SI-4 source %s = %s\n' "$address" "$service"
         fi
     done
     return 1

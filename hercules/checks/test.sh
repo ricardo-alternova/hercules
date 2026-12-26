@@ -643,7 +643,7 @@ compat_build_test() (
     AGENT_RESULT='AGENT PASS (1 facts compared, 0 listed deltas)'
     MCP_RESULT='MCP PASS (10 cases)'
     EXIT_RESULT='EXIT PASS (synthetic, 12 steps)'
-    SI4_RESULT='SI-4 PASS (0 vendor connections; control 2 of 2)'
+    SI4_RESULT='SI-4 PASS: telemetry on, 11 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2'
     compat_build_and_run || return 1
     for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt; do
         cmp -s "$work/compat/$name" "$rec/compat/$name" || return 1
@@ -1824,9 +1824,9 @@ CERT_ACME_CA=http://127.0.0.1:1/directory
 CERT_ACME_DNS=
 ENABLE_SMTP=0
 ENV_SI4
-    source <(sed -n '/^check_config() {/,/^}/p' "$root/hercules/existing/copy.sh")
+    source <(sed -n '/^check_config() {/,/^}/p;/^vendor_hosts=/,/)$/p' "$root/hercules/existing/copy.sh")
     dc() { cat "$state/config.json"; }
-    python3 - "$1" > "$state/config.json" <<'PY_SI4'
+    python3 - "$1" "${vendor_hosts[*]}" > "$state/config.json" <<'PY_SI4'
 import json
 import sys
 
@@ -1846,7 +1846,7 @@ services["proxy"]["environment"] = {
     "CERT_ACME_DNS": "",
 }
 services["collector"] = {
-    "networks": {"rehearsal": {"aliases": ["telemetry.plane.so", "api.github.com"]}},
+    "networks": {"rehearsal": {"aliases": sys.argv[2].split()}},
 }
 match sys.argv[1]:
     case "vendor":
@@ -1855,17 +1855,20 @@ match sys.argv[1]:
         del services["collector"]
     case "edge":
         services["collector"]["networks"]["edge"] = {}
+    case "alias":
+        services["collector"]["networks"]["rehearsal"]["aliases"].remove("docs.plane.so")
 print(json.dumps({"services": services, "networks": {"rehearsal": {"internal": True}, "edge": {}}}))
 PY_SI4
     check_config plane
 )
 
 if si4_config_test valid; then pass "SI-4 accepts isolated collector with vendor aliases"; else fail "SI-4 accepts isolated collector with vendor aliases"; fi
-for case_name in vendor missing edge; do
+for case_name in vendor missing edge alias; do
     case $case_name in
         vendor) expected='must not map vendor host telemetry.plane.so';;
         missing) expected='missing service collector';;
         edge) expected='must attach collector only to the internal network';;
+        alias) expected='must give collector the aliases docs.plane.so on the internal network, or vendor traffic is not caught';;
     esac
     if output=$(si4_config_test "$case_name" 2>&1) || [[ $output != *"$expected"* ]]; then
         fail "SI-4 rejects collector config: $case_name"
@@ -1875,25 +1878,77 @@ for case_name in vendor missing edge; do
 done
 
 source <(sed -n '/^si4_verdict() {/,/^}/p' "$root/hercules/existing/copy.sh")
-control_one='CONNECT port=443 from=10.0.0.2 host=telemetry.plane.so control=yes'
-control_two='CONNECT port=443 from=10.0.0.2 host=api.github.com control=yes'
-unsolicited='CONNECT port=443 from=10.0.0.3 host=api.github.com control=no'
-if si4_verdict "" "$control_one"$'\n'"$control_two" 10.0.0.2 > /dev/null; then
-    pass "SI-4 accepts exactly two controls and no unsolicited connections"
-else
-    fail "SI-4 accepts exactly two controls and no unsolicited connections"
-fi
-for bad_log in "" "$control_one" "$unsolicited"$'\n'"$control_one"$'\n'"$control_two"; do
-    if si4_verdict "" "$bad_log" 10.0.0.2 > /dev/null; then
-        fail "SI-4 rejects invalid collector output"
+project=hercules-compat-test
+planted_one='CONNECT port=443 from=10.0.0.2 host=telemetry.plane.so planted=yes'
+planted_two='CONNECT port=8443 from=10.0.0.2 host=api.github.com planted=yes'
+unsolicited='CONNECT port=443 from=10.0.0.3 host=api.github.com planted=no'
+si4_case() {
+    local name=$1 want=$2 output code=0
+    output=$(si4_verdict "$3" "$4" 10.0.0.2 11) || code=$?
+    local want_code=1
+    [[ $want == 'SI-4 PASS: '* ]] && want_code=0
+    if [[ $output == *"$want"* ]] && (( (code != 0) == want_code )); then
+        pass "$name"
     else
-        pass "SI-4 rejects invalid collector output"
+        fail "$name"
+        printf '%s\n' "$output"
     fi
+}
+si4_case "SI-4 accepts both planted connections and no vendor connection" \
+    'SI-4 PASS: telemetry on, 11 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2' \
+    "" "$planted_one"$'\n'"$planted_two"
+for bad_log in "" "$planted_one" "$planted_two"; do
+    si4_case "SI-4 fails as harness when planted connections are missing" \
+        "SI-4 FAIL harness: planted connections reached the collector $(grep -c . <<< "$bad_log" || :) of 2; Hercules not judged, check the collector (docker compose -p hercules-compat-test logs collector)" \
+        "" "$bad_log"
 done
-if si4_verdict "$unsolicited" "$control_one"$'\n'"$control_two" 10.0.0.2 > /dev/null; then
-    fail "SI-4 rejects an unsolicited connection seen before controls"
+si4_case "SI-4 fails as product on an unsolicited connection" \
+    'SI-4 FAIL product: 1 vendor connections from Hercules (sources below); a Hercules service reports out, do not push' \
+    "" "$unsolicited"$'\n'"$planted_one"$'\n'"$planted_two"
+si4_case "SI-4 fails as product on an unsolicited connection seen before the planted ones" \
+    'SI-4 FAIL product: connection to api.github.com:443 from 10.0.0.3' \
+    "$unsolicited" "$planted_one"$'\n'"$planted_two"
+si4_case "SI-4 fails as product on a connection to an unusual port" \
+    'SI-4 FAIL product: connection to telemetry.plane.so:31337 from 10.0.0.3' \
+    "" 'CONNECT port=31337 from=10.0.0.3 host=telemetry.plane.so planted=no'$'\n'"$planted_one"$'\n'"$planted_two"
+si4_case "SI-4 fails as product on a connection to a newly mapped vendor name" \
+    'SI-4 FAIL product: connection to docs.plane.so:443 from 10.0.0.3' \
+    "" 'CONNECT port=443 from=10.0.0.3 host=docs.plane.so planted=no'$'\n'"$planted_one"$'\n'"$planted_two"
+si4_case "SI-4 fails as product on a planted-looking connection from another source" \
+    'SI-4 FAIL product: connection to telemetry.plane.so:443 from 10.0.0.9' \
+    "" 'CONNECT port=443 from=10.0.0.9 host=telemetry.plane.so planted=yes'$'\n'"$planted_one"$'\n'"$planted_two"
+
+vendor_hosts_test() (
+    local work=$tmp/vendor-hosts-$1
+    mkdir -p "$work"
+    source <(sed -n '/^check_vendor_hosts() {/,/^}/p;/^vendor_hosts=/,/)$/p' "$root/hercules/existing/copy.sh")
+    docker() {
+        [[ $1 == run && " $* " == *' --network none '* ]] || return 1
+        case "$VENDOR_CASE:${*: -3:1}" in
+            broken:hercules/live:t) return 125 ;;
+            *:hercules/web:t) printf '%s\n' '/usr/share/caddy/html/a.js:docs.plane.so' '/usr/share/caddy/html/b.js:"Plane.so' '/usr/share/caddy/html/c.js:/Docs.plane.so' ;;
+            unmapped:hercules/live:t) printf '%s\n' '/app/dist/x.js:api.github.com' '/app/dist/y.js:newreport.plane.so' ;;
+            *:hercules/live:t) printf '%s\n' '/app/dist/x.js:api.github.com' ;;
+            *) return 1 ;;
+        esac
+    }
+    VENDOR_CASE=$1 check_vendor_hosts hercules/web:t hercules/live:t
+)
+if output=$(vendor_hosts_test mapped) && [[ $output == 'SI-4 vendor hosts in the built images: 3 names, all answered by the collector' ]]; then
+    pass "SI-4 accepts built images whose vendor hosts are all mapped"
 else
-    pass "SI-4 rejects an unsolicited connection seen before controls"
+    fail "SI-4 accepts built images whose vendor hosts are all mapped"
+fi
+if output=$(vendor_hosts_test unmapped) ||
+    [[ $output != 'SI-4 FAIL harness: vendor host newreport.plane.so found in hercules/live:t /app/dist/y.js is not mapped to the collector; add it to the collector aliases (vendor_hosts in hercules/existing/copy.sh)' ]]; then
+    fail "SI-4 fails on a vendor host in the built images that the collector does not answer"
+else
+    pass "SI-4 fails on a vendor host in the built images that the collector does not answer"
+fi
+if output=$(vendor_hosts_test broken) || [[ $output != *'SI-4 FAIL harness: could not search hercules/'* ]]; then
+    fail "SI-4 fails when a built image cannot be searched"
+else
+    pass "SI-4 fails when a built image cannot be searched"
 fi
 
 si4_dispatch_test() (
@@ -1924,6 +1979,82 @@ if si4_dispatch_test; then
     pass "SI-4 dispatches every task when Compose consumes stdin"
 else
     fail "SI-4 dispatches every task when Compose consumes stdin"
+fi
+
+# Ruling 105: the closing parity checkpoint is fenced before SI-4 restarts Hercules and dispatches jobs.
+compat_order=$(grep -nE '^checkpoint c1 |^    bash "\$existing/switch.sh" "\$state" hercules |run_si4' "$root/hercules/compat/compat.sh" | cut -d: -f1 | tr '\n' ' ')
+read -r c1_line restart_line si4_line extra <<< "$compat_order"
+if [[ -n $si4_line && -z $extra ]] && ((c1_line < restart_line && restart_line < si4_line)); then
+    pass "compat takes the closing parity checkpoint before SI-4 dispatches jobs"
+else
+    fail "compat takes the closing parity checkpoint before SI-4 dispatches jobs"
+fi
+
+if git -C "$root" grep -qE 'INSTANCE_CHANGELOG_URL|GRPC_DEFAULT_SSL_ROOTS_FILE_PATH' -- 'apps/api/Dockerfile*'; then
+    fail "API images set no vendor changelog URL and no gRPC roots"
+else
+    pass "API images set no vendor changelog URL and no gRPC roots"
+fi
+
+# Ruling 103 and 104: human.mjs, run against a stub browser, fails on any non-loopback request that is
+# not stored fixture content, including context.request redirects, and never fetches one.
+browser_guard_test() (
+    local dir=$tmp/browser-guard-$1
+    mkdir -p "$dir/node_modules/playwright-core"
+    cp -- "$root/hercules/agent/human.mjs" "$root/hercules/agent/stored-urls.txt" "$dir/"
+    printf '{"name":"playwright-core","type":"module","exports":"./index.mjs"}\n' > "$dir/node_modules/playwright-core/package.json"
+    cat > "$dir/node_modules/playwright-core/index.mjs" <<'JS_STUB'
+const stored = "https://images.unsplash.com/photo-1691230995681-480d86cbc135?auto=format&fit=crop&q=80&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&w=870&q=80";
+const listeners = [];
+const response = (status, headers = {}, body = {}) => ({ status: () => status, headers: () => headers, json: async () => body });
+const fetched = (url) => {
+  if (!url.startsWith("http://127.0.0.1:1/")) console.log(`FETCHED ${url}`);
+};
+const context = {
+  setDefaultTimeout() {},
+  on(event, callback) {
+    if (event === "request") listeners.push(callback);
+  },
+  async route() {},
+  request: {
+    async get(url, options) {
+      fetched(url);
+      if (options?.maxRedirects !== 0) console.log("UNGUARDED REDIRECTS");
+      if (process.env.GUARD_CASE === "redirect" && url.endsWith("/auth/get-csrf-token/")) {
+        return response(302, { location: "https://outside.example/redirect" });
+      }
+      return response(200, {}, { csrf_token: "t" });
+    },
+    async post(url) {
+      fetched(url);
+      return response(302);
+    },
+  },
+  async newPage() {
+    const url = { page: "https://outside.example/beacon", stored }[process.env.GUARD_CASE];
+    if (url) for (const callback of listeners) callback({ url: () => url });
+    throw new Error("stub browser stops here");
+  },
+};
+export const chromium = { launch: async () => ({ newContext: async () => context, close: async () => {} }) };
+JS_STUB
+    (cd "$dir" && GUARD_CASE=$1 node human.mjs http://127.0.0.1:1 http://127.0.0.1:1/i http://127.0.0.1:1/p a.pdf /a 0 2>&1)
+)
+for guard_case in page redirect; do
+    url=https://outside.example/beacon
+    [[ $guard_case == redirect ]] && url=https://outside.example/redirect
+    if output=$(browser_guard_test "$guard_case") || [[ $output == *FETCHED* || $output == *UNGUARDED* ||
+        $output != *"EXIT FAIL product: the browser requested $url (not loopback, not in hercules/agent/stored-urls.txt); remove the request or list it with a reason"* ]]; then
+        fail "exit test browser fails on a non-loopback request: $guard_case"
+        printf '%s\n' "$output" | head -5
+    else
+        pass "exit test browser fails on a non-loopback request: $guard_case"
+    fi
+done
+if output=$(browser_guard_test stored); [[ $output == *'stub browser stops here'* && $output != *'EXIT FAIL product'* && $output != *FETCHED* ]]; then
+    pass "exit test browser tolerates stored fixture content listed in stored-urls.txt"
+else
+    fail "exit test browser tolerates stored fixture content listed in stored-urls.txt"
 fi
 
 exit $result

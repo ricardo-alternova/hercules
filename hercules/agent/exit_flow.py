@@ -145,7 +145,7 @@ def run(base, password, project, step, passed):
                     human.kill()
                     human.wait(timeout=5)
                     raise
-        F.require(human.returncode == 0, "browser closed with an error")
+        F.require(human.returncode == 0, "browser closed with an error; human.mjs error above")
         deadline = time.monotonic() + 15
         while F.subscriber_count(project, channel) and time.monotonic() < deadline:
             select.select([], [], [], 0.2)

@@ -7,16 +7,12 @@ FROM python:3.12.12-alpine
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 
-ENV INSTANCE_CHANGELOG_URL=https://sites.plane.so/pages/691ef037bcfe416a902e48cb55f59891/
 # uv installs the locked dependencies straight into the image's Python
 # (/usr/local), so python, gunicorn and celery resolve exactly as with pip.
 ENV UV_PROJECT_ENVIRONMENT=/usr/local
 ENV UV_PYTHON_DOWNLOADS=never
 ENV UV_COMPILE_BYTECODE=1
 ENV UV_NO_CACHE=1
-# grpcio ships its own roots.pem, which still trusts emSign ECC Root CA - G3 (eMudhra incident);
-# point it at the system bundle, which the OS update below keeps current.
-ENV GRPC_DEFAULT_SSL_ROOTS_FILE_PATH=/etc/ssl/certs/ca-certificates.crt
 
 # OS security updates. --available forces reinstall from the current repos;
 # bump APK_SECURITY_PATCH to bust buildx's cached layer (keyed on this command

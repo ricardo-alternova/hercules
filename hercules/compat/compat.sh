@@ -17,6 +17,8 @@
 # expected-w2.txt and targets-w2.json are fixture data: do not edit them by hand.
 # PASS proves only that both sides return the same status and row count for the probes and
 # principals in the targets file on this disposable copy; it proves nothing about the installation.
+# SI-4 (Hercules side): turns telemetry on in the copy, runs every scheduled task, fails on any vendor
+# connection; result in si4.txt. It runs after the closing parity checkpoint, so its jobs are not compared.
 # Installation rehearsal (I7/I8): export COMPAT_SOURCE_STATE as the state directory of a stopped
 # copy of the installation (it holds plane.env), and export the password variable named in
 # WORK/targets-installation.json, with that password already set on the copy.
@@ -152,13 +154,16 @@ if [[ -f $control ]]; then
         < "$control" > "$work/control.txt"
     control_planted=true
 fi
+api_ready() {
+    local deadline=$((SECONDS + 300)) code=
+    until code=$(curl --noproxy '*' -sS --max-time 2 -o /dev/null -w '%{http_code}' "$base/api/instances/" 2>/dev/null) && [[ $code == 200 ]]; do
+        ((SECONDS < deadline)) || die "API unavailable after 300 s at $base/api/instances/ (HTTP ${code:-none})"
+        sleep 2
+    done
+    check_copy_hosts
+}
 bash "$existing/switch.sh" "$state" "$side" > "$work/switch.txt" 2>&1
-deadline=$((SECONDS + 300))
-until code=$(curl --noproxy '*' -sS --max-time 2 -o /dev/null -w '%{http_code}' "$base/api/instances/" 2>/dev/null) && [[ $code == 200 ]]; do
-    ((SECONDS < deadline)) || die "API unavailable after 300 s at $base/api/instances/ (HTTP ${code:-none})"
-    sleep 2
-done
-check_copy_hosts
+api_ready
 for service in "${apps[@]}"; do
     read -r id ref revision < <(docker inspect --format '{{.Image}} {{.Config.Image}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$(dc plane ps -q "$service")")
     if [[ $side == hercules ]]; then
@@ -208,7 +213,7 @@ if $source_project_is_fixture; then
             die "MCP workflow failed; inspect $work/mcp.txt"
         cat "$work/mcp.txt"
         source "$compat/../baseline/browser.sh"
-        setup_browser "$work/browser" "$agent/human.mjs" > "$work/browser.txt" 2>&1 ||
+        setup_browser "$work/browser" "$agent/human.mjs" "$agent/stored-urls.txt" > "$work/browser.txt" 2>&1 ||
             die "browser setup failed; inspect $work/browser.txt"
         EXIT_PASSWORD=$COMPAT_PASSWORD MCP_PROJECT=$project \
             python3 -I "$agent/exit_flow.py" "$base" > "$work/exit.txt" 2>&1 ||
@@ -218,19 +223,25 @@ if $source_project_is_fixture; then
 else
     echo "agent: skipped (fixture oracle only)"
 fi
-if [[ $side == hercules ]] && ! $control_planted; then
-    run_si4 > "$work/si4.txt" 2>&1 || { cat "$work/si4.txt"; die "SI-4 guard failed"; }
-    cat "$work/si4.txt"
-elif [[ $side == plane ]]; then
+if [[ $side == plane ]]; then
     api_ip=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(dc plane ps -q api)")
     stock_connections=$(collector_log)
-    count=$(grep -Fc "from=$api_ip host=api.github.com control=no" <<< "$stock_connections" || :)
-    ((count > 0)) || die "SI-4 stock control: no api.github.com connection from the stock API"
+    count=$(grep -Fc "from=$api_ip host=api.github.com planted=no" <<< "$stock_connections" || :)
+    ((count > 0)) || die "SI-4 FAIL harness: stock Plane made no api.github.com connection, so the detector is not proven; check the collector"
     echo "SI-4 CONTROL stock: $count vendor connections (detector works)"
 fi
 unset COMPAT_PASSWORD
 bash "$existing/switch.sh" "$state" stop > "$work/fence.txt" 2>&1
+# The closing checkpoint comes before SI-4: its retention jobs may delete expired rows (ruling 105).
 checkpoint c1 > "$work/checkpoint-c1.txt"
+if [[ $side == hercules ]] && ! $control_planted; then
+    bash "$existing/switch.sh" "$state" hercules > "$work/switch-si4.txt" 2>&1
+    api_ready
+    { check_vendor_hosts hercules/{backend,web,admin,space,live}:"$HERCULES_TAG" && run_si4; } > "$work/si4.txt" 2>&1 ||
+        { cat "$work/si4.txt"; die "SI-4 FAIL; cause above, details in $work/si4.txt"; }
+    cat "$work/si4.txt"
+    bash "$existing/switch.sh" "$state" stop > "$work/fence-si4.txt" 2>&1
+fi
 if [[ $side == hercules ]]; then
     python3 -B "$existing/parity.py" compare --deltas "$deltas" "$work/c0" "$work/c1" > "$work/compare-parity.txt"
 else

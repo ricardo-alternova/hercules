@@ -384,7 +384,7 @@ compat_build_and_run() {
         grep -qE '^AGENT PASS ' "$rec/compat/compare-agent.txt" &&
         grep -qE '^MCP PASS ' "$rec/compat/mcp.txt" &&
         grep -qE '^EXIT PASS ' "$rec/compat/exit.txt" &&
-        grep -qE '^SI-4 PASS ' "$rec/compat/si4.txt"
+        grep -qE '^SI-4 PASS: ' "$rec/compat/si4.txt"
 }
 
 compat_doc_only() {

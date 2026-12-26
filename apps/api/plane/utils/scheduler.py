@@ -24,6 +24,10 @@ class RegisteredTaskScheduler(DatabaseScheduler):
         registered = list(self.app.tasks.keys())
         skipped = frozenset(queryset.exclude(task__in=registered).values_list("name", flat=True))
         for name in sorted(skipped - self._skipped):
-            logger.info("Skipping schedule %s: its task is not part of this build", name)
+            logger.info(
+                "Skipping schedule %s: task not in Hercules; expected on a database shared with Plane, "
+                "row left unchanged for Plane",
+                name,
+            )
         self._skipped = skipped
         return queryset.filter(task__in=registered)
