@@ -2246,12 +2246,6 @@ semgrep typescript.react.security.audit.react-href-var apps/web/components/core/
 semgrep typescript.react.security.audit.react-href-var apps/web/components/core/activity.tsx
 semgrep typescript.react.security.audit.react-href-var apps/web/components/core/activity.tsx
 semgrep typescript.react.security.audit.react-href-var apps/web/components/settings/sidebar/item.tsx
-trivy CVE-2026-133245 parse5@7.3.0 pnpm-lock.yaml # fix by W4.4 or W7.4
-trivy CVE-2026-139876 axios@1.20.0 pnpm-lock.yaml # fix by W4.4 or W7.4
-trivy CVE-2026-145164 domutils@3.2.2 pnpm-lock.yaml # fix by W4.4 or W7.4
-trivy CVE-2026-145164 domutils@4.0.2 pnpm-lock.yaml # fix by W4.4 or W7.4
-trivy CVE-2026-145165 domutils@3.2.2 pnpm-lock.yaml # fix by W4.4 or W7.4
-trivy CVE-2026-145165 domutils@4.0.2 pnpm-lock.yaml # fix by W4.4 or W7.4
 trivy license:Apache-2.0 playwright-core hercules/baseline/package-lock.json # reviewed: Apache-2.0 notice for the pinned Playwright client
 
 # Accepted synthetic fixture and read-only inventory findings, ruling 39.

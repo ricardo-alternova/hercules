@@ -42,7 +42,6 @@ catalog:
   "@storybook/react-webpack5": "10.4.6"
   "@tailwindcss/postcss": "4.2.4"
   "@tailwindcss/typography": "0.5.19"
-  "@tanstack/react-table": "^8.21.3"
   "@tanstack/react-virtual": "^3.13.12"
   "@tanstack/virtual-core": "^3.13.12"
   "@testing-library/react": "16.3.3"
@@ -82,12 +81,12 @@ catalog:
   "@types/pdf-parse": "^1.1.5"
   "@types/react": "19.2.17"
   "@types/react-dom": "19.2.3"
-  "@types/sanitize-html": "2.16.0"
+  "@types/sanitize-html": "2.16.2"
   "@types/ws": "^8.18.1"
   "@vitest/coverage-v8": "^4.1.12"
   "ast-types": "0.14.2"
   "autoprefixer": "^10.4.19"
-  "axios": "1.20.0"
+  "axios": "1.22.0"
   "buffer": "^6.0.3"
   "chroma-js": "^3.2.0"
   "class-variance-authority": "0.7.1"
@@ -101,7 +100,6 @@ catalog:
   "effect": "3.22.4"
   "emoji-picker-react": "^4.5.16"
   "emoji-regex": "^10.3.0"
-  "export-to-csv": "^1.4.0"
   "express": "4.22.0"
   "express-winston": "^4.2.0"
   "express-ws": "^5.0.2"
@@ -121,7 +119,7 @@ catalog:
   "is-emoji-supported": "^0.0.5"
   "isbot": "^5.1.31"
   "jscodeshift": "^17.3.0"
-  "jsdom": "23.2.0"
+  "jsdom": "28.1.0"
   "jsx-dom-cjs": "^8.0.3"
   "linkifyjs": "^4.3.3"
   "lint-staged": "16.2.7"
@@ -149,7 +147,6 @@ catalog:
   "react-i18next": "16.6.6"
   "react-is": "^19.2.8"
   "react-markdown": "^10.1.0"
-  "react-masonry-component": "^6.3.0"
   "react-pdf-html": "^2.1.2"
   "react-router": "8.5.3"
   "recharts": "^2.15.4"
@@ -318,6 +315,10 @@ overrides:
   source-map-js: ">=1.2.2 <2"
   # oxfmt 0.35.0 pins tinypool 2.1.0 exactly; CVE-2026-104848/104849 (critical) fixed in 2.1.2.
   "tinypool@2": ">=2.1.2 <3"
+  # CVE-2026-145164 / CVE-2026-145165 have no 3.x fix. Only css-select 5 (react-pdf-html >
+  # node-html-parser) asks for ^3, and node-html-parser always passes its own adapter, so
+  # css-select loads domutils but never calls it. 4.x keeps the same exports.
+  "domutils@3": 4.1.2
 
 allowBuilds:
   "@parcel/watcher": true
@@ -339,9 +340,8 @@ minimumReleaseAgeExclude:
 
 peerDependencyRules:
   allowedVersions:
-    # Peer ranges predate React 19, but neither package uses anything React 19 removed
+    # use-font-face-observer uses nothing React 19 removed
     # (no findDOMNode, no string refs, no element.ref reads). Recorded here so the
     # acceptance is explicit rather than hidden behind the global
     # strict-peer-dependencies=false.
-    "react-masonry-component>react": "19"
     "use-font-face-observer>react": "19"
