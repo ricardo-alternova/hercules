@@ -2,6 +2,9 @@
   "notification": {
     "label": "Kotak Masuk",
     "page_label": "{workspace} - Kotak Masuk",
+    "intake": {
+      "not_included": "Permintaan ini ada di Intake, yang tidak disertakan di Hercules. Permintaan ini masih ada jika Anda kembali ke Plane."
+    },
     "options": {
       "mark_all_as_read": "Tandai semua sebagai dibaca",
       "mark_read": "Tandai sebagai dibaca",

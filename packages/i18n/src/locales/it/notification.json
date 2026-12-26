@@ -2,6 +2,9 @@
   "notification": {
     "label": "Notifiche",
     "page_label": "{workspace} - Notifiche",
+    "intake": {
+      "not_included": "Questa richiesta era in Intake, che Hercules non include. È ancora lì se torni a Plane."
+    },
     "options": {
       "mark_all_as_read": "Segna tutto come letto",
       "mark_read": "Segna come letto",

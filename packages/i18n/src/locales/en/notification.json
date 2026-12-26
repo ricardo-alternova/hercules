@@ -2,6 +2,9 @@
   "notification": {
     "label": "Inbox",
     "page_label": "{workspace} - Inbox",
+    "intake": {
+      "not_included": "This request was in Intake, which Hercules does not include. It is still there if you switch back to Plane."
+    },
     "options": {
       "mark_all_as_read": "Mark all as read",
       "mark_read": "Mark as read",

@@ -1806,6 +1806,53 @@ else
     fail "version restore waits for details and never falls back to an empty paragraph"
 fi
 
+# Ruling 125 (1): no comment control can make a comment public; the access prop chain and quick action are gone.
+comments=$root/apps/web/components/comments
+if ! grep -rn 'showAccessSpecifier' "$comments/card" "$comments/comments.tsx" "$comments/quick-actions.tsx" \
+        "$root/apps/web/components/issues/issue-detail/issue-activity" | grep -vq 'showAccessSpecifier={false}' &&
+    ! grep -rq 'EIssueCommentAccessSpecifier.EXTERNAL\|project.anchor' "$comments" \
+        "$root/apps/web/components/issues/issue-detail/issue-activity" &&
+    ! grep -rn 'showAccessSpecifier={' "$root/apps/web" | grep -v 'showAccessSpecifier={false}' | grep -v 'showAccessSpecifier={showAccessSpecifier}' | grep -q .; then
+    pass "no comment control sets EXTERNAL access"
+else
+    fail "no comment control sets EXTERNAL access"
+fi
+
+# Ruling 127 (1): a stored Intake notification shows the message; any other notification keeps the work-item peek.
+pane=$root/apps/web/components/workspace-notifications/root.tsx
+if grep -q 'is_inbox_issue ? (' "$pane" && grep -q 't("notification.intake.not_included")' "$pane" &&
+    grep -q '<PeekOverviewComponent embedIssue' "$pane" &&
+    [[ $(grep -l '"not_included":' "$root"/packages/i18n/src/locales/*/notification.json | wc -l) == \
+       $(ls -d "$root"/packages/i18n/src/locales/*/ | wc -l) ]]; then
+    pass "a stored Intake notification shows the Intake message in every locale"
+else
+    fail "a stored Intake notification shows the Intake message in every locale"
+fi
+
+# Ruling 127 (3): a sidebar reorder never reuses the stored rank of a hidden Stickies or Analytics entry.
+if output=$(node --no-warnings --experimental-strip-types --input-type=module -e '
+const { ranksSkippingHidden } = await import(process.argv[1]);
+const cases = [
+  [2, { stickies: { sort_order: 0 }, your_work: { sort_order: 1 }, drafts: { sort_order: 2 } }, [1, 2]],
+  [2, { views: { sort_order: 0 }, analytics: { sort_order: 1 }, archives: { sort_order: 2 } }, [0, 2]],
+  [2, { stickies: { sort_order: 1 }, analytics: { sort_order: 0 } }, [2, 3]],
+  [2, { stickies: { sort_order: 125535 }, analytics: { sort_order: 85535 } }, [0, 1]],
+  [2, {}, [0, 1]],
+];
+for (const [count, stored, want] of cases) {
+  const got = ranksSkippingHidden(count, stored);
+  if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`got ${got} want ${want}`);
+}
+console.log("ok");
+' "$root/apps/web/helpers/navigation-rank.helper.ts" 2>&1) && [[ $output == ok ]] &&
+    [[ $(grep -c 'sort_order: ranks\[index\]' "$root/apps/web/hooks/use-navigation-preferences.ts") == 2 ]] &&
+    ! grep -q 'sort_order: item.sortOrder' "$root/apps/web/hooks/use-navigation-preferences.ts"; then
+    pass "a sidebar reorder keeps hidden entries' ranks free"
+else
+    fail "a sidebar reorder keeps hidden entries' ranks free"
+    printf '%s\n' "$output" | head -5
+fi
+
 if grep -q 'HERCULES_LIVE_URL: http://live:3000' "$root/hercules/existing/existing.yml" &&
     ! grep -q 'LIVE_BASE_URL' "$root/hercules/existing/existing.yml" &&
     grep -q 'os.environ.get("HERCULES_LIVE_URL")' "$root/apps/api/plane/mcp/revision.py"; then

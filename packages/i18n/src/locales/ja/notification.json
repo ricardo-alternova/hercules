@@ -2,6 +2,9 @@
   "notification": {
     "label": "受信トレイ",
     "page_label": "{workspace} - 受信トレイ",
+    "intake": {
+      "not_included": "このリクエストはインテークにありましたが、Hercules にはインテークが含まれていません。Plane に戻せば、リクエストは残っています。"
+    },
     "options": {
       "mark_all_as_read": "すべて既読にする",
       "mark_read": "既読にする",

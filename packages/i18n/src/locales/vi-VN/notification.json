@@ -2,6 +2,9 @@
   "notification": {
     "label": "Hộp thư đến",
     "page_label": "{workspace} - Hộp thư đến",
+    "intake": {
+      "not_included": "Yêu cầu này nằm trong Thu thập, tính năng mà Hercules không có. Yêu cầu vẫn còn đó nếu bạn chuyển lại sang Plane."
+    },
     "options": {
       "mark_all_as_read": "Đánh dấu tất cả là đã đọc",
       "mark_read": "Đánh dấu đã đọc",

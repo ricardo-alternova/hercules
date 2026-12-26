@@ -22,7 +22,6 @@ type TCommentsWrapper = {
   comments: TIssueComment[] | string[];
   sortOrder?: E_SORT_ORDER;
   getCommentById?: (activityId: string) => TIssueComment | undefined;
-  showAccessSpecifier?: boolean;
   showCopyLinkOption?: boolean;
   enableReplies?: boolean;
 };
@@ -35,7 +34,6 @@ export const CommentsWrapper = observer(function CommentsWrapper(props: TComment
     getCommentById,
     isEditingAllowed = true,
     projectId,
-    showAccessSpecifier = false,
     showCopyLinkOption = false,
     enableReplies = false,
   } = props;
@@ -78,7 +76,6 @@ export const CommentsWrapper = observer(function CommentsWrapper(props: TComment
               disabled={!isEditingAllowed}
               ends={index === comments.length - 1 ? "bottom" : index === 0 ? "top" : undefined}
               projectId={projectId}
-              showAccessSpecifier={showAccessSpecifier}
               showCopyLinkOption={showCopyLinkOption}
               enableReplies={enableReplies}
             />

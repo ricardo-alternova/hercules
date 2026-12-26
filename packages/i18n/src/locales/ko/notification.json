@@ -2,6 +2,9 @@
   "notification": {
     "label": "받은 편지함",
     "page_label": "{workspace} - 받은 편지함",
+    "intake": {
+      "not_included": "이 요청은 접수에 있었으며, Hercules에는 접수 기능이 포함되어 있지 않습니다. Plane으로 다시 전환하면 요청이 그대로 남아 있습니다."
+    },
     "options": {
       "mark_all_as_read": "모두 읽음으로 표시",
       "mark_read": "읽음으로 표시",

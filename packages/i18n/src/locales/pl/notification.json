@@ -2,6 +2,9 @@
   "notification": {
     "label": "Skrzynka",
     "page_label": "{workspace} - Skrzynka",
+    "intake": {
+      "not_included": "To zgłoszenie było w sekcji Zgłoszenia, której Hercules nie zawiera. Nadal tam jest, jeśli wrócisz do Plane."
+    },
     "options": {
       "mark_all_as_read": "Oznacz wszystko jako przeczytane",
       "mark_read": "Oznacz jako przeczytane",

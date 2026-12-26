@@ -2,6 +2,9 @@
   "notification": {
     "label": "Boîte de réception",
     "page_label": "{workspace} - Boîte de réception",
+    "intake": {
+      "not_included": "Cette demande se trouvait dans Intake, que Hercules n'inclut pas. Elle est toujours là si vous revenez à Plane."
+    },
     "options": {
       "mark_all_as_read": "Tout marquer comme lu",
       "mark_read": "Marquer comme lu",

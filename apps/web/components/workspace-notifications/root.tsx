@@ -10,7 +10,7 @@ import useSWR from "swr";
 // plane imports
 import { ENotificationLoader, ENotificationQueryParamType } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import { EmptyStateDetailed } from "@plane/blocks/empty-state";
+import { EmptyStateCompact, EmptyStateDetailed } from "@plane/blocks/empty-state";
 import { cn } from "@plane/utils";
 // components
 // hooks
@@ -31,11 +31,13 @@ export const NotificationsRoot = observer(function NotificationsRoot({ workspace
   const {
     currentSelectedNotificationId,
     setCurrentSelectedNotificationId,
+    notificationLiteByNotificationId,
     notificationIdsByWorkspaceId,
     getNotifications,
   } = useWorkspaceNotifications();
   const { isWorkItem, PeekOverviewComponent, setPeekWorkItem } = useNotificationPreview();
   // derived values
+  const { is_inbox_issue } = notificationLiteByNotificationId(currentSelectedNotificationId);
 
   // fetching workspace work item properties
   useWorkspaceIssueProperties(workspaceSlug);
@@ -80,6 +82,8 @@ export const NotificationsRoot = observer(function NotificationsRoot({ workspace
             description={t("notification.empty_state.detail.description")}
           />
         </div>
+      ) : is_inbox_issue ? (
+        <EmptyStateCompact title={t("notification.intake.not_included")} />
       ) : (
         <PeekOverviewComponent embedIssue embedRemoveCurrentNotification={embedRemoveCurrentNotification} />
       )}

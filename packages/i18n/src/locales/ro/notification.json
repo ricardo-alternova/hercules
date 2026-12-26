@@ -2,6 +2,9 @@
   "notification": {
     "label": "Căsuță de mesaje",
     "page_label": "{workspace} - Căsuță de mesaje",
+    "intake": {
+      "not_included": "Această cerere era în Cereri, pe care Hercules nu le include. Este încă acolo dacă reveniți la Plane."
+    },
     "options": {
       "mark_all_as_read": "Marchează toate ca citite",
       "mark_read": "Marchează ca citit",

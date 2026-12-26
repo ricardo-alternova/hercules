@@ -2,6 +2,9 @@
   "notification": {
     "label": "Скринька",
     "page_label": "{workspace} - Скринька",
+    "intake": {
+      "not_included": "Цей запит був у розділі «Надходження», якого немає в Hercules. Він залишиться, якщо ви повернетеся до Plane."
+    },
     "options": {
       "mark_all_as_read": "Позначити все як прочитане",
       "mark_read": "Позначити як прочитане",

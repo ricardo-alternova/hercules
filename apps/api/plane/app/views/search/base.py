@@ -251,48 +251,6 @@ class GlobalSearchEndpoint(BaseAPIView):
             .values("name", "id", "project_id", "project__identifier", "workspace__slug")
         )
 
-    def filter_intakes(self, query, slug, project_id, workspace_search):
-        fields = ["name", "sequence_id", "project__identifier"]
-        q = Q()
-        if query:
-            for field in fields:
-                if field == "sequence_id":
-                    # Match whole integers only (exclude decimal numbers)
-                    sequences = re.findall(r"\b\d+\b", query)
-                    for sequence_id in sequences:
-                        q |= Q(**{"sequence_id": sequence_id})
-                else:
-                    q |= Q(**{f"{field}__icontains": query})
-
-        # Guests only see intake issues they created unless guest_view_all_features
-        issues = Issue.objects.filter(
-            q,
-            Q(project__project_projectmember__role__gt=ROLE.GUEST.value)
-            | Q(project__guest_view_all_features=True)
-            | Q(created_by=self.request.user),
-            project__project_projectmember__member=self.request.user,
-            project__project_projectmember__is_active=True,
-            project__project_projectmember__deleted_at__isnull=True,
-            project__archived_at__isnull=True,
-            workspace__slug=slug,
-        ).filter(models.Q(issue_intake__status=0) | models.Q(issue_intake__status=-2))
-
-        if workspace_search == "false" and project_id:
-            issues = issues.filter(project_id=project_id)
-
-        return (
-            issues.order_by("-created_at")
-            .distinct()
-            .values(
-                "name",
-                "id",
-                "sequence_id",
-                "project__identifier",
-                "project_id",
-                "workspace__slug",
-            )[:100]
-        )
-
     def get(self, request, slug):
         query = request.query_params.get("search", False)
         entities_param = request.query_params.get("entities")
@@ -307,7 +265,6 @@ class GlobalSearchEndpoint(BaseAPIView):
             "module": self.filter_modules,
             "issue_view": self.filter_views,
             "page": self.filter_pages,
-            "intake": self.filter_intakes,
         }
 
         # Determine which entities to search

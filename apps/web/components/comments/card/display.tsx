@@ -13,8 +13,6 @@ import { Avatar } from "@makeplane/propel/components/avatar";
 import { ActivityCommentCard, ActivityCommentHeader, ActivityTimelineTimestamp } from "@plane/blocks/activity";
 import type { EditorRefApi } from "@plane/editor";
 import { useHashScroll } from "@plane/hooks";
-import { GlobeOutline, LockOutline } from "@makeplane/propel/icons";
-import { EIssueCommentAccessSpecifier } from "@plane/types";
 import type { TCommentsOperations, TIssueComment } from "@plane/types";
 import { calculateTimeAgo, getFileURL, renderFormattedDate, renderFormattedTime } from "@plane/utils";
 // components
@@ -32,7 +30,6 @@ export type TCommentCardDisplayProps = {
   entityId: string;
   projectId?: string;
   readOnlyEditorRef: React.RefObject<EditorRefApi | null>;
-  showAccessSpecifier: boolean;
   workspaceId: string;
   workspaceSlug: string;
   isEditing?: boolean;
@@ -50,7 +47,6 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
     disabled,
     projectId,
     readOnlyEditorRef,
-    showAccessSpecifier,
     workspaceId,
     workspaceSlug,
     isEditing = false,
@@ -125,15 +121,6 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
         <ActivityCommentHeader
           author={displayName}
           action="commented"
-          visibilityIcon={
-            showAccessSpecifier ? (
-              comment.access === EIssueCommentAccessSpecifier.INTERNAL ? (
-                <LockOutline className="size-3" />
-              ) : (
-                <GlobeOutline className="size-3" />
-              )
-            ) : undefined
-          }
           timestamp={
             <ActivityTimelineTimestamp
               tooltip={`${renderFormattedDate(comment.created_at)} at ${renderFormattedTime(comment.created_at)}`}

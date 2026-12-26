@@ -1,7 +1,10 @@
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
 
+from io import StringIO
+
 import pytest
+from django.core.management import call_command
 from rest_framework.test import APIClient
 
 from plane.celery import app
@@ -99,3 +102,42 @@ def test_beat_does_not_schedule_intake_unsnooze():
     assert all(
         not entry["task"].endswith(".unsnooze_expired_intake_issues") for entry in app.conf.beat_schedule.values()
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("entities", [None, "intake", "issue,intake"])
+def test_search_returns_no_intake_requests(session_client, pending_request, entities):
+    params = {"search": "Pending request", "workspace_search": "true"}
+    if entities:
+        params["entities"] = entities
+    response = session_client.get(f"/api/workspaces/{pending_request.workspace.slug}/search/", params)
+    assert response.status_code == 200, response.data
+    results = response.data["results"]
+    assert "intake" not in results
+    assert all(row["id"] != pending_request.issue_id for rows in results.values() for row in rows)
+
+
+@pytest.mark.django_db
+def test_create_dummy_data_creates_no_intake(workspace, create_user, monkeypatch):
+    answers = {
+        "Workspace Name: ": "Dummy",
+        "Workspace slug: ": "dummy-data",
+        "Your email: ": create_user.email,
+        "Enter Member emails (comma separated): ": "",
+        "Number of projects to be created: ": "1",
+        "Number of issues to be created: ": "10",
+        "Number of cycles to be created: ": "2",
+        "Number of modules to be created: ": "6",
+        "Number of pages to be created: ": "4",
+    }
+    monkeypatch.setattr("builtins.input", lambda prompt: answers[prompt])
+    out = StringIO()
+
+    call_command("create_dummy_data", stdout=out)
+
+    assert "Data is pushed to the queue" in out.getvalue(), out.getvalue()
+    project = Project.objects.get(workspace__slug="dummy-data")
+    assert project.intake_view is False
+    assert not Intake.objects.filter(project=project).exists()
+    assert not IntakeIssue.objects.filter(project=project).exists()
+    assert Issue.all_objects.filter(project=project).count() == 10

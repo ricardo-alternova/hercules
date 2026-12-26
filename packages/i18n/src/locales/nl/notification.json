@@ -2,6 +2,9 @@
   "notification": {
     "label": "Postvak IN",
     "page_label": "{workspace} - Postvak IN",
+    "intake": {
+      "not_included": "Deze aanvraag stond in Intake, dat Hercules niet bevat. Hij is er nog als je terugschakelt naar Plane."
+    },
     "options": {
       "mark_all_as_read": "Alles markeren als gelezen",
       "mark_read": "Markeren als gelezen",

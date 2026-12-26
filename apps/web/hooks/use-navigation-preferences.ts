@@ -22,6 +22,7 @@ import {
   DEFAULT_WORKSPACE_PREFERENCES,
   DEFAULT_APP_RAIL_PREFERENCES,
 } from "@plane/types";
+import { ranksSkippingHidden } from "@/helpers/navigation-rank.helper";
 import { useWorkspace } from "./store/use-workspace";
 import useLocalStorage from "./use-local-storage";
 
@@ -78,18 +79,19 @@ export const usePersonalNavigationPreferences = () => {
     async (items: Array<{ key: TPersonalNavigationItemKey; sortOrder: number }>) => {
       if (!workspaceSlug) return;
 
-      const bulkData = items.map((item) => {
+      const ranks = ranksSkippingHidden(items.length, storePreferences ?? {});
+      const bulkData = items.map((item, index) => {
         const currentItem = preferences.items[item.key] || { enabled: true, sort_order: 0 };
         return {
           key: item.key,
           is_pinned: currentItem.enabled,
-          sort_order: item.sortOrder,
+          sort_order: ranks[index],
         };
       });
 
       await updateBulkSidebarPreferences(workspaceSlug.toString(), bulkData);
     },
-    [workspaceSlug, preferences, updateBulkSidebarPreferences]
+    [workspaceSlug, preferences, storePreferences, updateBulkSidebarPreferences]
   );
 
   const isPersonalItemEnabled = useCallback(
@@ -218,12 +220,13 @@ export const useWorkspaceNavigationPreferences = () => {
     async (items: Array<{ key: string; sortOrder: number }>) => {
       if (!workspaceSlug) return;
 
-      const bulkData = items.map((item) => {
+      const ranks = ranksSkippingHidden(items.length, preferences.items);
+      const bulkData = items.map((item, index) => {
         const currentItem = preferences.items[item.key] || { is_pinned: true, sort_order: 0 };
         return {
           key: item.key,
           is_pinned: currentItem.is_pinned,
-          sort_order: item.sortOrder,
+          sort_order: ranks[index],
         };
       });
 

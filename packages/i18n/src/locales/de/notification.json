@@ -2,6 +2,9 @@
   "notification": {
     "label": "Posteingang",
     "page_label": "{workspace} - Posteingang",
+    "intake": {
+      "not_included": "Diese Anfrage war im Eingang, den Hercules nicht enthält. Sie ist noch vorhanden, wenn Sie zu Plane zurückwechseln."
+    },
     "options": {
       "mark_all_as_read": "Alle als gelesen markieren",
       "mark_read": "Als gelesen markieren",

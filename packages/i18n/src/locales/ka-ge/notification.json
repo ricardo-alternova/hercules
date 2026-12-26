@@ -2,6 +2,9 @@
   "notification": {
     "label": "შემოსული",
     "page_label": "{workspace} - შემოსული",
+    "intake": {
+      "not_included": "ეს მოთხოვნა იყო Intake-ში, რომელიც Hercules-ში არ შედის. ის ისევ იქ არის, თუ Plane-ზე დაბრუნდებით."
+    },
     "options": {
       "mark_all_as_read": "ყველას წაკითხულად მონიშვნა",
       "mark_read": "წაკითხულად მონიშვნა",

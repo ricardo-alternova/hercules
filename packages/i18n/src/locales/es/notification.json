@@ -2,6 +2,9 @@
   "notification": {
     "label": "Bandeja de entrada",
     "page_label": "{workspace} - Bandeja de entrada",
+    "intake": {
+      "not_included": "Esta solicitud estaba en Entrada, que Hercules no incluye. Sigue ahí si vuelves a Plane."
+    },
     "options": {
       "mark_all_as_read": "Marcar todo como leído",
       "mark_read": "Marcar como leído",

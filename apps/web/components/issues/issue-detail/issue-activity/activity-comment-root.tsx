@@ -26,23 +26,13 @@ type TIssueActivityCommentRoot = {
   issueId: string;
   selectedFilters: TActivityFilters[];
   activityOperations: TCommentsOperations;
-  showAccessSpecifier?: boolean;
   disabled?: boolean;
   sortOrder: E_SORT_ORDER;
 };
 
 export const IssueActivityCommentRoot = observer(function IssueActivityCommentRoot(props: TIssueActivityCommentRoot) {
-  const {
-    workspaceSlug,
-    isIntakeIssue,
-    issueId,
-    selectedFilters,
-    activityOperations,
-    showAccessSpecifier,
-    projectId,
-    disabled,
-    sortOrder,
-  } = props;
+  const { workspaceSlug, isIntakeIssue, issueId, selectedFilters, activityOperations, projectId, disabled, sortOrder } =
+    props;
   // translation
   const { t } = useTranslation();
   // store hooks
@@ -85,7 +75,6 @@ export const IssueActivityCommentRoot = observer(function IssueActivityCommentRo
             comment={comment}
             activityOperations={activityOperations}
             ends={getEnds(index)}
-            showAccessSpecifier={!!showAccessSpecifier}
             showCopyLinkOption={!isIntakeIssue}
             disabled={disabled}
             projectId={projectId}

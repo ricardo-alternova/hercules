@@ -2,6 +2,9 @@
   "notification": {
     "label": "Schránka",
     "page_label": "{workspace} - Schránka",
+    "intake": {
+      "not_included": "Tento požadavek byl v sekci Příjem, kterou Hercules neobsahuje. Pokud přepnete zpět na Plane, stále tam je."
+    },
     "options": {
       "mark_all_as_read": "Označit vše jako přečtené",
       "mark_read": "Označit jako přečtené",

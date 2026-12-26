@@ -2,6 +2,9 @@
   "notification": {
     "label": "Caixa de entrada",
     "page_label": "{workspace} - Caixa de entrada",
+    "intake": {
+      "not_included": "Esta solicitação estava no Intake, que o Hercules não inclui. Ela ainda está lá se você voltar para o Plane."
+    },
     "options": {
       "mark_all_as_read": "Marcar tudo como lido",
       "mark_read": "Marcar como lido",

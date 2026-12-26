@@ -2,6 +2,9 @@
   "notification": {
     "label": "收件箱",
     "page_label": "{workspace} - 收件箱",
+    "intake": {
+      "not_included": "此请求位于收集中，而 Hercules 不包含收集功能。切换回 Plane 后，它仍然存在。"
+    },
     "options": {
       "mark_all_as_read": "全部标记为已读",
       "mark_read": "标记为已读",

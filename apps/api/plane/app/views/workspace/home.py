@@ -69,7 +69,11 @@ class WorkspaceHomePreferenceViewSet(BaseAPIView):
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST], level="WORKSPACE")
     def patch(self, request, slug, key):
-        preference = WorkspaceHomePreference.objects.filter(key=key, workspace__slug=slug, user=request.user).first()
+        preference = (
+            WorkspaceHomePreference.objects.filter(key=key, workspace__slug=slug, user=request.user)
+            .exclude(key="my_stickies")
+            .first()
+        )
 
         if preference:
             serializer = WorkspaceHomePreferenceSerializer(preference, data=request.data, partial=True)

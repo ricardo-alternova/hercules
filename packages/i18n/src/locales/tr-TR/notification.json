@@ -2,6 +2,9 @@
   "notification": {
     "label": "Bildirimler",
     "page_label": "{workspace} - Bildirimler",
+    "intake": {
+      "not_included": "Bu istek, Hercules'te bulunmayan Talep bölümündeydi. Plane'e geri dönerseniz hâlâ orada."
+    },
     "options": {
       "mark_all_as_read": "Tümünü okundu olarak işaretle",
       "mark_read": "Okundu olarak işaretle",

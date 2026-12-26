@@ -2,6 +2,9 @@
   "notification": {
     "label": "Входящие",
     "page_label": "{workspace} - Входящие",
+    "intake": {
+      "not_included": "Этот запрос был в разделе «Предложения», которого нет в Hercules. Он сохранится, если вы вернётесь в Plane."
+    },
     "options": {
       "mark_all_as_read": "Пометить все как прочитанные",
       "mark_read": "Пометить как прочитанное",

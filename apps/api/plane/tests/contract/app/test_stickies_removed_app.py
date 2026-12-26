@@ -55,3 +55,21 @@ def test_stored_stickies_widget_row_is_kept_and_not_returned(session_client, wor
     assert response.status_code == status.HTTP_200_OK
     assert "my_stickies" not in {row["key"] for row in response.data}
     assert list(WorkspaceHomePreference.objects.filter(id=stored.id).values()) == before
+
+
+@pytest.mark.django_db
+def test_stored_stickies_widget_row_cannot_be_patched(session_client, workspace, create_user):
+    stored = WorkspaceHomePreference.objects.create(
+        workspace=workspace, user=create_user, key="my_stickies", is_enabled=True, sort_order=5
+    )
+    before = list(WorkspaceHomePreference.objects.filter(id=stored.id).values())
+
+    response = session_client.patch(
+        f"/api/workspaces/{workspace.slug}/home-preferences/my_stickies/",
+        {"is_enabled": False, "sort_order": 1, "config": {"x": 1}},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert response.data == {"detail": "Preference not found"}
+    assert list(WorkspaceHomePreference.objects.filter(id=stored.id).values()) == before

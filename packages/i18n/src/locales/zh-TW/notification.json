@@ -2,6 +2,9 @@
   "notification": {
     "label": "收件匣",
     "page_label": "{workspace} - 收件匣",
+    "intake": {
+      "not_included": "此請求位於接收中，而 Hercules 不包含接收功能。切換回 Plane 後，它仍然存在。"
+    },
     "options": {
       "mark_all_as_read": "全部標記為已讀",
       "mark_read": "標記為已讀",

@@ -2,6 +2,9 @@
   "notification": {
     "label": "Входяща кутия",
     "page_label": "{workspace} - Входяща кутия",
+    "intake": {
+      "not_included": "Тази заявка беше в Intake, който Hercules не включва. Тя все още е там, ако превключите обратно към Plane."
+    },
     "options": {
       "mark_all_as_read": "Маркирай всички като прочетени",
       "mark_read": "Маркирай като прочетено",
