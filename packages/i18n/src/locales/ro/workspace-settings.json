@@ -484,11 +484,6 @@
           "assets": "Acces la active și toate entitățile legate de active"
         }
       },
-      "plane-intelligence": {
-        "title": "Plane AI",
-        "heading": "Plane AI",
-        "description": "Vezi-ți munca să devină mai inteligentă și mai rapidă cu AI care este conectată în mod nativ la munca ta și la baza de cunoștințe."
-      },
       "runners": {
         "title": "Plane Runner",
         "heading": "Script-uri",

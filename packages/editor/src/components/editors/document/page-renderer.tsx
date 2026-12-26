@@ -17,12 +17,10 @@ import type {
   ICollaborativeDocumentEditorPropsExtended,
   IEditorProps,
   IEditorPropsExtended,
-  TAIHandler,
   TDisplayConfig,
 } from "@/types";
 
 type Props = {
-  aiHandler?: TAIHandler;
   bubbleMenuEnabled: boolean;
   disabledExtensions: IEditorProps["disabledExtensions"];
   displayConfig: TDisplayConfig;

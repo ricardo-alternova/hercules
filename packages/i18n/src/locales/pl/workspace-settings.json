@@ -484,11 +484,6 @@
           "assets": "Dostęp do zasobów i wszystkich powiązanych encji"
         }
       },
-      "plane-intelligence": {
-        "title": "Plane AI",
-        "heading": "Plane AI",
-        "description": "Twoja praca staje się inteligentniejsza i szybsza dzięki AI, która jest natywnie połączona z Twoją pracą i bazą wiedzy."
-      },
       "runners": {
         "title": "Plane Runner",
         "heading": "Skrypty",

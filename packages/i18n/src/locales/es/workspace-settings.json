@@ -484,11 +484,6 @@
           "assets": "Acceso a activos y todas las entidades relacionadas con activos"
         }
       },
-      "plane-intelligence": {
-        "title": "Plane AI",
-        "heading": "Plane AI",
-        "description": "Ve tu trabajo obtener más inteligente y más rápido con IA que está conectada de forma nativa a tu trabajo y base de conocimientos."
-      },
       "runners": {
         "title": "Plane Runner",
         "heading": "Scripts",

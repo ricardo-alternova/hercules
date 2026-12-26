@@ -73,7 +73,6 @@ export const useCollaborativeEditor = (props: UseCollaborativeEditorArgs) => {
   const editorExtensions = useMemo(
     () => [
       SideMenuExtension({
-        aiEnabled: !disabledExtensions?.includes("ai"),
         dragDropEnabled,
       }),
       HeadingListExtension,

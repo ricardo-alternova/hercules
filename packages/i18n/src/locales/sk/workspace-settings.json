@@ -484,11 +484,6 @@
           "assets": "Prístup k aktívam a všetkým súvisiacim entitám"
         }
       },
-      "plane-intelligence": {
-        "title": "Plane AI",
-        "heading": "Plane AI",
-        "description": "Vidíte, ako sa vaša práca stáva inteligentnejšou a rýchlejšou s pomocou AI, ktorá je natívne pripojená k vašej práci a znalostnej základni."
-      },
       "runners": {
         "title": "Plane Runner",
         "heading": "Skripty",

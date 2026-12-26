@@ -53,8 +53,6 @@ semgrep javascript.lang.security.audit.unsafe-dynamic-method apps/web/hooks/use-
 semgrep javascript.lang.security.audit.unsafe-dynamic-method apps/web/public/workbox-9f2f79cf.js
 semgrep javascript.lang.security.audit.unsafe-dynamic-method apps/web/public/workbox-9f2f79cf.js
 semgrep javascript.lang.security.audit.unsafe-dynamic-method apps/web/public/workbox-9f2f79cf.js
-semgrep javascript.lang.security.html-in-template-string apps/web/components/core/modals/gpt-assistant-popover.tsx
-semgrep javascript.lang.security.html-in-template-string apps/web/components/core/modals/gpt-assistant-popover.tsx
 semgrep javascript.lang.security.html-in-template-string apps/web/components/pages/modals/export-page-modal.tsx
 semgrep javascript.lang.security.html-in-template-string apps/web/hooks/use-parse-editor-content.ts
 semgrep javascript.lang.security.html-in-template-string packages/editor/src/extensions/callout/extension-config.ts
@@ -199,7 +197,6 @@ semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/a
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/cycle.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/estimate.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/estimate.py
-semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/external.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/intake.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/intake.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/intake.py

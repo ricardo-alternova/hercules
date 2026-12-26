@@ -16,5 +16,6 @@ The unmodified source is commit `940e27cb8a31c153d9a96cc17934235c0149c9c8` of ht
 - 2026-12-25: In the web app, a page version's Restore action stays disabled until that version has loaded, so restoring can no longer replace the page with empty content.
 
 - 2026-12-25: Removed usage telemetry (the scheduled instance-metrics push and its OpenTelemetry dependencies), the release check against api.github.com, the Scout APM agent and the admin telemetry settings. Schedule rows in the database for tasks Hercules does not have are skipped and left unchanged for Plane. The What's new panel no longer loads Plane's changelog.
+- 2026-12-26: Removed the AI features: the AI assistant endpoints with their OpenAI, Anthropic and Gemini providers and the openai dependency, the admin AI settings page, the AI buttons in the work-item description and the page editor's unused AI menus. AI settings stored in the database are left unchanged for Plane.
 
 Each later change is listed here with its date; the commit history has the details.

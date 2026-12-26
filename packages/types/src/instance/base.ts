@@ -6,7 +6,6 @@
 
 import type { IUserLite } from "../users";
 import type {
-  TInstanceAIConfigurationKeys,
   TInstanceEmailConfigurationKeys,
   TInstanceImageConfigurationKeys,
   TInstanceAuthenticationKeys,
@@ -56,7 +55,6 @@ export interface IInstanceConfig {
   github_app_name: string | undefined;
   slack_client_id: string | undefined;
   has_unsplash_configured: boolean;
-  has_llm_configured: boolean;
   file_size_limit: number | undefined;
   is_smtp_configured: boolean;
   app_base_url: string | undefined;
@@ -79,7 +77,6 @@ export interface IInstanceAdmin {
 }
 
 export type TInstanceConfigurationKeys =
-  | TInstanceAIConfigurationKeys
   | TInstanceEmailConfigurationKeys
   | TInstanceImageConfigurationKeys
   | TInstanceAuthenticationKeys

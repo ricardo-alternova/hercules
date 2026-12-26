@@ -37,8 +37,6 @@ dependencies = [
     "uvicorn==0.29.0",
     # sockets
     "channels==4.3.2",
-    # ai
-    "openai==1.63.2",
     # slack
     "slack-sdk==3.27.1",
     # xlsx generation

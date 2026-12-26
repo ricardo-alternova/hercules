@@ -484,11 +484,6 @@
           "assets": "アセットおよびすべてのアセット関連エンティティへのアクセス"
         }
       },
-      "plane-intelligence": {
-        "title": "Plane AI",
-        "heading": "Plane AI",
-        "description": "作業やナレッジベースと直接連携するAIで、よりスマートかつ迅速に作業を進められます。"
-      },
       "runners": {
         "title": "Plane Runner",
         "heading": "スクリプト",

@@ -484,11 +484,6 @@
           "assets": "访问资产以及所有资产相关实体"
         }
       },
-      "plane-intelligence": {
-        "title": "Plane AI",
-        "heading": "Plane AI",
-        "description": "使用与您的工作和知识库原生连接的 AI，让您的任务变得更智能、更快速。"
-      },
       "runners": {
         "title": "Plane Runner",
         "heading": "脚本",

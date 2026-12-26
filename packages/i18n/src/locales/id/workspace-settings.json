@@ -484,11 +484,6 @@
           "assets": "Akses ke aset dan semua entitas terkait aset"
         }
       },
-      "plane-intelligence": {
-        "title": "Plane AI",
-        "heading": "Plane AI",
-        "description": "Lihat pekerjaan Anda menjadi lebih cerdas dan lebih cepat dengan AI yang terhubung secara native ke pekerjaan dan basis pengetahuan Anda."
-      },
       "runners": {
         "title": "Plane Runner",
         "heading": "Skrip",

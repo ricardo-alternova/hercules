@@ -484,11 +484,6 @@
           "assets": "Toegang tot assets en alle assetgerelateerde entiteiten"
         }
       },
-      "plane-intelligence": {
-        "title": "Plane AI",
-        "heading": "Plane AI",
-        "description": "Zie je werk slimmer en sneller worden met AI die van nature verbonden is met je werk en kennisbank. "
-      },
       "runners": {
         "title": "Plane Runner",
         "heading": "Scripts",

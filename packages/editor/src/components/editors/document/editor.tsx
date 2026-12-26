@@ -49,7 +49,6 @@ function DocumentEditor(props: IDocumentEditorProps) {
     const additionalExtensions: Extensions = [];
     additionalExtensions.push(
       SideMenuExtension({
-        aiEnabled: !disabledExtensions?.includes("ai"),
         dragDropEnabled: true,
       }),
       HeadingListExtension,

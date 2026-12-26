@@ -484,11 +484,6 @@
           "assets": "Varlıklara ve tüm varlıkla ilgili öğelere erişim"
         }
       },
-      "plane-intelligence": {
-        "title": "Plane AI",
-        "heading": "Plane AI",
-        "description": "İşinizi daha akıllı ve daha hızlı hale getirmek için doğal olarak işinize ve bilgi tabanınıza bağlı olan AI kullanın."
-      },
       "runners": {
         "title": "Plane Runner",
         "heading": "Komut Dosyaları",

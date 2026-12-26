@@ -22,7 +22,6 @@ import type {
 // types
 import type {
   IMarking,
-  TAIHandler,
   TDisplayConfig,
   TDocumentEventEmitter,
   TDocumentEventsServer,
@@ -191,7 +190,6 @@ export type IRichTextEditorProps = IEditorProps & {
 };
 
 export type ICollaborativeDocumentEditorProps = Omit<IEditorProps, "initialValue" | "onEnterKeyPress" | "value"> & {
-  aiHandler?: TAIHandler;
   documentLoaderClassName?: string;
   dragDropEnabled?: boolean;
   editable: boolean;
@@ -211,7 +209,6 @@ export type ICollaborativeDocumentEditorProps = Omit<IEditorProps, "initialValue
 };
 
 export type IDocumentEditorProps = Omit<IEditorProps, "initialValue" | "onEnterKeyPress" | "value"> & {
-  aiHandler?: TAIHandler;
   user?: TUserDetails;
   value: Content;
 };

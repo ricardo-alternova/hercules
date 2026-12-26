@@ -42,26 +42,6 @@
       "not_valid_link": "Voer een geldige URL in."
     }
   },
-  "ai_block": {
-    "content": {
-      "placeholder": "Beschrijf de inhoud van dit blok",
-      "generated_here": "Je AI-inhoud wordt hier gegenereerd"
-    },
-    "block_types": {
-      "placeholder": "Selecteer bloktype",
-      "summarize_page": "Pagina samenvatten",
-      "custom_prompt": "Aangepaste prompt"
-    },
-    "actions": {
-      "discard": "Verwerpen",
-      "generate": "Genereren",
-      "generating": "Genereren",
-      "rewriting": "Herschrijven",
-      "rewrite": "Herschrijven",
-      "use_this": "Deze gebruiken",
-      "refine": "Verfijnen"
-    }
-  },
   "formatting_toolbar": {
     "label": "Opmaak"
   }

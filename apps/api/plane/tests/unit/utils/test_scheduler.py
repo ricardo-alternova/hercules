@@ -4,6 +4,8 @@
 
 """The beat scheduler skips schedule rows whose task is not in this build and writes nothing."""
 
+from datetime import datetime, timezone
+
 import pytest
 from django_celery_beat.models import IntervalSchedule, PeriodicTask
 
@@ -35,7 +37,10 @@ def test_vendor_task_is_gone():
 
 
 @pytest.mark.django_db(transaction=True)  # beat closes and commits connections itself
-def test_stale_row_is_skipped_and_rows_stay_unchanged():
+@pytest.mark.parametrize("utc_hour", [2, 6], ids=["02:00-UTC", "06:00-UTC"])
+def test_stale_row_is_skipped_and_rows_stay_unchanged(monkeypatch, utc_hour):
+    now = datetime(2026, 12, 26, utc_hour, tzinfo=timezone.utc)
+    monkeypatch.setattr("django_celery_beat.schedulers.aware_now", lambda: now)
     every_minute = IntervalSchedule.objects.create(every=1, period=IntervalSchedule.MINUTES)
     PeriodicTask.objects.create(
         name="push-instance-metrics",
@@ -43,7 +48,7 @@ def test_stale_row_is_skipped_and_rows_stay_unchanged():
         interval=every_minute,
     )
     PeriodicTask.objects.create(
-        name="check-every-day-to-delete-api-logs",
+        name="registered-api-log-cleanup",
         task="plane.bgtasks.cleanup_task.delete_api_logs",
         interval=every_minute,
     )
@@ -56,5 +61,5 @@ def test_stale_row_is_skipped_and_rows_stay_unchanged():
     names = set(scheduler.all_as_schedule())
     scheduler.sync()
     assert "push-instance-metrics" not in names
-    assert "check-every-day-to-delete-api-logs" in names
+    assert "registered-api-log-cleanup" in names
     assert snapshot() == before

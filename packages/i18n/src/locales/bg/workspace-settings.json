@@ -484,11 +484,6 @@
           "assets": "Достъп до ресурси и всички свързани с тях обекти"
         }
       },
-      "plane-intelligence": {
-        "title": "Plane AI",
-        "heading": "Plane AI",
-        "description": "Вижте как работата ви става по-умна и по-бърза с AI, който е директно свързан с вашата работа и база знания. "
-      },
       "runners": {
         "title": "Plane Runner",
         "heading": "Скриптове",

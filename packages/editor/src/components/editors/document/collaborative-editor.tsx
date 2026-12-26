@@ -23,7 +23,6 @@ import type { EditorRefApi, ICollaborativeDocumentEditorProps } from "@/types";
 // Inner component that has access to collaboration context
 function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorProps) {
   const {
-    aiHandler,
     bubbleMenuEnabled = true,
     containerClassName,
     documentLoaderClassName,
@@ -114,7 +113,6 @@ function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorPro
         )}
       >
         <PageRenderer
-          aiHandler={aiHandler}
           bubbleMenuEnabled={bubbleMenuEnabled}
           displayConfig={displayConfig}
           documentLoaderClassName={documentLoaderClassName}
