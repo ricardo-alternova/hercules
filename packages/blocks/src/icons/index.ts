@@ -40,7 +40,6 @@ export { BacklogGroupIcon } from "./state/backlog-group-icon";
 export { CancelledGroupIcon } from "./state/cancelled-group-icon";
 export { CompletedGroupIcon } from "./state/completed-group-icon";
 export { INTAKE_STATE_GROUP_COLORS, STATE_GROUP_COLORS } from "./state/helper";
-export { IntakeStateGroupIcon } from "./state/intake-state-group-icon";
 export { StartedGroupIcon } from "./state/started-group-icon";
 export { StateGroupIcon } from "./state/state-group-icon";
 export { UnstartedGroupIcon } from "./state/unstarted-group-icon";

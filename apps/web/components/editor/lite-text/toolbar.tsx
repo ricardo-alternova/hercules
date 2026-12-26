@@ -5,9 +5,7 @@
  */
 
 import React, { useEffect, useState, useCallback } from "react";
-import type { IconGlyph } from "@makeplane/propel/components/icon";
 
-import { EIssueCommentAccessSpecifier } from "@plane/constants";
 // editor
 import type { EditorRefApi } from "@plane/editor";
 // i18n
@@ -22,8 +20,6 @@ import {
   ToolbarSeparator,
   ToolbarToggle,
 } from "@makeplane/propel/components/toolbar";
-import { GlobeOutline, LockOutline } from "@makeplane/propel/icons";
-import type { ISvgIcons } from "@plane/blocks/icons";
 import { Tooltip, TooltipProvider } from "@makeplane/propel/components/tooltip";
 // constants
 import type { ToolbarMenuItem } from "@plane/editor";
@@ -31,36 +27,14 @@ import { TOOLBAR_ITEMS } from "@plane/editor";
 // helpers
 
 type Props = {
-  accessSpecifier?: EIssueCommentAccessSpecifier;
   executeCommand: (item: ToolbarMenuItem) => void;
-  handleAccessChange?: (accessKey: EIssueCommentAccessSpecifier) => void;
   handleSubmit: (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
   isCommentEmpty: boolean;
   isSubmitting: boolean;
-  showAccessSpecifier: boolean;
   showSubmitButton: boolean;
   editorRef: EditorRefApi | null;
   submitButtonText?: string;
 };
-
-type TCommentAccessType = {
-  icon: IconGlyph | React.FC<ISvgIcons>;
-  key: EIssueCommentAccessSpecifier;
-  label: "Private" | "Public";
-};
-
-const COMMENT_ACCESS_SPECIFIERS: TCommentAccessType[] = [
-  {
-    icon: LockOutline,
-    key: EIssueCommentAccessSpecifier.INTERNAL,
-    label: "Private",
-  },
-  {
-    icon: GlobeOutline,
-    key: EIssueCommentAccessSpecifier.EXTERNAL,
-    label: "Public",
-  },
-];
 
 const toolbarItems = TOOLBAR_ITEMS.lite;
 
@@ -71,13 +45,10 @@ const preserveEditorFocus = (e: React.MouseEvent) => e.preventDefault();
 export function IssueCommentToolbar(props: Props) {
   const { t } = useTranslation();
   const {
-    accessSpecifier,
     executeCommand,
-    handleAccessChange,
     handleSubmit,
     isCommentEmpty,
     isSubmitting,
-    showAccessSpecifier,
     showSubmitButton,
     editorRef,
     submitButtonText = "common.comment",
@@ -125,25 +96,6 @@ export function IssueCommentToolbar(props: Props) {
           }}
         >
           <Toolbar size="sm" elevation="flat" aria-label={t("formatting_toolbar.label")}>
-            {showAccessSpecifier && (
-              <>
-                <ToolbarGroup>
-                  {COMMENT_ACCESS_SPECIFIERS.map((access) => (
-                    <Tooltip key={access.key} label={access.label}>
-                      <ToolbarToggle
-                        aria-label={access.label}
-                        render={<button className="data-pressed:text-icon-secondary!" />}
-                        icon={<Icon icon={<access.icon />} />}
-                        pressed={accessSpecifier === access.key}
-                        onMouseDown={preserveEditorFocus}
-                        onPressedChange={() => handleAccessChange?.(access.key)}
-                      />
-                    </Tooltip>
-                  ))}
-                </ToolbarGroup>
-                <ToolbarSeparator />
-              </>
-            )}
             {Object.keys(toolbarItems).map((key, index) => (
               <React.Fragment key={key}>
                 {index > 0 && <ToolbarSeparator />}

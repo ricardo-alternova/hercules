@@ -9,7 +9,6 @@ import { observer } from "mobx-react";
 import { useForm, Controller } from "react-hook-form";
 // plane imports
 import { CommentBox } from "@plane/blocks/comment-box";
-import { EIssueCommentAccessSpecifier } from "@plane/constants";
 import type { EditorRefApi } from "@plane/editor";
 import { useTranslation } from "@plane/i18n";
 import type { TIssueComment, TCommentsOperations } from "@plane/types";
@@ -106,76 +105,67 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
       }}
     >
       <Controller
-        name="access"
+        name="comment_html"
         control={control}
-        render={({ field: { onChange: onAccessChange, value: accessValue } }) => (
-          <Controller
-            name="comment_html"
-            control={control}
-            render={({ field: { value, onChange } }) => (
-              <CommentBox
-                submitLabel={t("common.comment")}
-                onSubmit={() => void handleSubmit(onSubmit)()}
-                canSubmit={canSubmit}
+        render={({ field: { value, onChange } }) => (
+          <CommentBox
+            submitLabel={t("common.comment")}
+            onSubmit={() => void handleSubmit(onSubmit)()}
+            canSubmit={canSubmit}
+            isSubmitting={isSubmitting}
+            toolbar={
+              <IssueCommentToolbar
+                executeCommand={(item) => {
+                  // TODO: update this while toolbar homogenization
+                  // @ts-expect-error type mismatch here
+                  editorRef.current?.executeMenuItemCommand({
+                    itemKey: item.itemKey,
+                    ...item.extraProps,
+                  });
+                }}
+                handleSubmit={(e) => void handleSubmit(onSubmit)(e)}
+                isCommentEmpty={isEmpty}
                 isSubmitting={isSubmitting}
-                toolbar={
-                  <IssueCommentToolbar
-                    accessSpecifier={accessValue ?? EIssueCommentAccessSpecifier.INTERNAL}
-                    handleAccessChange={onAccessChange}
-                    executeCommand={(item) => {
-                      // TODO: update this while toolbar homogenization
-                      // @ts-expect-error type mismatch here
-                      editorRef.current?.executeMenuItemCommand({
-                        itemKey: item.itemKey,
-                        ...item.extraProps,
-                      });
-                    }}
-                    handleSubmit={(e) => void handleSubmit(onSubmit)(e)}
-                    isCommentEmpty={isEmpty}
-                    isSubmitting={isSubmitting}
-                    showAccessSpecifier={false}
-                    showSubmitButton={false}
-                    editorRef={isEditorReady ? editorRef.current : null}
-                  />
-                }
-                editor={
-                  <LiteTextEditor
-                    editable
-                    workspaceId={workspaceId}
-                    id={"add_comment_" + entityId}
-                    value={"<p></p>"}
-                    workspaceSlug={workspaceSlug}
-                    projectId={projectId}
-                    onEnterKeyPress={(e) => {
-                      if (!isEmpty && !isSubmitting) {
-                        handleSubmit(onSubmit)(e);
-                      }
-                    }}
-                    ref={editorRef}
-                    handleEditorReady={setIsEditorReady}
-                    initialValue={value ?? "<p></p>"}
-                    containerClassName="min-h-min max-h-[200px] overflow-y-auto overscroll-contain"
-                    onChange={(comment_json, comment_html) => onChange(comment_html)}
-                    isSubmitting={isSubmitting}
-                    uploadFile={async (blockId, file) => {
-                      const { asset_id } = await activityOperations.uploadCommentAsset(blockId, file);
-                      setUploadedAssetIds((prev) => [...prev, asset_id]);
-                      return asset_id;
-                    }}
-                    duplicateFile={async (assetId: string) => {
-                      const { asset_id } = await activityOperations.duplicateCommentAsset(assetId);
-                      setUploadedAssetIds((prev) => [...prev, asset_id]);
-                      return asset_id;
-                    }}
-                    variant="none"
-                    parentClassName="w-full rounded-none border-0 p-0"
-                    displayConfig={{
-                      fontSize: "small-font",
-                    }}
-                  />
-                }
+                showSubmitButton={false}
+                editorRef={isEditorReady ? editorRef.current : null}
               />
-            )}
+            }
+            editor={
+              <LiteTextEditor
+                editable
+                workspaceId={workspaceId}
+                id={"add_comment_" + entityId}
+                value={"<p></p>"}
+                workspaceSlug={workspaceSlug}
+                projectId={projectId}
+                onEnterKeyPress={(e) => {
+                  if (!isEmpty && !isSubmitting) {
+                    handleSubmit(onSubmit)(e);
+                  }
+                }}
+                ref={editorRef}
+                handleEditorReady={setIsEditorReady}
+                initialValue={value ?? "<p></p>"}
+                containerClassName="min-h-min max-h-[200px] overflow-y-auto overscroll-contain"
+                onChange={(comment_json, comment_html) => onChange(comment_html)}
+                isSubmitting={isSubmitting}
+                uploadFile={async (blockId, file) => {
+                  const { asset_id } = await activityOperations.uploadCommentAsset(blockId, file);
+                  setUploadedAssetIds((prev) => [...prev, asset_id]);
+                  return asset_id;
+                }}
+                duplicateFile={async (assetId: string) => {
+                  const { asset_id } = await activityOperations.duplicateCommentAsset(assetId);
+                  setUploadedAssetIds((prev) => [...prev, asset_id]);
+                  return asset_id;
+                }}
+                variant="none"
+                parentClassName="w-full rounded-none border-0 p-0"
+                displayConfig={{
+                  fontSize: "small-font",
+                }}
+              />
+            }
           />
         )}
       />

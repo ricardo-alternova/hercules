@@ -1808,11 +1808,9 @@ fi
 
 # Ruling 125 (1): no comment control can make a comment public; the access prop chain and quick action are gone.
 comments=$root/apps/web/components/comments
-if ! grep -rn 'showAccessSpecifier' "$comments/card" "$comments/comments.tsx" "$comments/quick-actions.tsx" \
-        "$root/apps/web/components/issues/issue-detail/issue-activity" | grep -vq 'showAccessSpecifier={false}' &&
+if ! grep -rq 'showAccessSpecifier' "$root/apps/web" &&
     ! grep -rq 'EIssueCommentAccessSpecifier.EXTERNAL\|project.anchor' "$comments" \
-        "$root/apps/web/components/issues/issue-detail/issue-activity" &&
-    ! grep -rn 'showAccessSpecifier={' "$root/apps/web" | grep -v 'showAccessSpecifier={false}' | grep -v 'showAccessSpecifier={showAccessSpecifier}' | grep -q .; then
+        "$root/apps/web/components/issues/issue-detail/issue-activity"; then
     pass "no comment control sets EXTERNAL access"
 else
     fail "no comment control sets EXTERNAL access"
@@ -1850,6 +1848,30 @@ console.log("ok");
     pass "a sidebar reorder keeps hidden entries' ranks free"
 else
     fail "a sidebar reorder keeps hidden entries' ranks free"
+    printf '%s\n' "$output" | head -5
+fi
+
+# Ruling 129 (3): dragging into a hidden entry's rank chooses a free rank.
+if output=$(node --no-warnings --experimental-strip-types --input-type=module -e '
+const { rankAvoidingHidden } = await import(process.argv[1]);
+const stored = { stickies: { sort_order: 15000 }, analytics: { sort_order: 30000 } };
+const cases = [
+  [15000, 20000, stored, 17500],
+  [12500, 15000, stored, 12500],
+  [30000, 40000, stored, 35000],
+  [15000, 25000, stored, 20000],
+  [15000, 25000, {}, 15000],
+];
+for (const [rank, below, prefs, want] of cases) {
+  const got = rankAvoidingHidden(rank, below, prefs);
+  if (got !== want) throw new Error(`got ${got} want ${want}`);
+}
+console.log("ok");
+' "$root/apps/web/helpers/navigation-rank.helper.ts" 2>&1) && [[ $output == ok ]] &&
+    grep -q 'rankAvoidingHidden(' "$root/apps/web/app/(all)/[workspaceSlug]/(projects)/extended-sidebar.tsx"; then
+    pass "a sidebar drag skips hidden entries' ranks"
+else
+    fail "a sidebar drag skips hidden entries' ranks"
     printf '%s\n' "$output" | head -5
 fi
 

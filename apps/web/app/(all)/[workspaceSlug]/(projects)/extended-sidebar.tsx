@@ -14,6 +14,7 @@ import type { EUserWorkspaceRoles } from "@plane/types";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useWorkspaceNavigationPreferences } from "@/hooks/use-navigation-preferences";
+import { rankAvoidingHidden } from "@/helpers/navigation-rank.helper";
 // components
 import { ExtendedSidebarItem } from "@/components/workspace/sidebar/extended-sidebar-item";
 import { ExtendedSidebarWrapper } from "./extended-sidebar-wrapper";
@@ -115,7 +116,12 @@ export const ExtendedAppSidebar = observer(function ExtendedAppSidebar() {
 
     const updatedSortOrder = orderNavigationItem(sourceIndex, destinationIndex, sortedNavigationItems);
 
-    if (updatedSortOrder != undefined) updateWorkspaceItemSortOrder(sourceId, updatedSortOrder);
+    if (updatedSortOrder == undefined) return;
+    const below =
+      destinationIndex < sortedNavigationItems.length
+        ? sortedNavigationItems[destinationIndex].sort_order || 0
+        : updatedSortOrder + 10000;
+    updateWorkspaceItemSortOrder(sourceId, rankAvoidingHidden(updatedSortOrder, below, workspacePreferences.items));
   };
 
   const handleClose = useCallback(() => toggleExtendedSidebar(false), [toggleExtendedSidebar]);

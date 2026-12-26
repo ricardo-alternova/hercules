@@ -180,7 +180,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
               onClick={handleProjectClick}
               aria-current={isActive(item) ? "page" : undefined}
             >
-              <item.icon className={`size-4 flex-shrink-0 ${item.name === "Intake" ? "stroke-1" : "stroke-[1.5]"}`} />
+              <item.icon className="size-4 flex-shrink-0 stroke-[1.5]" />
               <ListItemLabel>{t(item.i18n_key)}</ListItemLabel>
             </ListItemLink>
           </ListItem>

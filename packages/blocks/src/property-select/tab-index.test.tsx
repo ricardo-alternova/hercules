@@ -9,7 +9,6 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CycleSelect } from "./cycle-select";
 import { EstimateSelect } from "./estimate-select";
-import { IntakeStateSelect } from "./intake-state-select";
 import { LabelSelect } from "./label-select/label-select";
 import { MemberSelect } from "./member-select";
 import { ModuleSelect } from "./module-select";
@@ -38,12 +37,6 @@ const cases: TCase[] = [
     "EstimateSelect",
     (tabIndex) => (
       <EstimateSelect getValues={emptyPage} value={null} onChange={vi.fn()} variant="pill-sm" tabIndex={tabIndex} />
-    ),
-  ],
-  [
-    "IntakeStateSelect",
-    (tabIndex) => (
-      <IntakeStateSelect getValues={emptyPage} value={null} onChange={vi.fn()} variant="pill-sm" tabIndex={tabIndex} />
     ),
   ],
   [

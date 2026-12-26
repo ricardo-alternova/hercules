@@ -61,7 +61,7 @@ from plane.utils.openapi.responses import UNAUTHORIZED_RESPONSE
 ### decorators.py
 
 One `*_docs()` decorator per resource, each wrapping `extend_schema` with the right tag and shared defaults:
-`user_docs`, `workspace_docs`, `project_docs`, `cycle_docs`, `issue_docs`, `intake_docs`, `asset_docs`, `work_item_docs`, `label_docs`, `issue_link_docs`, `issue_comment_docs`, `issue_activity_docs`, `issue_attachment_docs`, `work_item_relation_docs`, `module_docs`, `module_issue_docs`, `state_docs`, `sticky_docs`, `estimate_docs`, `estimate_point_docs`.
+`user_docs`, `workspace_docs`, `project_docs`, `cycle_docs`, `issue_docs`, `asset_docs`, `work_item_docs`, `label_docs`, `issue_link_docs`, `issue_comment_docs`, `issue_activity_docs`, `issue_attachment_docs`, `work_item_relation_docs`, `module_docs`, `module_issue_docs`, `state_docs`, `estimate_docs`, `estimate_point_docs`.
 
 ### hooks.py
 

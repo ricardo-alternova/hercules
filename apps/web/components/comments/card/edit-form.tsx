@@ -104,7 +104,6 @@ export const CommentCardEditForm = observer(function CommentCardEditForm(props: 
               handleSubmit={() => void handleSubmit(onEnter)()}
               isCommentEmpty={isEmpty}
               isSubmitting={isSubmitting}
-              showAccessSpecifier={false}
               showSubmitButton={false}
               editorRef={isEditorReady ? editorRef.current : null}
             />

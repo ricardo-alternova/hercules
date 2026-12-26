@@ -355,33 +355,6 @@ STATE_UPDATE_EXAMPLE = OpenApiExample(
     description="Example request for updating a state",
 )
 
-# Intake Examples
-INTAKE_ISSUE_CREATE_EXAMPLE = OpenApiExample(
-    "IntakeIssueCreateSerializer",
-    value={
-        "issue": {
-            "name": "New Issue",
-            "description": "New issue description",
-            "priority": "medium",
-        }
-    },
-    description="Example request for creating an intake issue",
-)
-
-INTAKE_ISSUE_UPDATE_EXAMPLE = OpenApiExample(
-    "IntakeIssueUpdateSerializer",
-    value={
-        "status": 1,
-        "issue": {
-            "name": "Updated Issue",
-            "description": "Updated issue description",
-            "priority": "high",
-        },
-    },
-    description="Example request for updating an intake issue",
-)
-
-
 # ============================================================================
 # RESPONSE EXAMPLES - Centralized examples for API responses
 # ============================================================================
@@ -559,23 +532,6 @@ ISSUE_ATTACHMENT_NOT_UPLOADED_EXAMPLE = OpenApiExample(
 )
 
 # Intake Issue Response Examples
-INTAKE_ISSUE_EXAMPLE = OpenApiExample(
-    name="IntakeIssue",
-    value={
-        "id": "550e8400-e29b-41d4-a716-446655440000",
-        "status": 0,  # Pending
-        "source": "in_app",
-        "issue": {
-            "id": "550e8400-e29b-41d4-a716-446655440001",
-            "name": "Feature request: Dark mode",
-            "description": "Add dark mode support to the application",
-            "priority": "medium",
-            "sequence_id": 124,
-        },
-        "created_at": "2024-01-01T10:30:00Z",
-        "updated_at": "2024-01-10T15:45:00Z",
-    },
-)
 
 # Module Issue Response Examples
 MODULE_ISSUE_EXAMPLE = OpenApiExample(
