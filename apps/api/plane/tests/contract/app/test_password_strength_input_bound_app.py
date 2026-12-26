@@ -48,7 +48,7 @@ def django_client():
 
 
 @pytest.mark.contract
-@pytest.mark.parametrize("url_name", ["sign-up", "space-sign-up"])
+@pytest.mark.parametrize("url_name", ["sign-up"])
 @patch("plane.authentication.adapter.base.user_activation_email")
 def test_sign_up_scores_bounded_password_windows(_mock_email, url_name, django_client, setup_instance):
     email = f"{url_name}@plane.so"

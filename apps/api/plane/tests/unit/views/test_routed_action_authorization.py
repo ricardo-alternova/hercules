@@ -79,7 +79,7 @@ def _guard_rejected():
 # so they are not exploitable — but they are also not reachable, and that has to
 # stay a deliberate, reviewed statement rather than an accident.
 #
-# Every entry was checked against all clients (CE apps/web, space, admin,
+# Every entry was checked against all clients (CE apps/web, admin,
 # packages; the full EE tree; the frozen plane-one snapshot) and has no caller.
 # Notably every PUT here is dead product-wide: the only put() calls that touch
 # an app URL are updateModule (no callers anywhere) and updateState (no PUT
@@ -171,28 +171,7 @@ def test_guard_rejected_routes_match_the_reviewed_manifest():
     assert not messages, "\n\n".join(messages)
 
 
-# The same fall-through shape on the other two surfaces. `plane.api` (external
-# v1) and `plane.space` (published boards) each define their OWN BaseViewSet,
-# duplicated from the app one, so the runtime guard does not reach them.
-#
-# `plane.api` is currently clean: both of its fall-throughs sit on viewsets with
-# real permission classes. Everything below is `plane.space`, all reads, all on
-# the bare default permission class. They are listed rather than fixed here
-# because the published-board clients have not been checked against them and a
-# blanket refusal could break public boards.
-#
-# This manifest exists so the surface cannot grow silently while the app surface
-# is guarded — the exact "fixed app/, left api/" pattern this whole class of bug
-# keeps arriving through.
-UNGUARDED_OTHER_SURFACE_ROUTES = frozenset(
-    {
-        ("plane.space.views.issue", "CommentReactionPublicViewSet", "get", "list"),
-        ("plane.space.views.issue", "IssueCommentPublicViewSet", "get", "list"),
-        ("plane.space.views.issue", "IssueCommentPublicViewSet", "get", "retrieve"),
-        ("plane.space.views.issue", "IssueReactionPublicViewSet", "get", "list"),
-        ("plane.space.views.issue", "IssueVotePublicViewSet", "get", "list"),
-    }
-)
+# The external API defines its own BaseViewSet, so the app guard does not reach it.
 
 
 def _other_surface_owner(cls, action):
@@ -209,11 +188,6 @@ def _other_surface_route_is_unguarded(viewset, action):
     tested directly against synthetic viewsets, without needing a real routed
     URL to drive it through the resolver.
     """
-    # Imported rather than restated. An earlier version of this helper listed
-    # only `(IsAuthenticated,)` and `()` as non-authorizing, which silently
-    # treated `[AllowAny]` as a deliberate restrictive declaration — on
-    # plane.space, the one surface where AllowAny is routine. Sharing the guard's
-    # own definition keeps the two from drifting apart again.
     from plane.app.views.base import _NON_AUTHORIZING_PERMISSIONS
 
     if action not in MIXIN_PROVIDED_ACTIONS:
@@ -279,43 +253,15 @@ def _other_surface_fall_throughs():
 
 
 @pytest.mark.unit
-def test_other_surfaces_do_not_grow_new_fall_throughs():
-    """plane.api and plane.space must not accumulate more of this class.
-
-    Asserted both ways, same reasoning as the app-surface manifest.
-    """
-    found = _other_surface_fall_throughs()
-
-    def render(entries):
-        return "\n".join(
-            f"  {mod}.{name}.{action} routed from {verb.upper()}" for mod, name, verb, action in sorted(entries)
-        )
-
-    appeared = found - UNGUARDED_OTHER_SURFACE_ROUTES
-    resolved = UNGUARDED_OTHER_SURFACE_ROUTES - found
-
-    messages = []
-    if appeared:
-        messages.append(
-            "New routed actions with no authorization outside plane.app. These surfaces "
-            "have their own BaseViewSet and are NOT covered by the runtime guard, so "
-            "each of these is served by a DRF mixin under the bare default permission "
-            "class.\n" + render(appeared)
-        )
-    if resolved:
-        messages.append(
-            "These are listed as unguarded but are now authorized. Remove them from "
-            "UNGUARDED_OTHER_SURFACE_ROUTES.\n" + render(resolved)
-        )
-
-    assert not messages, "\n\n".join(messages)
+def test_external_api_does_not_have_unguarded_fall_throughs():
+    assert not _other_surface_fall_throughs()
 
 
 @pytest.mark.unit
 def test_other_surface_scan_treats_inherited_partial_update_as_authorized_via_update():
     """The other-surface scan must mirror the runtime guard's partial_update rule.
 
-    A secondary-surface viewset (`plane.api`/`plane.space`) that overrides
+    A secondary-surface viewset (`plane.api`) that overrides
     update() but inherits DRF's partial_update() authorizes PATCH transitively,
     exactly like the app-surface guard already recognises in
     `_resolved_action_is_authorized()`. Without the matching exemption here, the

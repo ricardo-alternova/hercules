@@ -2,25 +2,20 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # See the LICENSE file for details.
 
-"""Contract tests: rich text written through the page, module and public-board
-comment endpoints is stored sanitised, like work item descriptions and comments.
+"""Contract tests: rich text written through the page and module
+endpoints is stored sanitised, like work item descriptions and comments.
 """
 
-from unittest import mock
 
 import pytest
 from rest_framework import status
 
 from plane.db.models import (
-    DeployBoard,
-    Issue,
-    IssueComment,
     Module,
     Page,
     Project,
     ProjectMember,
     ProjectPage,
-    State,
 )
 
 RICH_TEXT = '<p>hello</p><script>alert(1)</script><img src="https://example.com/a.png" onerror="alert(1)">'
@@ -109,29 +104,3 @@ class TestModuleDescriptionSanitised:
 
         assert response.status_code == status.HTTP_201_CREATED, response.data
         assert Module.objects.get(pk=response.data["id"]).description_html == doc
-
-
-@pytest.mark.contract
-class TestPublicBoardCommentSanitised:
-    @pytest.mark.django_db
-    def test_comment_is_stored_sanitised(self, session_client, workspace, project):
-        state = State.objects.create(name="Todo", project=project, workspace=workspace, group="backlog", default=True)
-        issue = Issue.objects.create(name="Board Issue", workspace=workspace, project=project, state=state)
-        board = DeployBoard.objects.create(
-            entity_name="project",
-            entity_identifier=project.id,
-            project=project,
-            workspace=workspace,
-            is_comments_enabled=True,
-        )
-
-        with mock.patch("plane.space.views.issue.issue_activity"):
-            response = session_client.post(
-                f"/api/public/anchor/{board.anchor}/issues/{issue.id}/comments/",
-                {"comment_html": RICH_TEXT},
-                format="json",
-            )
-
-        assert response.status_code == status.HTTP_201_CREATED, response.data
-        _assert_sanitised(response.data["comment_html"])
-        _assert_sanitised(IssueComment.objects.get(pk=response.data["id"]).comment_html)

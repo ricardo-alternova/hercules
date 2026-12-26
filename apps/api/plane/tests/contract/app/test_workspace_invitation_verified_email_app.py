@@ -147,7 +147,7 @@ class TestWorkspaceInvitationVerifiedEmail:
         assert ProjectMember.objects.filter(project=project, member=user, role=15).exists()
         assert not ProjectMemberInvite.objects.filter(email=INVITEE_EMAIL).exists()
 
-    @pytest.mark.parametrize("url_name", ["forgot-password", "space-forgot-password"])
+    @pytest.mark.parametrize("url_name", ["forgot-password"])
     def test_completed_password_reset_marks_email_verified(self, url_name):
         user, _ = _invitee(is_email_verified=False)
         uidb64, token = generate_password_token(user=user)

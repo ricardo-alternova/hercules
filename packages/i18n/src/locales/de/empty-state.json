@@ -73,7 +73,6 @@
       "cta_primary": "Arbeitselement hinzufügen"
     },
     "work_item_filter": {
-      "title": "Keine Arbeitselemente gefunden",
       "description": "Ihr aktueller Filter hat keine Ergebnisse zurückgegeben. Versuchen Sie, die Filter zu ändern.",
       "cta_primary": "Arbeitselement hinzufügen"
     },

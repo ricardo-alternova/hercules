@@ -73,7 +73,6 @@
       "cta_primary": "작업 항목 추가"
     },
     "work_item_filter": {
-      "title": "작업 항목을 찾을 수 없습니다",
       "description": "현재 필터가 결과를 반환하지 않았습니다. 필터를 변경해 보세요.",
       "cta_primary": "작업 항목 추가"
     },

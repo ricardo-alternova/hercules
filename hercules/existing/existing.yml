@@ -11,7 +11,6 @@
 # them, but they count toward bucket size and backups until an operator removes them.
 services:
   web: {image: "hercules/web:${HERCULES_TAG:?}"}
-  space: {image: "hercules/space:${HERCULES_TAG:?}"}
   admin: {image: "hercules/admin:${HERCULES_TAG:?}"}
   live: {image: "hercules/live:${HERCULES_TAG:?}"}
   proxy: {image: "hercules/proxy:${HERCULES_TAG:?}"}

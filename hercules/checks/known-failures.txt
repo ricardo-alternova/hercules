@@ -4,8 +4,6 @@
 api plane/tests/contract/api/test_generic_asset_patch_scope.py::TestGenericAssetPatchScope::test_uploader_can_confirm_own_upload | AssertionError: {'error': "You don't have access to this asset."} assert 403 == 204 # HERC-API-001
 api plane/tests/contract/api/test_generic_asset_patch_scope.py::TestGenericAssetPatchScope::test_patch_does_not_unset_is_uploaded | AssertionError: {'error': "You don't have access to this asset."} assert 403 == 204 # HERC-API-002
 api plane/tests/contract/api/test_module_reorder.py::TestModuleReorderAPI::test_update_sort_order_changes_manual_list_order | AssertionError: assert [UUID('<uuid>')] == ['<uuid>'] At index 0 diff: UUID('<uuid>') != '<uuid>' Full diff: [ - '<uuid>', ...Full output truncated (5 lines hidden), use '-vv' to show # HERC-API-003
-api plane/tests/contract/app/test_static_asset_disposition_app.py::test_spaces_asset_disposition_follows_allow_list[image/png-inline-image/png] | AssertionError: assert 404 == 302 # HERC-API-004
-api plane/tests/contract/app/test_static_asset_disposition_app.py::test_spaces_asset_disposition_follows_allow_list[image/svg+xml-attachment-None] | AssertionError: assert 404 == 302 # HERC-API-005
 api plane/tests/contract/app/test_undecorated_action_authz_app.py::TestWorkItemByIdentifierGuestScope::test_non_member_is_refused | AssertionError: Got 404: {'error': 'The required object does not exist.'} assert 404 == 403 # HERC-API-006
 # upstream v1.5.3 baseline, recorded not triaged (ruling 4 (2))
 headers missing apps/web/components/inbox/modals/create-modal/create-root.tsx
@@ -39,8 +37,6 @@ semgrep javascript.lang.security.audit.detect-non-literal-regexp packages/editor
 semgrep javascript.lang.security.audit.detect-non-literal-regexp packages/editor/src/helpers/find-suggestion-match.ts
 semgrep javascript.lang.security.audit.detect-non-literal-regexp packages/editor/src/helpers/find-suggestion-match.ts
 semgrep javascript.lang.security.audit.detect-non-literal-require apps/web/public/sw.js
-semgrep javascript.lang.security.audit.detect-redos apps/space/helpers/string.helper.ts
-semgrep javascript.lang.security.audit.detect-redos apps/space/helpers/string.helper.ts
 semgrep javascript.lang.security.audit.detect-redos packages/utils/src/string.ts
 semgrep javascript.lang.security.audit.detect-redos packages/utils/src/string.ts
 semgrep javascript.lang.security.audit.detect-redos packages/utils/src/url.ts
@@ -235,7 +231,6 @@ semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/a
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/project.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/project.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/project.py
-semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/project.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/state.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/user.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/app/urls/user.py
@@ -259,19 +254,12 @@ semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/a
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/authentication/urls.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/authentication/urls.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/authentication/urls.py
-semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/authentication/urls.py
-semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/authentication/urls.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/license/urls.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/license/urls.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/license/urls.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/license/urls.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/license/urls.py
 semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/license/urls.py
-semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/space/urls/intake.py
-semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/space/urls/issue.py
-semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/space/urls/issue.py
-semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/space/urls/issue.py
-semgrep python.django.maintainability.duplicate-name-assignment apps/api/plane/space/urls/project.py
 semgrep python.django.performance.access-foreign-keys apps/api/plane/db/models/api.py
 semgrep python.django.security.audit.extends-custom-expression apps/api/plane/app/views/workspace/base.py
 semgrep python.django.security.audit.unvalidated-password apps/api/plane/app/views/user/base.py
@@ -281,7 +269,6 @@ semgrep python.django.security.audit.unvalidated-password apps/api/plane/authent
 semgrep python.django.security.audit.unvalidated-password apps/api/plane/authentication/views/app/password_management.py
 semgrep python.django.security.audit.unvalidated-password apps/api/plane/authentication/views/common.py
 semgrep python.django.security.audit.unvalidated-password apps/api/plane/authentication/views/common.py
-semgrep python.django.security.audit.unvalidated-password apps/api/plane/authentication/views/space/password_management.py
 semgrep python.django.security.audit.unvalidated-password apps/api/plane/db/management/commands/reset_password.py
 semgrep python.flask.best-practice.flask-class-method-get-side-effects apps/api/plane/app/views/workspace/home.py
 semgrep python.flask.best-practice.flask-class-method-get-side-effects apps/api/plane/app/views/workspace/user_preference.py
@@ -294,8 +281,6 @@ semgrep python.lang.best-practice.logging-error-without-handling apps/api/plane/
 semgrep python.lang.best-practice.pass-body-fn apps/api/plane/bgtasks/deletion_task.py
 semgrep python.lang.best-practice.unspecified-open-encoding apps/api/plane/bgtasks/workspace_seed_task.py
 semgrep python.lang.best-practice.unspecified-open-encoding apps/api/plane/db/management/commands/update_bucket.py
-semgrep python.lang.correctness.baseclass-attribute-override apps/api/plane/space/views/base.py
-semgrep python.lang.correctness.baseclass-attribute-override apps/api/plane/space/views/base.py
 semgrep python.lang.correctness.common-mistakes.default-mutable-dict apps/api/plane/settings/storage.py
 semgrep python.lang.correctness.common-mistakes.string-concat-in-list apps/api/plane/api/views/project.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/api/serializers/user.py
@@ -358,9 +343,6 @@ semgrep python.lang.maintainability.is-function-without-parentheses apps/api/pla
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/app/views/page/base.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/app/views/page/base.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/app/views/page/base.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/app/views/project/base.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/app/views/project/base.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/app/views/project/base.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/app/views/project/invite.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/app/views/project/invite.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/app/views/project/invite.py
@@ -421,19 +403,6 @@ semgrep python.lang.maintainability.is-function-without-parentheses apps/api/pla
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/common.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/common.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/common.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/check.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/check.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/email.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/email.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/gitea.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/github.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/gitlab.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/google.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/magic.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/password_management.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/password_management.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/password_management.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/authentication/views/space/password_management.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/bgtasks/issue_version_sync.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/db/management/commands/activate_user.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/db/management/commands/reactivate_workspace_member.py
@@ -464,25 +433,6 @@ semgrep python.lang.maintainability.is-function-without-parentheses apps/api/pla
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/license/api/views/instance.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/license/management/commands/configure_instance.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/license/management/commands/register_instance.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/asset.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/asset.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/asset.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/asset.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/asset.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/asset.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/base.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/issue.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/issue.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/issue.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/issue.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/issue.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/issue.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/issue.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/issue.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/issue.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/issue.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/issue.py
-semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/space/views/issue.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/utils/cache.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/utils/cache.py
 semgrep python.lang.maintainability.is-function-without-parentheses apps/api/plane/utils/ip_address.py
@@ -543,56 +493,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/admin/app/(
 semgrep typescript.react.portability.i18next.i18next-key-format apps/admin/app/(all)/(dashboard)/workspace/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/admin/components/common/copy-field.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/admin/components/common/copy-field.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/editor/toolbar.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/editor/toolbar.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/filters/applied-filters/filters-list.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/filters/applied-filters/filters-list.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/filters/applied-filters/priority.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/filters/applied-filters/state.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/filters/selection.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/filters/selection.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/filters/selection.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/issue-layout-HOC.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/list/list-group.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/all-properties.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/all-properties.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/all-properties.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/cycle.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/cycle.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/cycle.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/due-date.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/due-date.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/due-date.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/labels.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/labels.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/labels.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/member.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/member.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/modules.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/modules.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/modules.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/priority.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/priority.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/priority.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/issue-layouts/properties/state.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/navbar/layout-selection.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/comment/comment-detail-card.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/comment/comment-detail-card.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/comment/comment-detail-card.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/comment/comment-detail-card.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/comment/comment-detail-card.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/header.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/header.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/issue-activity.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/issue-properties.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/issue-properties.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/issue-properties.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/issue-properties.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/issue-properties.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/issue-properties.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/issue-properties.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/peek-overview/layout.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/space/components/issues/reactions/issue-vote-reactions.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/browse/[workItem]/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/browse/[workItem]/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/browse/[workItem]/page.tsx
@@ -660,7 +560,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(al
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/pages/(list)/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/pages/(list)/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/pages/(list)/page.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/views/(detail)/[viewId]/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/views/(detail)/[viewId]/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/views/(detail)/[viewId]/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/views/(detail)/[viewId]/header.tsx
@@ -1231,7 +1130,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/delete-issue-modal.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/filters.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/header.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/issue-detail-widgets/action-buttons.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/issue-detail-widgets/action-buttons.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/issue-detail-widgets/action-buttons.tsx
@@ -1694,7 +1592,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/navigation/project-actions-menu.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/navigation/project-actions-menu.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/navigation/project-actions-menu.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/navigation/project-actions-menu.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/navigation/project-header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/navigation/tab-navigation-overflow-menu.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/navigation/tab-navigation-overflow-menu.tsx
@@ -2133,7 +2030,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/views/form.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/views/quick-actions.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/views/view-list-header.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/views/view-list-item-action.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/views/views-list.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/views/views-list.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/views/views-list.tsx
@@ -2330,7 +2226,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/help-section/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/help-section/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/help-section/root.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/projects-list-item.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/projects-list-item.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/projects-list-item.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/projects-list-item.tsx

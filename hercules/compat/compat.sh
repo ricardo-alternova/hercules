@@ -237,7 +237,7 @@ checkpoint c1 > "$work/checkpoint-c1.txt"
 if [[ $side == hercules ]] && ! $control_planted; then
     bash "$existing/switch.sh" "$state" hercules > "$work/switch-si4.txt" 2>&1
     api_ready
-    { check_vendor_hosts hercules/{backend,web,admin,space,live}:"$HERCULES_TAG" && run_si4; } > "$work/si4.txt" 2>&1 ||
+    { check_vendor_hosts hercules/{backend,web,admin,live}:"$HERCULES_TAG" && run_si4; } > "$work/si4.txt" 2>&1 ||
         { cat "$work/si4.txt"; die "SI-4 FAIL; cause above, details in $work/si4.txt"; }
     cat "$work/si4.txt"
     bash "$existing/switch.sh" "$state" stop > "$work/fence-si4.txt" 2>&1

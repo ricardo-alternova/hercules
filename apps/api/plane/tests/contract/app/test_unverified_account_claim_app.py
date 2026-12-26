@@ -118,22 +118,20 @@ class TestUnverifiedAccountClaim:
 
         assert_access(user, old_client, token, kept=True)
 
-    @pytest.mark.parametrize("prefix", ["/auth/", "/auth/spaces/"])
-    def test_password_reset_ends_sign_up_access(self, signed_up, prefix):
+    def test_password_reset_ends_sign_up_access(self, signed_up):
         user, old_client, token = signed_up
 
-        response = reset_password(user, prefix)
+        response = reset_password(user)
 
         assert "error_code" not in response.url
         assert_access(user, old_client, token, kept=False)
         assert user.check_password(NEW_PASSWORD) and user.is_email_verified
 
-    @pytest.mark.parametrize("prefix", ["/auth/", "/auth/spaces/"])
-    def test_password_reset_keeps_instance_admin_tokens(self, signed_up, setup_instance, prefix):
+    def test_password_reset_keeps_instance_admin_tokens(self, signed_up, setup_instance):
         user, _, token = signed_up
         InstanceAdmin.objects.create(user=user, instance=setup_instance)
 
-        reset_password(user, prefix)
+        reset_password(user)
 
         # sessions end on any password change; the claim cleanup's token revocation is skipped
         token.refresh_from_db()
@@ -141,17 +139,15 @@ class TestUnverifiedAccountClaim:
         user.refresh_from_db()
         assert user.check_password(NEW_PASSWORD) and user.is_email_verified
 
-    @pytest.mark.parametrize("prefix", ["/auth/", "/auth/spaces/"])
-    def test_failed_cleanup_leaves_account_unverified(self, signed_up, prefix):
+    def test_failed_cleanup_leaves_account_unverified(self, signed_up):
         user, _, _ = signed_up
-        view = "app" if prefix == "/auth/" else "space"
 
         with patch(
-            f"plane.authentication.views.{view}.password_management.end_unverified_access",
+            "plane.authentication.views.app.password_management.end_unverified_access",
             side_effect=RuntimeError,
         ):
             with pytest.raises(RuntimeError):
-                reset_password(user, prefix)
+                reset_password(user)
 
         user.refresh_from_db()
         assert user.is_email_verified is False
@@ -160,11 +156,11 @@ class TestUnverifiedAccountClaim:
 NEW_PASSWORD = "Owner-chosen-456!"
 
 
-def reset_password(user, prefix):
+def reset_password(user):
     user.refresh_from_db()  # the token hashes last_login, which the sign-in changed
     uidb64 = urlsafe_base64_encode(smart_bytes(user.id))
     reset_token = PasswordResetTokenGenerator().make_token(user)
     return browser().post(
-        f"{prefix}reset-password/{uidb64}/{reset_token}/",
+        f"/auth/reset-password/{uidb64}/{reset_token}/",
         {"password": NEW_PASSWORD, "confirm_password": NEW_PASSWORD},
     )

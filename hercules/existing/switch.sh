@@ -13,7 +13,9 @@
 set -euo pipefail
 
 existing=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
-apps=(api worker beat-worker live web space admin proxy)
+apps=(api worker beat-worker live web admin proxy)
+# Stock Plane also runs the public Spaces app, which Hercules does not have; stop, fence and start it for Plane only.
+stock_only=(space)
 data=(plane-db plane-redis plane-mq plane-minio)
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
@@ -39,7 +41,7 @@ connections() {
 }
 
 fenced() {
-    [[ -z $(dc plane ps -q "${apps[@]}" migrator) ]] && [[ $(connections) == 0 ]]
+    [[ -z $(dc plane ps -q "${apps[@]}" "${stock_only[@]}" migrator) ]] && [[ $(connections) == 0 ]]
 }
 
 queue() {
@@ -60,7 +62,7 @@ stop_celery() {
 stop_apps() {
     local svc cid restarts info
     local -A ids=() before=()
-    for svc in "${apps[@]}"; do
+    for svc in "${apps[@]}" "${stock_only[@]}"; do
         cid=$(dc plane ps -q "$svc")
         if [[ -n $cid ]]; then
             ids[$svc]=$cid
@@ -114,7 +116,7 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
             dc plane up -d --no-deps migrator
             migrator=$(dc plane ps -a -q migrator)
             [[ $(docker wait "$migrator") == 0 ]] || die "stock Plane migrator failed; logs: docker logs ${project}-migrator-1"
-            dc plane up -d --no-deps "${apps[@]}"
+            dc plane up -d --no-deps "${apps[@]}" "${stock_only[@]}"
             ;;
         hercules)
             : "${HERCULES_TAG:?run build.sh for this commit and set HERCULES_TAG to the <sha12> tag it printed}"

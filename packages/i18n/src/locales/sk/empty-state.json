@@ -73,7 +73,6 @@
       "cta_primary": "Pridať pracovnú položku"
     },
     "work_item_filter": {
-      "title": "Neboli nájdené žiadne pracovné položky",
       "description": "Váš aktuálny filter nevrátil žiadne výsledky. Skúste zmeniť filtre.",
       "cta_primary": "Pridať pracovnú položku"
     },

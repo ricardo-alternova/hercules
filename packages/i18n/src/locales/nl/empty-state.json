@@ -73,7 +73,6 @@
       "cta_primary": "Werkitem toevoegen"
     },
     "work_item_filter": {
-      "title": "Geen werkitems gevonden",
       "description": "Je huidige filter leverde geen resultaten op. Probeer de filters te wijzigen.",
       "cta_primary": "Werkitem toevoegen"
     },

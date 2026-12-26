@@ -28,7 +28,6 @@ import { EIssuesStoreType, EViewAccess, EIssueLayoutTypes } from "@plane/types";
 import type { BreadcrumbNavigationItem } from "@plane/blocks/breadcrumb";
 import { Breadcrumbs, BreadcrumbNavigationSelect } from "@plane/blocks/breadcrumb";
 import { Header } from "@plane/blocks/layout";
-import { getPublishViewLink } from "@plane/utils";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 import { SwitcherIcon, SwitcherLabel } from "@/components/common/switcher-label";
@@ -118,7 +117,6 @@ export const ProjectViewIssuesHeader = observer(function ProjectViewIssuesHeader
 
   const viewDetails = viewId ? getViewById(viewId.toString()) : null;
   const workItemsCount = getGroupIssueCount(undefined, undefined, false);
-  const publishLink = getPublishViewLink(viewDetails?.anchor);
 
   const canUserCreateIssue = allowPermissions(
     [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
@@ -198,16 +196,6 @@ export const ProjectViewIssuesHeader = observer(function ProjectViewIssuesHeader
         )}
       </Header.LeftItem>
       <Header.RightItem className="items-center">
-        {viewDetails.anchor && publishLink && (
-          <a href={publishLink} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center">
-            <Badge
-              variant="success"
-              size="sm"
-              startIcon={<span className="size-1.5 shrink-0 rounded-full bg-success-primary" />}
-              label={t("common.live")}
-            />
-          </a>
-        )}
         <>
           {!viewDetails.is_locked && (
             <>

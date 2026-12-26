@@ -73,7 +73,6 @@
       "cta_primary": "Ajouter un élément de travail"
     },
     "work_item_filter": {
-      "title": "Aucun élément de travail trouvé",
       "description": "Votre filtre actuel n’a renvoyé aucun résultat. Essayez de modifier les filtres.",
       "cta_primary": "Ajouter un élément de travail"
     },

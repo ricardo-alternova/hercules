@@ -22,18 +22,6 @@ services:
       - api
       - web
 
-  space:
-    container_name: space
-    build:
-      context: .
-      dockerfile: ./apps/space/Dockerfile.space
-      args:
-        DOCKER_BUILDKIT: 1
-    restart: always
-    depends_on:
-      - api
-      - web
-
   api:
     container_name: api
     build:
@@ -167,7 +155,6 @@ services:
     depends_on:
       - web
       - api
-      - space
       - admin
 
 volumes:

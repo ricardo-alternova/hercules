@@ -103,7 +103,6 @@ INSTALLED_APPS = [
     # Inhouse apps
     "plane.analytics",
     "plane.app",
-    "plane.space",
     "plane.bgtasks",
     "plane.db",
     "plane.utils",

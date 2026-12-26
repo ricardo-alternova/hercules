@@ -11,13 +11,11 @@ import { GlobeOutline, LockOutline } from "@makeplane/propel/icons";
 // plane imports
 import { EUserPermissions, EUserPermissionsLevel, IS_FAVORITE_MENU_OPEN } from "@plane/constants";
 import { useLocalStorage } from "@plane/hooks";
-import { Badge } from "@makeplane/propel/components/badge";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { useTranslation } from "@plane/i18n";
 import type { IProjectView } from "@plane/types";
 import { EViewAccess } from "@plane/types";
 import { FavoriteStar } from "@plane/blocks/common";
-import { getPublishViewLink } from "@plane/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useProjectView } from "@/hooks/store/use-project-view";
@@ -39,7 +37,6 @@ export const ViewListItemAction = observer(function ViewListItemAction(props: Pr
   // states
   const [createUpdateViewModal, setCreateUpdateViewModal] = useState(false);
   const [deleteViewModal, setDeleteViewModal] = useState(false);
-  const [_, setPublishModalOpen] = useState<boolean>(false);
   // router
   const { workspaceSlug, projectId } = useParams();
   // store
@@ -61,8 +58,6 @@ export const ViewListItemAction = observer(function ViewListItemAction(props: Pr
   );
 
   const access = view.access;
-
-  const publishLink = getPublishViewLink(view?.anchor);
 
   // handlers
   const handleAddToFavorites = async () => {
@@ -97,19 +92,6 @@ export const ViewListItemAction = observer(function ViewListItemAction(props: Pr
           {access === EViewAccess.PUBLIC ? <GlobeOutline className="h-4 w-4" /> : <LockOutline className="h-4 w-4" />}
         </Tooltip>
       </div>
-
-      {view?.anchor && publishLink ? (
-        <button type="button" className="flex-shrink-0 cursor-pointer" onClick={() => setPublishModalOpen(true)}>
-          <Badge
-            variant="success"
-            size="sm"
-            startIcon={<span className="size-1.5 flex-shrink-0 rounded-full bg-success-primary" />}
-            label={t("common.live")}
-          />
-        </button>
-      ) : (
-        <></>
-      )}
 
       {/* created by */}
       {<ButtonAvatars showTooltip={false} userIds={ownedByDetails?.id ?? []} />}

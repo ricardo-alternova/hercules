@@ -73,7 +73,6 @@
       "cta_primary": "Add work item"
     },
     "work_item_filter": {
-      "title": "No work items found",
       "description": "Your current filter didn't return any results. Try changing the filters.",
       "cta_primary": "Add work item"
     },

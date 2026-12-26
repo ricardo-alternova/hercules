@@ -16,9 +16,8 @@ from rest_framework import status
 from rest_framework.response import Response
 
 # Module imports
-from plane.app.permissions import ROLE, ProjectMemberPermission, allow_permission
+from plane.app.permissions import ROLE, allow_permission
 from plane.app.serializers import (
-    DeployBoardSerializer,
     ProjectListSerializer,
     ProjectSerializer,
 )
@@ -544,79 +543,3 @@ class ProjectFavoritesViewSet(BaseViewSet):
         )
         project_favorite.delete(soft=False)
         return Response(status=status.HTTP_204_NO_CONTENT)
-
-
-class DeployBoardViewSet(BaseViewSet):
-    permission_classes = [ProjectMemberPermission]
-    serializer_class = DeployBoardSerializer
-    model = DeployBoard
-
-    def get_queryset(self):
-        # retrieve/partial_update/destroy come from ModelViewSet and resolve the
-        # board through get_object() -> get_queryset(), so limit it to the URL
-        # workspace + project; a board outside that scope returns 404.
-        return DeployBoard.objects.filter(
-            workspace__slug=self.kwargs.get("slug"),
-            entity_name="project",
-            entity_identifier=self.kwargs.get("project_id"),
-            project_id=self.kwargs.get("project_id"),
-        )
-
-    def list(self, request, slug, project_id):
-        project_deploy_board = DeployBoard.objects.filter(
-            entity_name="project", entity_identifier=project_id, workspace__slug=slug
-        ).first()
-
-        serializer = DeployBoardSerializer(project_deploy_board)
-        return Response(serializer.data, status=status.HTTP_200_OK)
-
-    # Publishing makes the project's work items public, so publish, update and
-    # unpublish are project-admin actions; reads stay with ProjectMemberPermission.
-    @allow_permission([ROLE.ADMIN])
-    def create(self, request, slug, project_id):
-        comments = request.data.get("is_comments_enabled", False)
-        reactions = request.data.get("is_reactions_enabled", False)
-        intake = request.data.get("intake", None)
-        votes = request.data.get("is_votes_enabled", False)
-        views = request.data.get(
-            "views",
-            {
-                "list": True,
-                "kanban": True,
-                "calendar": True,
-                "gantt": True,
-                "spreadsheet": True,
-            },
-        )
-
-        # project_id comes from the URL and was never checked against slug, so a
-        # caller could aim their own workspace at another tenant's project id.
-        # Defence in depth: the permission class now binds both.
-        if not Project.objects.filter(pk=project_id, workspace__slug=slug).exists():
-            return Response({"error": "Project does not exist"}, status=status.HTTP_404_NOT_FOUND)
-
-        # A board can only publish an intake from its own project.
-        if intake and not Intake.objects.filter(pk=intake, project_id=project_id).exists():
-            return Response({"error": "Intake is not valid"}, status=status.HTTP_400_BAD_REQUEST)
-
-        project_deploy_board, _ = DeployBoard.objects.get_or_create(
-            entity_name="project", entity_identifier=project_id, project_id=project_id
-        )
-        project_deploy_board.intake_id = intake
-        project_deploy_board.view_props = views
-        project_deploy_board.is_votes_enabled = votes
-        project_deploy_board.is_comments_enabled = comments
-        project_deploy_board.is_reactions_enabled = reactions
-
-        project_deploy_board.save()
-
-        serializer = DeployBoardSerializer(project_deploy_board)
-        return Response(serializer.data, status=status.HTTP_200_OK)
-
-    @allow_permission([ROLE.ADMIN])
-    def partial_update(self, request, *args, **kwargs):
-        return super().partial_update(request, *args, **kwargs)
-
-    @allow_permission([ROLE.ADMIN])
-    def destroy(self, request, *args, **kwargs):
-        return super().destroy(request, *args, **kwargs)

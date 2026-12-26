@@ -73,7 +73,6 @@
       "cta_primary": "新增工作項"
     },
     "work_item_filter": {
-      "title": "未找到工作項",
       "description": "您目前的篩選器未傳回任何結果。請嘗試變更篩選器。",
       "cta_primary": "新增工作項"
     },

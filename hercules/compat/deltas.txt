@@ -259,3 +259,42 @@ S south.project-stats admin 403 -> 404 # W4.3 B Analytics, ruling 99
 S south.project-stats member 200 n=2 -> 404 # W4.3 B Analytics, ruling 99
 S south.saved-analytic-view admin 403 -> 404 # W4.3 B Analytics, ruling 99
 S south.saved-analytic-view member 200 -> 404 # W4.3 B Analytics, ruling 99
+R ATL.deploy-board admin 200 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.deploy-board anon 401 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.deploy-board guest 200 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.deploy-board member 200 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.deploy-board owner 200 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.deploy-board viewer 200 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.public.board anon 200 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.public.comment-reactions anon 401 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.public.comments anon 200 n=0 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.public.issue anon 200 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.public.issues anon 200 n=12 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.public.reactions anon 401 -> 404 # W4.3 D Public publishing, ruling 99
+R ATL.public.votes anon 401 -> 404 # W4.3 D Public publishing, ruling 99
+R BOR.deploy-board admin 200 -> 404 # W4.3 D Public publishing, ruling 99
+R BOR.deploy-board anon 401 -> 404 # W4.3 D Public publishing, ruling 99
+R BOR.deploy-board guest 200 -> 404 # W4.3 D Public publishing, ruling 99
+R BOR.deploy-board member 403 -> 404 # W4.3 D Public publishing, ruling 99
+R BOR.deploy-board owner 200 -> 404 # W4.3 D Public publishing, ruling 99
+R BOR.deploy-board viewer 200 -> 404 # W4.3 D Public publishing, ruling 99
+R CIN.deploy-board admin 403 -> 404 # W4.3 D Public publishing, ruling 99
+R CIN.deploy-board anon 401 -> 404 # W4.3 D Public publishing, ruling 99
+R CIN.deploy-board guest 403 -> 404 # W4.3 D Public publishing, ruling 99
+R CIN.deploy-board member 200 -> 404 # W4.3 D Public publishing, ruling 99
+R CIN.deploy-board owner 200 -> 404 # W4.3 D Public publishing, ruling 99
+R CIN.deploy-board viewer 403 -> 404 # W4.3 D Public publishing, ruling 99
+R DEL.deploy-board admin 403 -> 404 # W4.3 D Public publishing, ruling 99
+R DEL.deploy-board anon 401 -> 404 # W4.3 D Public publishing, ruling 99
+R DEL.deploy-board guest 200 -> 404 # W4.3 D Public publishing, ruling 99
+R DEL.deploy-board member 200 -> 404 # W4.3 D Public publishing, ruling 99
+R DEL.deploy-board owner 200 -> 404 # W4.3 D Public publishing, ruling 99
+R DEL.deploy-board viewer 403 -> 404 # W4.3 D Public publishing, ruling 99
+S ATL.deploy-board admin 403 -> 404 # W4.3 D Public publishing, ruling 99
+S ATL.deploy-board member 200 -> 404 # W4.3 D Public publishing, ruling 99
+S BOR.deploy-board admin 200 -> 404 # W4.3 D Public publishing, ruling 99
+S BOR.deploy-board member 403 -> 404 # W4.3 D Public publishing, ruling 99
+S CIN.deploy-board admin 403 -> 404 # W4.3 D Public publishing, ruling 99
+S CIN.deploy-board member 200 -> 404 # W4.3 D Public publishing, ruling 99
+S DEL.deploy-board admin 403 -> 404 # W4.3 D Public publishing, ruling 99
+S DEL.deploy-board member 200 -> 404 # W4.3 D Public publishing, ruling 99

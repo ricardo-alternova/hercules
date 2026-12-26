@@ -805,28 +805,6 @@ class TestAuthenticationThrottle:
             assert "RATE_LIMIT_EXCEEDED" in response.url
 
     @pytest.mark.django_db
-    def test_space_password_sign_in_throttled(self, django_client, setup_instance):
-        """The spaces password sign-in endpoint is throttled per IP."""
-        url = reverse("space-sign-in")
-        with patch.object(AuthenticationThrottle, "rate", "1/minute"):
-            response = django_client.post(url, {"email": "throttle@plane.so", "password": "secret123"}, follow=False)
-            assert "RATE_LIMIT_EXCEEDED" not in response.url
-
-            response = django_client.post(url, {"email": "throttle@plane.so", "password": "secret123"}, follow=False)
-            assert "RATE_LIMIT_EXCEEDED" in response.url
-
-    @pytest.mark.django_db
-    def test_space_password_sign_up_throttled(self, django_client, setup_instance):
-        """The spaces password sign-up endpoint trips on the same per-IP budget."""
-        url = reverse("space-sign-up")
-        with patch.object(AuthenticationThrottle, "rate", "1/minute"):
-            response = django_client.post(url, {"email": "throttle-up@plane.so", "password": "secret123"}, follow=False)
-            assert "RATE_LIMIT_EXCEEDED" not in response.url
-
-            response = django_client.post(url, {"email": "throttle-up@plane.so", "password": "secret123"}, follow=False)
-            assert "RATE_LIMIT_EXCEEDED" in response.url
-
-    @pytest.mark.django_db
     def test_password_sign_in_throttled_for_authenticated_session(self, django_client, create_user, setup_instance):
         """A signed-in session shares the same per-IP budget as anonymous callers."""
         django_client.force_login(create_user)
@@ -889,7 +867,7 @@ class TestAuthenticationThrottle:
             )
             assert "RATE_LIMIT_EXCEEDED" in response.url
 
-    @pytest.mark.parametrize("path", ["/auth/reset-password/", "/auth/spaces/reset-password/"])
+    @pytest.mark.parametrize("path", ["/auth/reset-password/"])
     def test_reset_password_throttled(self, django_client, setup_instance, path):
         """Reset-password POSTs share the per-IP budget, so reset tokens cannot be guessed at line rate."""
         url = f"{path}MQ/invalid-token/"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
-# Usage: build.sh SHA OUT. Build six local images from a committed archive, with Docker BuildKit.
+# Usage: build.sh SHA OUT. Build five local images from a committed archive, with Docker BuildKit.
 # OUT must be outside the checkout. It receives the build logs, timings and image IDs.
 set -euo pipefail
 [[ $# == 2 ]] || { echo "Usage: build.sh SHA OUT" >&2; exit 1; }
@@ -35,11 +35,9 @@ build live . apps/live/Dockerfile.live &
 join "$proxy" "$!"
 build web . apps/web/Dockerfile.web &
 web=$!
-build space . apps/space/Dockerfile.space &
-space=$!
 build admin . apps/admin/Dockerfile.admin &
-join "$web" "$space" "$!"
-for name in backend proxy live web space admin; do
+join "$web" "$!"
+for name in backend proxy live web admin; do
     ref=hercules/$name:$tag
     read -r id revision < <(docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$ref")
     [[ $revision == "$sha" ]]

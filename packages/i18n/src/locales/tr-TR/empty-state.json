@@ -73,7 +73,6 @@
       "cta_primary": "İş öğesi ekle"
     },
     "work_item_filter": {
-      "title": "İş öğesi bulunamadı",
       "description": "Mevcut filtreniz hiçbir sonuç döndürmedi. Filtreleri değiştirmeyi deneyin.",
       "cta_primary": "İş öğesi ekle"
     },

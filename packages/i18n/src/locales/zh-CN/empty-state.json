@@ -73,7 +73,6 @@
       "cta_primary": "添加工作项"
     },
     "work_item_filter": {
-      "title": "未找到工作项",
       "description": "您当前的过滤器未返回任何结果。请尝试更改过滤器。",
       "cta_primary": "添加工作项"
     },

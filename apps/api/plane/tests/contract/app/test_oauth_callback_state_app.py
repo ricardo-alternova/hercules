@@ -14,7 +14,6 @@ CALLBACKS = [
     ("gitlab-callback", "plane.authentication.views.app.gitlab.GitLabOAuthProvider"),
     ("google-callback", "plane.authentication.views.app.google.GoogleOAuthProvider"),
     ("gitea-callback", "plane.authentication.views.app.gitea.GiteaOAuthProvider"),
-    ("space-gitea-callback", "plane.authentication.views.space.gitea.GiteaOAuthProvider"),
 ]
 
 
