@@ -1,11 +1,4 @@
 {
-  "command_k": {
-    "empty_state": {
-      "search": {
-        "title": "შედეგები არ მოიძებნა"
-      }
-    }
-  },
   "sidebar": {
     "more": "მეტი",
     "hide": "დამალვა",
@@ -14,17 +7,10 @@
     "new_work_item": "ახალი სამუშაო ელემენტი",
     "home": "მთავარი",
     "inbox": "შეტყობინებები",
-    "workspace": "სამუშაო სივრცე",
     "views": "ხილვები",
     "work_items": "სამუშაო ელემენტები",
     "cycles": "ციკლები",
     "modules": "მოდულები",
-    "drafts": "მონახაზები",
-    "favorites": "ფავორიტები",
-    "upgrade": "გააუმჯობესე",
-    "epics": "Epics",
-    "upgrade_plan": "Upgrade plan",
-    "plane_pro": "Plane Pro",
-    "business": "Business"
+    "drafts": "მონახაზები"
   }
 }

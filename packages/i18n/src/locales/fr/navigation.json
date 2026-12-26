@@ -1,11 +1,4 @@
 {
-  "command_k": {
-    "empty_state": {
-      "search": {
-        "title": "Aucun résultat trouvé"
-      }
-    }
-  },
   "sidebar": {
     "more": "Plus",
     "hide": "Masquer",
@@ -14,17 +7,10 @@
     "new_work_item": "Nouvel élément de travail",
     "home": "Accueil",
     "inbox": "Boîte de réception",
-    "workspace": "Espace de travail",
     "views": "Vues",
     "work_items": "Éléments de travail",
     "cycles": "Cycles",
     "modules": "Modules",
-    "drafts": "Brouillons",
-    "favorites": "Favoris",
-    "upgrade": "Mettre à niveau",
-    "epics": "Epics",
-    "upgrade_plan": "Mettre à niveau",
-    "plane_pro": "Plane Pro",
-    "business": "Business"
+    "drafts": "Brouillons"
   }
 }

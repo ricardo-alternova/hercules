@@ -1,11 +1,4 @@
 {
-  "command_k": {
-    "empty_state": {
-      "search": {
-        "title": "Няма намерени резултати"
-      }
-    }
-  },
   "sidebar": {
     "more": "Още",
     "hide": "Скриване",
@@ -14,17 +7,10 @@
     "new_work_item": "Нов работен елемент",
     "home": "Начало",
     "inbox": "Входяща кутия",
-    "workspace": "Работно пространство",
     "views": "Изгледи",
     "work_items": "Работни елементи",
     "cycles": "Цикли",
     "modules": "Модули",
-    "drafts": "Чернови",
-    "favorites": "Любими",
-    "upgrade": "Надграждане",
-    "epics": "Епици",
-    "upgrade_plan": "Надграждане на плана",
-    "plane_pro": "Plane Pro",
-    "business": "Business"
+    "drafts": "Чернови"
   }
 }

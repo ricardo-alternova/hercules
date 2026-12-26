@@ -1,11 +1,4 @@
 {
-  "command_k": {
-    "empty_state": {
-      "search": {
-        "title": "Nie znaleziono wyników"
-      }
-    }
-  },
   "sidebar": {
     "more": "Więcej",
     "hide": "Ukryj",
@@ -14,17 +7,10 @@
     "new_work_item": "Nowy element pracy",
     "home": "Strona główna",
     "inbox": "Skrzynka odbiorcza",
-    "workspace": "Przestrzeń robocza",
     "views": "Widoki",
     "work_items": "Elementy pracy",
     "cycles": "Cykle",
     "modules": "Moduły",
-    "drafts": "Szkice",
-    "favorites": "Ulubione",
-    "upgrade": "Uaktualnij",
-    "epics": "Epiki",
-    "upgrade_plan": "Apgrejduj plan",
-    "plane_pro": "Plejn Pro",
-    "business": "Biznes"
+    "drafts": "Szkice"
   }
 }

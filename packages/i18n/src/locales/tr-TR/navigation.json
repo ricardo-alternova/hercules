@@ -1,11 +1,4 @@
 {
-  "command_k": {
-    "empty_state": {
-      "search": {
-        "title": "Sonuç bulunamadı"
-      }
-    }
-  },
   "sidebar": {
     "more": "Daha fazla",
     "hide": "Gizle",
@@ -14,17 +7,10 @@
     "new_work_item": "Yeni iş öğesi",
     "home": "Ana Sayfa",
     "inbox": "Gelen Kutusu",
-    "workspace": "Çalışma Alanı",
     "views": "Görünümler",
     "work_items": "İş öğeleri",
     "cycles": "Döngüler",
     "modules": "Modüller",
-    "drafts": "Taslaklar",
-    "favorites": "Favoriler",
-    "upgrade": "Yükselt",
-    "epics": "Epiks",
-    "upgrade_plan": "Apgreyd plen",
-    "plane_pro": "Pleyn Pro",
-    "business": "Biznis"
+    "drafts": "Taslaklar"
   }
 }

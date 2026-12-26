@@ -1,11 +1,4 @@
 {
-  "command_k": {
-    "empty_state": {
-      "search": {
-        "title": "Ничего не найдено"
-      }
-    }
-  },
   "sidebar": {
     "more": "Ещё",
     "hide": "Скрыть",
@@ -14,17 +7,10 @@
     "new_work_item": "Новый рабочий элемент",
     "home": "Главная",
     "inbox": "Входящие",
-    "workspace": "Рабочие пространства",
     "views": "Представления",
     "work_items": "Рабочие элементы",
     "cycles": "Циклы",
     "modules": "Модули",
-    "drafts": "Черновики",
-    "favorites": "Избранное",
-    "upgrade": "Обновить",
-    "epics": "Эпики",
-    "upgrade_plan": "Апгрейд план",
-    "plane_pro": "Плейн Про",
-    "business": "Бизнес"
+    "drafts": "Черновики"
   }
 }

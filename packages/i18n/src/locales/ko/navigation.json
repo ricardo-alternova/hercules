@@ -1,11 +1,4 @@
 {
-  "command_k": {
-    "empty_state": {
-      "search": {
-        "title": "결과 없음"
-      }
-    }
-  },
   "sidebar": {
     "more": "더 보기",
     "hide": "숨기기",
@@ -14,17 +7,10 @@
     "new_work_item": "새 작업 항목",
     "home": "홈",
     "inbox": "받은 편지함",
-    "workspace": "작업 공간",
     "views": "보기",
     "work_items": "작업 항목",
     "cycles": "주기",
     "modules": "모듈",
-    "drafts": "초안",
-    "favorites": "즐겨찾기",
-    "upgrade": "업그레이드",
-    "epics": "에픽스",
-    "upgrade_plan": "업그레이드 플랜",
-    "plane_pro": "플레인 프로",
-    "business": "비즈니스"
+    "drafts": "초안"
   }
 }

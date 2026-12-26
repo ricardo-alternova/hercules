@@ -24,7 +24,6 @@
         "request_button": "請求執行個體管理員"
       },
       "validation": {
-        "name_alphanumeric": "工作區名稱只能包含 (' ')、('-')、('_') 和英數字元。",
         "name_length": "名稱請限制在 80 個字元以內。",
         "url_alphanumeric": "網址只能包含 ('-') 和英數字元。",
         "url_length": "網址請限制在 48 個字元以內。",
@@ -47,21 +46,6 @@
       "error": {
         "title": "錯誤",
         "message": "無法建立工作區。請再試一次。"
-      }
-    }
-  },
-  "workspace_dashboard": {
-    "empty_state": {
-      "general": {
-        "title": "您的專案、活動和指標概覽",
-        "description": "歡迎使用 Plane，我們很高興您在這裡。建立您的第一個專案並追蹤您的工作事項，這個頁面將會變成一個協助您進展的空間。管理員也會看到協助他們團隊進展的項目。",
-        "primary_button": {
-          "text": "建立您的第一個專案",
-          "comic": {
-            "title": "在 Plane 中，一切都始於專案",
-            "description": "專案可以是產品的藍圖、行銷活動，或是推出新車。"
-          }
-        }
       }
     }
   },
@@ -105,38 +89,26 @@
       "archived_projects": "已封存"
     },
     "common": {
-      "months_count": "{months, plural, one{# 個月} other{# 個月}}",
-      "days_count": "{days, plural, one{# 天} other{# 天}}"
+      "months_count": "{months, plural, one{# 個月} other{# 個月}}"
     },
     "empty_state": {
       "general": {
         "title": "沒有使用中的專案",
         "description": "請將每個專案視為目標導向工作的上層。專案是工作、週期和模組所在的地方，並與您的同事一起協助您達成目標。建立新專案或篩選已封存的專案。",
         "primary_button": {
-          "text": "開始您的第一個專案",
-          "comic": {
-            "title": "在 Plane 中，一切都始於專案",
-            "description": "專案可以是產品的藍圖、行銷活動，或是推出新車。"
-          }
+          "text": "開始您的第一個專案"
         }
       },
       "no_projects": {
         "title": "沒有專案",
         "description": "若要建立工作事項或管理您的工作，您需要建立專案或成為專案的一部分。",
         "primary_button": {
-          "text": "開始您的第一個專案",
-          "comic": {
-            "title": "在 Plane 中，一切都始於專案",
-            "description": "專案可以是產品的藍圖、行銷活動，或是推出新車。"
-          }
+          "text": "開始您的第一個專案"
         }
       },
       "filter": {
         "title": "沒有符合的專案",
         "description": "找不到符合篩選條件的專案。\n改為建立新專案。"
-      },
-      "search": {
-        "description": "找不到符合篩選條件的專案。\n改為建立新專案"
       }
     },
     "card": {
@@ -147,37 +119,6 @@
   },
   "workspace_views": {
     "add_view": "新增檢視",
-    "empty_state": {
-      "all-issues": {
-        "title": "專案中沒有工作事項",
-        "description": "第一個專案完成！現在，將您的工作分割成可追蹤的工作事項。讓我們開始吧！",
-        "primary_button": {
-          "text": "建立新工作事項"
-        }
-      },
-      "assigned": {
-        "title": "尚無工作事項",
-        "description": "從這裡可以追蹤指派給您的工作事項。",
-        "primary_button": {
-          "text": "建立新工作事項"
-        }
-      },
-      "created": {
-        "title": "尚無工作事項",
-        "description": "您建立的所有工作事項都會出現在這裡，直接在這裡追蹤它們。",
-        "primary_button": {
-          "text": "建立新工作事項"
-        }
-      },
-      "subscribed": {
-        "title": "尚無工作事項",
-        "description": "訂閱您感興趣的工作事項，在這裡追蹤它們。"
-      },
-      "custom-view": {
-        "title": "尚無工作事項",
-        "description": "符合篩選條件的工作事項，在這裡追蹤它們。"
-      }
-    },
     "delete_view": {
       "title": "您確定要刪除此視圖嗎？",
       "content": "如果您確認，您為此視圖選擇的所有排序、篩選和顯示選項 + 布局將被永久刪除，無法恢復。"
@@ -185,13 +126,6 @@
   },
   "workspace_draft_issues": {
     "draft_an_issue": "建立工作事項草稿",
-    "empty_state": {
-      "title": "寫到一半的工作事項，以及即將推出的留言會出現在這裡。",
-      "description": "若要試用此功能，請開始新增工作事項並中途離開，或在下方建立您的第一個草稿。😉",
-      "primary_button": {
-        "text": "建立您的第一個草稿"
-      }
-    },
     "delete_modal": {
       "title": "刪除草稿",
       "description": "您確定要刪除此草稿嗎？此操作無法復原。"
@@ -203,95 +137,6 @@
       },
       "deleted": {
         "success": "草稿已刪除"
-      }
-    }
-  },
-  "workspace_pages": {
-    "empty_state": {
-      "general": {
-        "title": "寫一個筆記、文檔或完整的知識庫。讓 Galileo，Plane 的 AI 助手，幫助您開始",
-        "description": "頁面是 Plane 中的思想沉澱空間。記下會議筆記，輕鬆格式化，嵌入工作項目，使用組件庫佈局，並將它們全部保存在您的專案上下文中。要快速完成任何文檔，使用快捷方式或點擊按鈕來調用 Galileo，Plane 的 AI。",
-        "primary_button": {
-          "text": "創建您的第一個頁面"
-        }
-      },
-      "private": {
-        "title": "還沒有私人頁面",
-        "description": "在這裡保留您的私人想法。當您準備好分享時，團隊只需點擊一下即可。",
-        "primary_button": {
-          "text": "創建您的第一個頁面"
-        }
-      },
-      "public": {
-        "title": "還沒有工作空間頁面",
-        "description": "在這裡查看與工作空間中的每個人共享的頁面。",
-        "primary_button": {
-          "text": "創建您的第一個頁面"
-        }
-      },
-      "archived": {
-        "title": "還沒有歸檔的頁面",
-        "description": "歸檔不在您雷達上的頁面。需要時在這裡訪問它們。"
-      },
-      "shared": {
-        "title": "尚無共享頁面",
-        "description": "其他人與您共享的頁面會顯示在這裡。"
-      }
-    }
-  },
-  "workspace_cycles": {
-    "empty_state": {
-      "active": {
-        "title": "沒有活動週期",
-        "description": "您的專案的週期，包括其範圍內包含今天日期的任何期間。在這裡查找所有活動週期的進度和詳情。"
-      }
-    }
-  },
-  "workspace": {
-    "members_import": {
-      "title": "從CSV匯入成員",
-      "description": "上傳包含以下欄位的CSV：Email, Display Name, First Name, Last Name, Role（5、15或20）",
-      "dropzone": {
-        "active": "將CSV檔案放在這裡",
-        "inactive": "拖放或點擊上傳",
-        "file_type": "僅支援.csv檔案"
-      },
-      "buttons": {
-        "cancel": "取消",
-        "import": "匯入",
-        "try_again": "重試",
-        "close": "關閉",
-        "done": "完成"
-      },
-      "progress": {
-        "uploading": "上傳中...",
-        "importing": "匯入中..."
-      },
-      "summary": {
-        "title": {
-          "failed": "匯入失敗",
-          "complete": "匯入完成"
-        },
-        "message": {
-          "seat_limit": "由於席位限制，無法匯入成員。",
-          "success": "成功將{count}名成員新增至工作區。",
-          "no_imports": "未從CSV檔案匯入任何成員。"
-        },
-        "stats": {
-          "successful": "成功",
-          "failed": "失敗"
-        },
-        "download_errors": "下載錯誤"
-      },
-      "toast": {
-        "invalid_file": {
-          "title": "無效檔案",
-          "message": "僅支援CSV檔案。"
-        },
-        "import_failed": {
-          "title": "匯入失敗",
-          "message": "發生錯誤。"
-        }
       }
     }
   },

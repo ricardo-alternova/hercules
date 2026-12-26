@@ -24,7 +24,6 @@
         "request_button": "Minta admin instansi"
       },
       "validation": {
-        "name_alphanumeric": "Nama ruang kerja hanya boleh berisi (' '), ('-'), ('_') dan karakter alfanumerik.",
         "name_length": "Batasi nama Anda hingga 80 karakter.",
         "url_alphanumeric": "URL hanya boleh berisi ('-') dan karakter alfanumerik.",
         "url_length": "Batasi URL Anda hingga 48 karakter.",
@@ -47,21 +46,6 @@
       "error": {
         "title": "Kesalahan",
         "message": "Ruang kerja tidak dapat dibuat. Silakan coba lagi."
-      }
-    }
-  },
-  "workspace_dashboard": {
-    "empty_state": {
-      "general": {
-        "title": "Ikhtisar proyek, aktivitas, dan metrik Anda",
-        "description": "Selamat datang di Plane, kami sangat senang memiliki Anda di sini. Buat proyek pertama Anda dan lacak item kerja Anda, dan halaman ini akan berubah menjadi ruang yang membantu Anda berkembang. Admin juga akan melihat item yang membantu tim mereka berkembang.",
-        "primary_button": {
-          "text": "Bangun proyek pertama Anda",
-          "comic": {
-            "title": "Segalanya dimulai dengan proyek di Plane",
-            "description": "Sebuah proyek bisa menjadi roadmap produk, kampanye pemasaran, atau meluncurkan mobil baru."
-          }
-        }
       }
     }
   },
@@ -105,38 +89,26 @@
       "archived_projects": "Diarsipkan"
     },
     "common": {
-      "months_count": "{months, plural, one{# bulan} other{# bulan}}",
-      "days_count": "{days, plural, one{# hari} other{# hari}}"
+      "months_count": "{months, plural, one{# bulan} other{# bulan}}"
     },
     "empty_state": {
       "general": {
         "title": "Tidak ada proyek aktif",
         "description": "Anggap setiap proyek sebagai induk untuk pekerjaan yang terarah pada tujuan. Proyek adalah tempat di mana Pekerjaan, Siklus, dan Modul tinggal dan, bersama rekan-rekan Anda, membantu Anda mencapai tujuan tersebut. Buat proyek baru atau filter untuk proyek yang diarsipkan.",
         "primary_button": {
-          "text": "Mulai proyek pertama Anda",
-          "comic": {
-            "title": "Segalanya dimulai dengan proyek di Plane",
-            "description": "Sebuah proyek bisa menjadi roadmap produk, kampanye pemasaran, atau meluncurkan mobil baru."
-          }
+          "text": "Mulai proyek pertama Anda"
         }
       },
       "no_projects": {
         "title": "Tidak ada proyek",
         "description": "Untuk membuat item kerja atau mengelola pekerjaan Anda, Anda perlu membuat proyek atau menjadi bagian dari salah satunya.",
         "primary_button": {
-          "text": "Mulai proyek pertama Anda",
-          "comic": {
-            "title": "Segalanya dimulai dengan proyek di Plane",
-            "description": "Sebuah proyek bisa menjadi roadmap produk, kampanye pemasaran, atau meluncurkan mobil baru."
-          }
+          "text": "Mulai proyek pertama Anda"
         }
       },
       "filter": {
         "title": "Tidak ada proyek yang cocok",
         "description": "Tidak ada proyek yang terdeteksi dengan kriteria yang cocok.\n Buat proyek baru sebagai gantinya."
-      },
-      "search": {
-        "description": "Tidak ada proyek yang terdeteksi dengan kriteria yang cocok.\nBuat proyek baru sebagai gantinya"
       }
     },
     "card": {
@@ -147,37 +119,6 @@
   },
   "workspace_views": {
     "add_view": "Tambah tampilan",
-    "empty_state": {
-      "all-issues": {
-        "title": "Tidak ada item kerja dalam proyek",
-        "description": "Proyek pertama sudah selesai! Sekarang, bagi pekerjaan Anda menjadi bagian yang dapat dilacak dengan item kerja. Mari kita mulai!",
-        "primary_button": {
-          "text": "Buat item kerja baru"
-        }
-      },
-      "assigned": {
-        "title": "Belum ada item kerja",
-        "description": "Item kerja yang ditugaskan kepada Anda dapat dilacak dari sini.",
-        "primary_button": {
-          "text": "Buat item kerja baru"
-        }
-      },
-      "created": {
-        "title": "Belum ada item kerja",
-        "description": "Semua item kerja yang dibuat oleh Anda akan muncul di sini, lacak mereka langsung di sini.",
-        "primary_button": {
-          "text": "Buat item kerja baru"
-        }
-      },
-      "subscribed": {
-        "title": "Belum ada item kerja",
-        "description": "Langgan item kerja yang Anda minati, lacak semuanya di sini."
-      },
-      "custom-view": {
-        "title": "Belum ada item kerja",
-        "description": "Item kerja yang menerapkan filter ini, lacak semuanya di sini."
-      }
-    },
     "delete_view": {
       "title": "Apakah Anda yakin ingin menghapus tampilan ini?",
       "content": "Jika Anda mengonfirmasi, semua opsi pengurutan, filter, dan tampilan + tata letak yang telah Anda pilih untuk tampilan ini akan dihapus secara permanen tanpa cara untuk memulihkannya."
@@ -185,13 +126,6 @@
   },
   "workspace_draft_issues": {
     "draft_an_issue": "Draf item kerja",
-    "empty_state": {
-      "title": "Item kerja setengah jadi, dan segera, komentar akan muncul di sini.",
-      "description": "Untuk mencoba ini, mulai dengan menambahkan item kerja dan tinggalkan di tengah jalan atau buat draf pertama Anda di bawah ini. 😉",
-      "primary_button": {
-        "text": "Buat draf pertama Anda"
-      }
-    },
     "delete_modal": {
       "title": "Hapus draf",
       "description": "Apakah Anda yakin ingin menghapus draf ini? Tindakan ini tidak dapat dibatalkan."
@@ -203,95 +137,6 @@
       },
       "deleted": {
         "success": "Draf berhasil dihapus"
-      }
-    }
-  },
-  "workspace_pages": {
-    "empty_state": {
-      "general": {
-        "title": "Tulis catatan, dokumen, atau basis pengetahuan lengkap. Dapatkan Galileo, asisten AI Plane, untuk membantu Anda memulai",
-        "description": "Halaman adalah ruang pemikiran di Plane. Catat catatan rapat, format dengan mudah, sematkan item kerja, tata menggunakan perpustakaan komponen, dan simpan semuanya dalam konteks proyek Anda. Untuk mempersingkat pekerjaan dokumen apa pun, panggil Galileo, AI Plane, dengan pintasan atau klik tombol.",
-        "primary_button": {
-          "text": "Buat halaman pertama Anda"
-        }
-      },
-      "private": {
-        "title": "Belum ada halaman pribadi",
-        "description": "Simpan pikiran pribadi Anda di sini. Ketika Anda siap berbagi, tim hanya berjarak satu klik.",
-        "primary_button": {
-          "text": "Buat halaman pertama Anda"
-        }
-      },
-      "public": {
-        "title": "Belum ada halaman ruang kerja",
-        "description": "Lihat halaman yang dibagikan dengan semua orang di ruang kerja Anda di sini.",
-        "primary_button": {
-          "text": "Buat halaman pertama Anda"
-        }
-      },
-      "archived": {
-        "title": "Belum ada halaman yang diarsipkan",
-        "description": "Arsipkan halaman yang tidak di radar Anda. Akses di sini saat diperlukan."
-      },
-      "shared": {
-        "title": "Belum ada halaman yang dibagikan",
-        "description": "Halaman yang dibagikan orang lain kepada Anda akan muncul di sini."
-      }
-    }
-  },
-  "workspace_cycles": {
-    "empty_state": {
-      "active": {
-        "title": "Tidak ada siklus aktif",
-        "description": "Siklus proyek Anda yang mencakup periode apa pun yang mencakup tanggal hari ini dalam rentangnya. Temukan kemajuan dan detail semua siklus aktif Anda di sini."
-      }
-    }
-  },
-  "workspace": {
-    "members_import": {
-      "title": "Impor anggota dari CSV",
-      "description": "Unggah CSV dengan kolom: Email, Display Name, First Name, Last Name, Role (5, 15, atau 20)",
-      "dropzone": {
-        "active": "Letakkan file CSV di sini",
-        "inactive": "Seret & lepas atau klik untuk mengunggah",
-        "file_type": "Hanya file .csv yang didukung"
-      },
-      "buttons": {
-        "cancel": "Batal",
-        "import": "Impor",
-        "try_again": "Coba Lagi",
-        "close": "Tutup",
-        "done": "Selesai"
-      },
-      "progress": {
-        "uploading": "Mengunggah...",
-        "importing": "Mengimpor..."
-      },
-      "summary": {
-        "title": {
-          "failed": "Impor Gagal",
-          "complete": "Impor Selesai"
-        },
-        "message": {
-          "seat_limit": "Tidak dapat mengimpor anggota karena pembatasan tempat duduk.",
-          "success": "Berhasil menambahkan {count} anggota ke workspace.",
-          "no_imports": "Tidak ada anggota yang diimpor dari file CSV."
-        },
-        "stats": {
-          "successful": "Berhasil",
-          "failed": "Gagal"
-        },
-        "download_errors": "Unduh kesalahan"
-      },
-      "toast": {
-        "invalid_file": {
-          "title": "File tidak valid",
-          "message": "Hanya file CSV yang didukung."
-        },
-        "import_failed": {
-          "title": "Impor gagal",
-          "message": "Terjadi kesalahan."
-        }
       }
     }
   },

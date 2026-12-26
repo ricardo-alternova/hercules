@@ -1,11 +1,4 @@
 {
-  "command_k": {
-    "empty_state": {
-      "search": {
-        "title": "Nenašli sa žiadne výsledky"
-      }
-    }
-  },
   "sidebar": {
     "more": "Viac",
     "hide": "Skryť",
@@ -14,17 +7,10 @@
     "new_work_item": "Nová pracovná položka",
     "home": "Domov",
     "inbox": "Doručená pošta",
-    "workspace": "Pracovný priestor",
     "views": "Pohľady",
     "work_items": "Pracovné položky",
     "cycles": "Cykly",
     "modules": "Moduly",
-    "drafts": "Koncepty",
-    "favorites": "Obľúbené",
-    "upgrade": "Upgrade",
-    "epics": "Epiky",
-    "upgrade_plan": "Apgrejd plán",
-    "plane_pro": "Plejn Pro",
-    "business": "Biznis"
+    "drafts": "Koncepty"
   }
 }
