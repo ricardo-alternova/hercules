@@ -48,7 +48,9 @@ ARRAY = {"type": "array", "items": OBJECT}
 HTML = {
     **STRING,
     "description": "HTML; unsupported tags are stripped. Place an image with a finished file's inline_html "
-    + "(an <image-component>); work-item embeds are refused, link the work item's url instead.",
+    + "(an <image-component>). Embed a work item with <issue-embed-component entity_name=\"issue\" "
+    + "entity_identifier=\"<work item id>\" project_identifier=\"<project identifier>\" "
+    + "workspace_identifier=\"<workspace slug>\">; readers who cannot see that work item see a notice.",
 }
 QUERY = {**STRING, "description": "Name contains, case-insensitive."}
 
@@ -364,7 +366,8 @@ register(
         **ITEM,
         "comment_html": {
             **NAME,
-            "description": "Comment HTML; must not be empty. Same image and embed rules as description_html.",
+            "description": "Comment HTML; must not be empty. Same image rules as description_html; "
+            + "work-item embeds are refused, link the work item's url instead.",
         },
         "idempotency_key": KEY,
     },

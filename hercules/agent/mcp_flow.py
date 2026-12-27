@@ -14,6 +14,7 @@ import select
 import struct
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import time
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
@@ -83,6 +84,15 @@ def subscriber_count(project, channel):
     return int(lines[-1]) if len(lines) >= 2 and lines[-1].isdigit() else 0
 
 
+def wait_for_editor_disconnect(page_id):
+    project = require_project()
+    channel = f"hocuspocus:{page_id}"
+    deadline = time.monotonic() + 15
+    while subscriber_count(project, channel) and time.monotonic() < deadline:
+        select.select([], [], [], 0.2)
+    require(subscriber_count(project, channel) == 0, "editor subscriber was not released")
+
+
 @contextmanager
 def editor_subscriber(page_id):
     project = require_project()
@@ -111,10 +121,7 @@ def editor_subscriber(page_id):
             f"{project}-plane-redis-1", "sh", "-ec",
             f"pkill -f '[r]edis-cli --raw SUBSCRIBE {channel}' || true",
         )
-        deadline = time.monotonic() + 10
-        while time.monotonic() < deadline and subscriber_count(project, channel) > 0:
-            select.select([], [], [], 0.1)
-        require(subscriber_count(project, channel) == 0, "editor subscriber was not released")
+        wait_for_editor_disconnect(page_id)
 
 
 @contextmanager
@@ -218,6 +225,21 @@ def png():
     ))
 
 
+def edit_embeds(base, item_url, page_url):
+    with TemporaryDirectory(prefix="mcp-embed-browser-") as browser:
+        subprocess.run(
+            [
+                "bash", "-ec",
+                'source "$1"; setup_browser "$2" "$3" "$4"; exec node "$2/human.mjs" "$5" "$6" "$7" --edit-embeds',
+                "mcp-embed-browser",
+                str(HERE / "../baseline/browser.sh"), browser, str(HERE / "human.mjs"),
+                str(HERE / "stored-urls.txt"), base, item_url, page_url,
+            ],
+            env={**os.environ, "EXIT_PASSWORD": os.environ["MCP_PASSWORD"]},
+            stdout=sys.stderr, check=True, timeout=120,
+        )
+
+
 def file_workflow(base, owner, agent, other, outsider, scope, page_scope, page_path, item_scope, item, max_size, passed):
     def begin(target, target_id, name, media_type, payload, key):
         args = {**scope, "target": target, "target_id": target_id, "name": name, "content_type": media_type,
@@ -302,29 +324,54 @@ def file_workflow(base, owner, agent, other, outsider, scope, page_scope, page_p
     page = invoke(agent, "update_page", {**update, "description_html": html})
     require(stored_page_content(page_scope["page_id"], page_asset["asset_id"]), "page image representation missing")
     require(stored_page_content(page_scope["page_id"], "Synthetic MCP item"), "page link representation missing")
-    invoke(agent, "update_page", {**update, "description_html": "<issue-embed-component></issue-embed-component>",
-           "idempotency_key": "page-embed"}, ("invalid_argument", 400))
-    http(owner, "PATCH", page_path, {"description_html": html.replace("agent text", "agent text and a human edit")})
-    stale = invoke(agent, "update_page", {**update, "description_html": html, "revision": page["revision"],
+    embed = (
+        f'<issue-embed-component entity_name="issue" entity_identifier="{item_scope["id"]}" '
+        f'project_identifier="MCP" workspace_identifier="{scope["workspace"]}"></issue-embed-component>'
+    )
+    page_embed = invoke(agent, "update_page", {**update, "revision": page["revision"],
+                        "description_html": html + embed, "idempotency_key": "page-embed"})
+    item_embed = invoke(agent, "update_work_item", {
+        **item_scope, "revision": item["revision"], "idempotency_key": "item-image",
+        "description_html": f'<p>agent text</p>{item_file["inline_html"]}{embed}',
+    })
+    require(embed in page_embed["page"]["description_html"], "page embed missing after MCP write")
+    require(embed in item_embed["work_item"]["description_html"], "item embed missing after MCP write")
+
+    page_url = f'{base}/{scope["workspace"]}/projects/{scope["project_id"]}/pages/{page_scope["page_id"]}/'
+    edit_embeds(base, item["url"], page_url)
+    wait_for_editor_disconnect(page_scope["page_id"])
+    for kind, target in (("page", page_scope), ("work_item", item_scope)):
+        edited = invoke(agent, f"get_{kind}", target)[kind]["description_html"]
+        node = re.search(r"<issue-embed-component\b[^>]*>", edited)
+        require(node is not None and all(attribute in node[0] for attribute in (
+            f'entity_identifier="{item_scope["id"]}"', 'entity_name="issue"', 'project_identifier="MCP"',
+            f'workspace_identifier="{scope["workspace"]}"',
+        )) and "a human edit" in edited, f"{kind} editor lost the embed or human text")
+    require(stored_page_content(page_scope["page_id"], "issue-embed-component"),
+            "stored page HTML or JSON lost the embed")
+    with owner.op.open(base + page_path + "description/", timeout=30) as binary:
+        require(binary.status == 200 and b"issue-embed-component" in binary.read(), "page binary lost the embed")
+    stale = invoke(agent, "update_page", {**update, "description_html": html, "revision": page_embed["revision"],
                    "idempotency_key": "stale-file-page"}, ("stale_revision", 412))
     kept = stale["current"]["page"]["description_html"]
     require("a human edit" in kept and page_asset["asset_id"] in kept, "stale edit lost human text or image")
-    invoke(agent, "update_work_item", {**item_scope, "revision": item["revision"], "idempotency_key": "item-image",
-           "description_html": f'<p>agent text</p>{item_file["inline_html"]}'})
-    passed("inline page image and work-item link, embed refused, stale edit preserves human change")
+    passed("inline page image, work-item link and embeds survive human edits and stale writes")
     invoke(other, "read_image", page_asset, image=image)
     passed("second agent reads the image bytes")
 
-    # Comment HTML gets the same inline and embed rules; existing comment assets count as present.
+    # Comments accept existing inline images but reject embeds.
     error = invoke(agent, "add_comment", {
         **item_scope, "comment_html": '<p>x</p><image-component src="11111111-1111-1111-1111-111111111111"></image-component>',
         "idempotency_key": "comment-foreign",
     }, ("invalid_argument", 400))
     require(error["field"] == "comment_html", "comment image refusal field differed")
-    invoke(agent, "add_comment", {
+    error = invoke(agent, "add_comment", {
         **item_scope, "comment_html": "<p>x</p><issue-embed-component></issue-embed-component>",
         "idempotency_key": "comment-embed",
     }, ("invalid_argument", 400))
+    require(error["field"] == "comment_html"
+            and error["message"] == "Comments cannot show work-item embeds; link the work item's url instead.",
+            "comment embed refusal differed")
     passed("comment HTML refuses foreign images and embeds")
 
     # Duplicate attributes are refused on both page and comment HTML.
@@ -475,8 +522,8 @@ def run(base, password):
             and "Upload form {url, fields, expires_in}" in by_name["create_upload"]["outputSchema"]["properties"]["upload"]["description"]
             and "sha256 (null for web uploads)" in by_name["create_upload"]["outputSchema"]["properties"]["file"]["description"]
             and "inline_html" in by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
-            and "work-item embeds are refused" in by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
-            and "Same image and embed rules" in by_name["add_comment"]["inputSchema"]["properties"]["comment_html"]["description"]
+            and "Embed a work item with <issue-embed-component" in by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
+            and "work-item embeds are refused" in by_name["add_comment"]["inputSchema"]["properties"]["comment_html"]["description"]
             and "not description images" in by_name["list_attachments"]["description"],
             "tool descriptions or field contracts missing",
         )

@@ -11,6 +11,7 @@ import type { EditorRefApi, IRichTextEditorProps, TFileHandler } from "@plane/ed
 import type { MakeOptional, TSearchEntityRequestPayload, TSearchResponse } from "@plane/types";
 import { cn } from "@plane/utils";
 // components
+import { WORK_ITEM_EMBED_HANDLER } from "@/components/editor/embeds/work-item/root";
 import { EditorMentionsRoot } from "@/components/editor/embeds/mentions";
 // hooks
 import { useEditorConfig, useEditorMention } from "@/hooks/editor";
@@ -96,7 +97,7 @@ export const RichTextEditor = forwardRef(function RichTextEditor(
           display_name: getUserDetails(id)?.display_name ?? "",
         }),
       }}
-      extendedEditorProps={{}}
+      extendedEditorProps={{ embedHandler: WORK_ITEM_EMBED_HANDLER }}
       {...rest}
       containerClassName={cn("relative pb-3 pl-3", containerClassName)}
     />

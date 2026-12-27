@@ -1,5 +1,13 @@
 {
   "formatting_toolbar": {
     "label": "Opmaak"
+  },
+  "editor": {
+    "work_item_embed": {
+      "no_access": "Je kunt dit werkitem niet bekijken.",
+      "not_found": "Dit werkitem is verwijderd of verplaatst.",
+      "loading": "Werkitem laden",
+      "export_label": "Werkitem in {project}"
+    }
   }
 }

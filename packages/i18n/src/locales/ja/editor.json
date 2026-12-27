@@ -1,5 +1,13 @@
 {
   "formatting_toolbar": {
     "label": "書式"
+  },
+  "editor": {
+    "work_item_embed": {
+      "no_access": "この作業項目を表示する権限がありません。",
+      "not_found": "この作業項目は削除または移動されました。",
+      "loading": "作業項目を読み込んでいます",
+      "export_label": "{project} の作業項目"
+    }
   }
 }

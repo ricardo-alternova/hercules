@@ -1,5 +1,13 @@
 {
   "formatting_toolbar": {
     "label": "Formatting"
+  },
+  "editor": {
+    "work_item_embed": {
+      "no_access": "You can’t view this work item.",
+      "not_found": "This work item was deleted or moved.",
+      "loading": "Loading work item",
+      "export_label": "{project} work item"
+    }
   }
 }

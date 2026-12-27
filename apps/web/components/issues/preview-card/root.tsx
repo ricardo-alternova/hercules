@@ -8,6 +8,7 @@ import { observer } from "mobx-react";
 // plane imports
 import { PriorityIcon, StateGroupIcon } from "@plane/blocks/icons";
 import type { TIssue, TStateGroups } from "@plane/types";
+import { cn } from "@plane/utils";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
@@ -17,6 +18,7 @@ import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifi
 import { WorkItemPreviewCardDate } from "./date";
 
 type Props = {
+  className?: string;
   projectId: string;
   stateDetails: {
     group?: TStateGroups;
@@ -27,7 +29,7 @@ type Props = {
 };
 
 export const WorkItemPreviewCard = observer(function WorkItemPreviewCard(props: Props) {
-  const { projectId, stateDetails, workItem } = props;
+  const { className = "w-72", projectId, stateDetails, workItem } = props;
   // store hooks
   const { getProjectIdentifierById } = useProject();
   const { getStateById } = useProjectState();
@@ -38,7 +40,7 @@ export const WorkItemPreviewCard = observer(function WorkItemPreviewCard(props: 
   const stateName = stateDetails?.name ?? fallbackStateDetails?.name;
 
   return (
-    <div className="w-72 space-y-2">
+    <div className={cn("space-y-2", className)}>
       <div className="flex items-center justify-between gap-3 text-secondary">
         <IssueIdentifier
           size="xs"
@@ -54,7 +56,7 @@ export const WorkItemPreviewCard = observer(function WorkItemPreviewCard(props: 
         </div>
       </div>
       <div>
-        <h6 className="text-body-xs-regular wrap-break-word">{workItem.name}</h6>
+        <p className="text-body-xs-regular wrap-break-word">{workItem.name}</p>
       </div>
       <div className="flex h-5 items-center gap-1">
         <PriorityIcon priority={workItem.priority} />

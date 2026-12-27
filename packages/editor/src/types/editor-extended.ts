@@ -6,7 +6,10 @@
 
 export type IEditorExtensionOptions = unknown;
 
-export type IEditorPropsExtended = unknown;
+import type { TEmbedConfig } from "./issue-embed";
+
+// embedHandler renders work-item embeds; without it the node is kept but not shown.
+export type IEditorPropsExtended = { embedHandler?: TEmbedConfig } | undefined;
 
 export type ICollaborativeDocumentEditorPropsExtended = unknown;
 

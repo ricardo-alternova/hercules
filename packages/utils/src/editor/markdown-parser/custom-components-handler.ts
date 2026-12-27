@@ -49,5 +49,15 @@ export const parseCustomComponents = (args: TArgs): Record<string, Handle> => {
 
       return createTextNode(`[${tag}](${url}) `);
     },
+    "issue-embed-component": (_state, node) => {
+      const id = String(node.properties?.entity_identifier ?? "");
+      const embed = metaData.work_item_embeds?.find((item) => item.id === id);
+      if (!embed) return createTextNode("");
+      // a block of its own, so consecutive embeds do not run together
+      return {
+        type: "paragraph",
+        children: [{ type: "link", url: embed.url, children: [{ type: "text", value: embed.label }] }],
+      };
+    },
   };
 };

@@ -6,12 +6,14 @@
 
 import { useCallback } from "react";
 // plane types
+import { useTranslation } from "@plane/i18n";
 import type { TSearchEntities } from "@plane/types";
 // helpers
 import { getBase64Image, getEditorAssetSrc } from "@plane/utils";
 import type { TCustomComponentsMetaData } from "@plane/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
+import { useProject } from "@/hooks/store/use-project";
 // plane web hooks
 import { useAdditionalEditorMention } from "@/hooks/use-additional-editor-mention";
 
@@ -24,6 +26,21 @@ export const useParseEditorContent = (args: TArgs) => {
   const { projectId, workspaceSlug } = args;
   // store hooks
   const { getUserDetails } = useMember();
+  const { getProjectByIdentifier } = useProject();
+  const { t } = useTranslation();
+  // a work-item embed exports as a link the reader can follow; embeds from projects the reader is not in are dropped
+  const embedLink = useCallback(
+    (issueId: string | null, projectIdentifier: string | null) => {
+      const project = projectIdentifier ? getProjectByIdentifier(projectIdentifier) : undefined;
+      if (!issueId || !project?.member_role) return undefined;
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      return {
+        href: `${origin}/${workspaceSlug}/projects/${project.id}/issues/${issueId}/`,
+        text: t("editor.work_item_embed.export_label", { project: project.identifier }), // nosemgrep: typescript.react.portability.i18next.i18next-key-format
+      };
+    },
+    [getProjectByIdentifier, t, workspaceSlug]
+  );
   // parse additional content
   const { parseAdditionalEditorContent } = useAdditionalEditorMention({
     enableAdvancedMentions: true,
@@ -151,16 +168,28 @@ export const useParseEditorContent = (args: TArgs) => {
         // replace the input element with the div element
         component.replaceWith(div);
       });
-      // remove all issue-embed-component elements
+      // Replace work-item embeds with links when the project is accessible.
       const issueEmbedComponents = doc.querySelectorAll("issue-embed-component");
-      issueEmbedComponents.forEach((component) => component.remove());
+      issueEmbedComponents.forEach((component) => {
+        const link = embedLink(
+          component.getAttribute("entity_identifier"),
+          component.getAttribute("project_identifier")
+        );
+        if (!link) return component.remove();
+        const p = doc.createElement("p");
+        const a = doc.createElement("a");
+        a.href = link.href;
+        a.textContent = link.text;
+        p.appendChild(a);
+        component.replaceWith(p);
+      });
       // serialize the document back into a string
       let serializedDoc = doc.body.innerHTML;
       // remove null colors from table elements
       serializedDoc = serializedDoc.replace(/background-color: null/g, "").replace(/color: null/g, "");
       return serializedDoc;
     },
-    [getUserDetails, parseAdditionalEditorContent]
+    [embedLink, getUserDetails, parseAdditionalEditorContent]
   );
 
   /**
@@ -209,12 +238,17 @@ export const useParseEditorContent = (args: TArgs) => {
           (_match, src) => `<img src="${src}" >`
         );
       }
-      // remove all issue-embed components
-      const issueEmbedRegex = /<issue-embed-component[^>]*>[^]*<\/issue-embed-component>/g;
-      parsedMarkdownContent = parsedMarkdownContent.replace(issueEmbedRegex, "");
+      // Replace any raw embeds still present in Markdown.
+      const issueEmbedRegex = /<issue-embed-component([^>]*)>[^]*?<\/issue-embed-component>/g;
+      parsedMarkdownContent = parsedMarkdownContent.replace(issueEmbedRegex, (_match, attrs: string) => {
+        const issueId = /(?:^|\s)entity_identifier="([^"]*)"/.exec(attrs)?.[1];
+        const projectIdentifier = /(?:^|\s)project_identifier="([^"]*)"/.exec(attrs)?.[1];
+        const link = embedLink(issueId ?? null, projectIdentifier ?? null);
+        return link ? `[${link.text}](${link.href})` : "";
+      });
       return parsedMarkdownContent;
     },
-    [getUserDetails, parseAdditionalEditorContent, workspaceSlug]
+    [embedLink, getUserDetails, parseAdditionalEditorContent, workspaceSlug]
   );
 
   const getEditorMetaData = useCallback(
@@ -263,12 +297,21 @@ export const useParseEditorContent = (args: TArgs) => {
         }
       });
 
+      // process work-item embeds
+      const workItemEmbeds: NonNullable<TCustomComponentsMetaData["work_item_embeds"]> = [];
+      doc.querySelectorAll("issue-embed-component").forEach((element) => {
+        const id = element.getAttribute("entity_identifier");
+        const link = embedLink(id, element.getAttribute("project_identifier"));
+        if (id && link) workItemEmbeds.push({ id, label: link.text, url: link.href });
+      });
+
       return {
         file_assets: filesMetaData,
         user_mentions: userMentions,
+        work_item_embeds: workItemEmbeds,
       };
     },
-    [getUserDetails, projectId, workspaceSlug]
+    [embedLink, getUserDetails, projectId, workspaceSlug]
   );
 
   return {

@@ -1,5 +1,13 @@
 {
   "formatting_toolbar": {
     "label": "Formátovanie"
+  },
+  "editor": {
+    "work_item_embed": {
+      "no_access": "Túto pracovnú položku nemôžete zobraziť.",
+      "not_found": "Táto pracovná položka bola odstránená alebo presunutá.",
+      "loading": "Načítava sa pracovná položka",
+      "export_label": "Pracovná položka {project}"
+    }
   }
 }

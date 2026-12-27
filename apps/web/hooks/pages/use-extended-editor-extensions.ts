@@ -8,6 +8,7 @@ import type { IEditorPropsExtended } from "@plane/editor";
 import type { TSearchEntityRequestPayload, TSearchResponse } from "@plane/types";
 import type { TPageInstance } from "@/store/pages/base-page";
 import type { EPageStoreType } from "@/hooks/store";
+import { WORK_ITEM_EMBED_HANDLER } from "@/components/editor/embeds/work-item/root";
 
 export type TExtendedEditorExtensionsHookParams = {
   workspaceSlug: string;
@@ -23,4 +24,4 @@ export type TExtendedEditorExtensionsConfig = IEditorPropsExtended;
 
 export const useExtendedEditorProps = (
   _params: TExtendedEditorExtensionsHookParams
-): TExtendedEditorExtensionsConfig => ({});
+): TExtendedEditorExtensionsConfig => ({ embedHandler: WORK_ITEM_EMBED_HANDLER });

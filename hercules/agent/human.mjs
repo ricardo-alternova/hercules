@@ -163,23 +163,25 @@ async function get(url) {
   }
   throw new Error(`more than 5 redirects, last ${url}`);
 }
-try {
-  context = await guardedContext();
-  const csrf = await get(`${base}/auth/get-csrf-token/`);
-  const { csrf_token } = await csrf.json();
-  if (!note(`${base}/auth/sign-in/`)) throw new Error(`refused non-loopback request ${base}/auth/sign-in/`);
-  const login = await context.request.post(`${base}/auth/sign-in/`, {
-    form: {
-      email: "member.w2@hercules.test",
-      password: process.env.EXIT_PASSWORD,
-      csrfmiddlewaretoken: csrf_token,
-      next_path: "",
-    },
-    headers: { Referer: `${base}/`, Origin: base },
-    maxRedirects: 0,
-  });
-  if (login.status() !== 302) throw new Error(`Sign-in returned HTTP ${login.status()}`);
+async function editEmbeds() {
+  const item = await context.newPage();
+  const page = await context.newPage();
+  for (const [tab, url] of [
+    [item, itemURL],
+    [page, pageURL],
+  ]) {
+    await tab.goto(url, { waitUntil: "domcontentloaded" });
+    const editor = tab.locator(".ProseMirror").filter({ hasText: "agent text" }).first();
+    await editor.locator("a.not-prose[href*='/browse/']").first().waitFor();
+    const paragraph = editor.getByText("agent text", { exact: false }).first();
+    await paragraph.click();
+    await tab.keyboard.press("End");
+    await tab.keyboard.type(" and a human edit");
+  }
+  await page.waitForTimeout(13000); // The live editor debounces saves by 10 seconds.
+}
 
+async function runExitWalk() {
   const item = await context.newPage();
   await item.goto(itemURL, { waitUntil: "domcontentloaded" });
   await item.getByText(pdfName).first().waitFor();
@@ -351,6 +353,28 @@ try {
     if (line.trim() === "close") break;
   }
   input.close();
+}
+
+try {
+  context = await guardedContext();
+  const csrf = await get(`${base}/auth/get-csrf-token/`);
+  const { csrf_token } = await csrf.json();
+  if (!note(`${base}/auth/sign-in/`)) throw new Error(`refused non-loopback request ${base}/auth/sign-in/`);
+  const login = await context.request.post(`${base}/auth/sign-in/`, {
+    form: {
+      email: "member.w2@hercules.test",
+      password: process.env.EXIT_PASSWORD,
+      csrfmiddlewaretoken: csrf_token,
+      next_path: "",
+    },
+    headers: { Referer: `${base}/`, Origin: base },
+    maxRedirects: 0,
+  });
+  if (login.status() !== 302) throw new Error(`Sign-in returned HTTP ${login.status()}`);
+
+  if (pdfName === "--edit-embeds") await editEmbeds();
+  else await runExitWalk();
+  if (outside.size) throw new Error("the browser requested a non-loopback URL");
 } finally {
   await browser.close();
   for (const url of outside) {

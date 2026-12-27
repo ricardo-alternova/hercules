@@ -1,5 +1,13 @@
 {
   "formatting_toolbar": {
     "label": "Pemformatan"
+  },
+  "editor": {
+    "work_item_embed": {
+      "no_access": "Anda tidak dapat melihat item kerja ini.",
+      "not_found": "Item kerja ini telah dihapus atau dipindahkan.",
+      "loading": "Memuat item kerja",
+      "export_label": "Item kerja {project}"
+    }
   }
 }

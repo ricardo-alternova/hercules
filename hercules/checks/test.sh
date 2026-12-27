@@ -2515,4 +2515,16 @@ else
     pass "workspace sidebar does not echo its initial collapse state"
 fi
 
+if grep -Fq 'Extensions = [WorkItemEmbedExtensionConfig]' "$root/packages/editor/src/extensions/core/without-props.ts"; then
+    pass "the editor codec schema keeps work-item embeds"
+else
+    fail "the editor codec schema keeps work-item embeds"
+fi
+if grep -A9 'if tag == "issue-embed-component":' "$root/apps/api/plane/mcp/files.py" |
+    grep -q 'if self.field == "comment_html":'; then
+    pass "MCP refuses work-item embeds only in comments"
+else
+    fail "MCP refuses work-item embeds only in comments"
+fi
+
 exit $result

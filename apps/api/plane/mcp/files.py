@@ -467,11 +467,14 @@ class InlineContent(HTMLParser):
             self.tags.add(tag_signature(tag, attrs))
             return
         if tag == "issue-embed-component":
-            raise ToolError(
-                "invalid_argument",
-                "This version cannot show work-item embeds; link the work item's url instead.",
-                field=self.field,
-            )
+            # the page and description editors render embeds; the comment editor does not
+            if self.field == "comment_html":
+                raise ToolError(
+                    "invalid_argument",
+                    "Comments cannot show work-item embeds; link the work item's url instead.",
+                    field=self.field,
+                )
+            return
         self.images.append(
             (dict((name.lower(), value or "") for name, value in attrs).get("src") or "", tag_signature(tag, attrs))
         )

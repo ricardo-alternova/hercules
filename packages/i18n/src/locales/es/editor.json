@@ -1,5 +1,13 @@
 {
   "formatting_toolbar": {
     "label": "Formato"
+  },
+  "editor": {
+    "work_item_embed": {
+      "no_access": "No puedes ver este elemento de trabajo.",
+      "not_found": "Este elemento de trabajo se eliminó o se movió.",
+      "loading": "Cargando elemento de trabajo",
+      "export_label": "Elemento de trabajo de {project}"
+    }
   }
 }

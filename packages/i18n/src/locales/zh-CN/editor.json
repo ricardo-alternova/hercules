@@ -1,5 +1,13 @@
 {
   "formatting_toolbar": {
     "label": "格式"
+  },
+  "editor": {
+    "work_item_embed": {
+      "no_access": "你无法查看此工作项。",
+      "not_found": "此工作项已被删除或移动。",
+      "loading": "正在加载工作项",
+      "export_label": "{project} 的工作项"
+    }
   }
 }

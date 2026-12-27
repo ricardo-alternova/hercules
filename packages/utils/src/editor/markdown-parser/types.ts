@@ -15,6 +15,12 @@ export type TCoreCustomComponentsMetaData = {
     display_name: string;
     url: string;
   }[];
+  /** work-item embeds the reader can follow; others are left out of the Markdown */
+  work_item_embeds?: {
+    id: string;
+    label: string;
+    url: string;
+  }[];
 };
 
 export type TExtendedCustomComponentsMetaData = unknown;

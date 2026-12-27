@@ -16,6 +16,7 @@ import { useMember } from "@/hooks/store/use-member";
 import { useParseEditorContent } from "@/hooks/use-parse-editor-content";
 import { useEditorFlagging } from "@/hooks/use-editor-flagging";
 // local imports
+import { WORK_ITEM_EMBED_HANDLER } from "@/components/editor/embeds/work-item/root";
 import { EditorMentionsRoot } from "../embeds/mentions";
 
 type DocumentEditorWrapperProps = MakeOptional<
@@ -95,7 +96,7 @@ export const DocumentEditor = forwardRef(function DocumentEditor(
         renderComponent: EditorMentionsRoot,
         getMentionedEntityDetails: (id: string) => ({ display_name: getUserDetails(id)?.display_name ?? "" }),
       }}
-      extendedEditorProps={extendedEditorProps}
+      extendedEditorProps={{ embedHandler: WORK_ITEM_EMBED_HANDLER, ...extendedEditorProps }}
       {...rest}
       containerClassName={cn("relative pb-3 pl-3", containerClassName)}
     />

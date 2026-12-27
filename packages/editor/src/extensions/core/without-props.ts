@@ -5,5 +5,7 @@
  */
 
 import type { Extensions } from "@tiptap/core";
+// local imports
+import { WorkItemEmbedExtensionConfig } from "../work-item-embed/extension-config";
 
-export const CoreEditorAdditionalExtensionsWithoutProps: Extensions = [];
+export const CoreEditorAdditionalExtensionsWithoutProps: Extensions = [WorkItemEmbedExtensionConfig];

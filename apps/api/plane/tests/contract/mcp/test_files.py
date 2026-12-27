@@ -168,14 +168,8 @@ def test_reads_and_attachment_list(rpc, tool, project_scope, upload_args, storag
 
 
 @pytest.mark.parametrize("resource", ["page", "work_item"])
-@pytest.mark.parametrize(
-    "html",
-    [
-        "<ISSUE-EMBED-COMPONENT></ISSUE-EMBED-COMPONENT>",
-        "<image-component src='unknown'></image-component>",
-    ],
-)
-def test_inline_refusals(tool, project_scope, resource, html):
+def test_inline_refusals(tool, project_scope, resource):
+    html = "<image-component src='unknown'></image-component>"
     error = tool(
         f"create_{resource}",
         ("invalid_argument", 400),
@@ -185,6 +179,36 @@ def test_inline_refusals(tool, project_scope, resource, html):
         idempotency_key=str(uuid4()),
     )
     assert error["field"] == "description_html"
+
+
+@pytest.mark.parametrize("resource", ["page", "work_item"])
+def test_embed_accepted(tool, project_scope, item, page, resource):
+    html = (
+        f'<issue-embed-component entity_name="issue" entity_identifier="{item["work_item"]["id"]}" '
+        f'project_identifier="MCP" workspace_identifier="{project_scope["workspace"]}"></issue-embed-component>'
+    )
+    id_field = "page_id" if resource == "page" else "id"
+    source = page if resource == "page" else item
+    scope = {**project_scope, id_field: source[resource]["id"]}
+    current = tool(f"get_{resource}", **scope)
+    with patch(
+        "plane.mcp.revision.sync_with_external_service",
+        return_value={
+            "description_binary": base64.b64encode(b"synthetic-document").decode(),
+            "description_json": {"type": "doc", "content": []},
+        },
+    ) as convert:
+        updated = tool(
+            f"update_{resource}",
+            **scope,
+            description_html=html,
+            revision=current["revision"],
+            idempotency_key="embed-update",
+        )
+    if resource == "page":
+        convert.assert_called_once_with("PAGE", html)
+    assert html in updated[resource]["description_html"]
+    assert html in tool(f"get_{resource}", **scope)[resource]["description_html"]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -287,6 +311,7 @@ def test_comment_inline_rules(tool, project_scope, upload_args, storage, workspa
         idempotency_key="comment-embed",
     )
     assert error["field"] == "comment_html"
+    assert error["message"] == "Comments cannot show work-item embeds; link the work item's url instead."
     error = tool(
         "add_comment",
         ("invalid_argument", 400),

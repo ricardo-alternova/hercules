@@ -1,5 +1,13 @@
 {
   "formatting_toolbar": {
     "label": "Biçimlendirme"
+  },
+  "editor": {
+    "work_item_embed": {
+      "no_access": "Bu iş öğesini görüntüleyemezsiniz.",
+      "not_found": "Bu iş öğesi silindi veya taşındı.",
+      "loading": "İş öğesi yükleniyor",
+      "export_label": "{project} iş öğesi"
+    }
   }
 }

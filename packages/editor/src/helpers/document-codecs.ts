@@ -11,10 +11,7 @@ import { prosemirrorJSONToYDoc, yXmlFragmentToProseMirrorRootNode } from "@tipta
 import * as Y from "yjs";
 // extensions
 import type { TDocumentPayload } from "@plane/types";
-import {
-  CoreEditorExtensionsWithoutProps,
-  DocumentEditorExtensionsWithoutProps,
-} from "@/extensions/core-without-props";
+import { CoreEditorExtensionsWithoutProps } from "@/extensions/core-without-props";
 import { TitleExtensions } from "@/extensions/title-extension";
 import { sanitizeHTML } from "@plane/utils";
 
@@ -52,7 +49,7 @@ const generateTitleProsemirrorJson = (text: string): JSONContent => {
 export const createDocumentCodecs = ({ generateHTML, generateJSON }: HTMLCodec) => {
   // editor extension configs
   const RICH_TEXT_EDITOR_EXTENSIONS = CoreEditorExtensionsWithoutProps;
-  const DOCUMENT_EDITOR_EXTENSIONS = [...CoreEditorExtensionsWithoutProps, ...DocumentEditorExtensionsWithoutProps];
+  const DOCUMENT_EDITOR_EXTENSIONS = CoreEditorExtensionsWithoutProps;
   const TITLE_EDITOR_EXTENSIONS: Extensions = TitleExtensions;
   // editor schemas
   const richTextEditorSchema = getSchema(RICH_TEXT_EDITOR_EXTENSIONS);

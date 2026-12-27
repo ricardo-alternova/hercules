@@ -1,5 +1,13 @@
 {
   "formatting_toolbar": {
     "label": "Formatierung"
+  },
+  "editor": {
+    "work_item_embed": {
+      "no_access": "Sie können dieses Arbeitselement nicht ansehen.",
+      "not_found": "Dieses Arbeitselement wurde gelöscht oder verschoben.",
+      "loading": "Arbeitselement wird geladen",
+      "export_label": "Arbeitselement in {project}"
+    }
   }
 }

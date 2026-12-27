@@ -50,9 +50,10 @@ def test_initialize_and_schemas(rpc, asked, protocol):
     assert "Upload form {url, fields, expires_in}" in upload["outputSchema"]["properties"]["upload"]["description"]
     assert "sha256 (null for web uploads)" in upload["outputSchema"]["properties"]["file"]["description"]
     page_html = by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
-    assert "inline_html" in page_html and "work-item embeds are refused" in page_html
+    assert "inline_html" in page_html and "Embed a work item with <issue-embed-component" in page_html
+    assert 'project_identifier="<project identifier>"' in page_html
     comment_html = by_name["add_comment"]["inputSchema"]["properties"]["comment_html"]["description"]
-    assert "Same image and embed rules" in comment_html
+    assert "Same image rules" in comment_html and "work-item embeds are refused" in comment_html
     assert "not description images" in by_name["list_attachments"]["description"]
     for tool in tools:
         for name in ("inputSchema", "outputSchema"):
