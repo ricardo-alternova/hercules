@@ -34,7 +34,7 @@ Install the [Oxc extension](https://marketplace.visualstudio.com/items?itemName=
 
 The config applies to all TypeScript and JavaScript files across:
 
-- `apps/web`, `apps/admin`, `apps/space`, `apps/live`
+- `apps/web`, `apps/admin`, `apps/live`
 - All packages in `packages/`
 
 **Ignored paths:**

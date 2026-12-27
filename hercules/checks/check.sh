@@ -376,7 +376,7 @@ compat_build_and_run() {
     HERCULES_TAG=${sha:0:12} bash hercules/compat/compat.sh "$work/compat" hercules || result=$?
     # The work tree is disposable; keep the results with the record, also after a failure.
     mkdir -p "$rec/compat"
-    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt; do
+    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt compare-parity.txt; do
         if [[ -f $work/compat/$name ]]; then cp -- "$work/compat/$name" "$rec/compat/$name"; fi
     done
     (( result == 0 )) || return "$result"
@@ -421,7 +421,7 @@ compat_lane() {
         status compat PENDING 0 "$version" "kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify"
     else
         rm -f -- "$diff_error"
-        run compat "$version" "SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test and SI-4 collector; details in $rec/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt); run output in compat.log" compat_build_and_run
+        run compat "$version" "SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test and SI-4 collector; details in $rec/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt, compare-parity.txt); run output in compat.log" compat_build_and_run
     fi
 }
 

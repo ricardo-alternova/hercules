@@ -61,7 +61,12 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext();
 const page = await ctx.newPage();
 const failed = [];
-page.on("requestfailed", (r) => failed.push(r.url()));
+// A request the page cancels itself (net::ERR_ABORTED) is not a failure; every failure is logged with its URL.
+page.on("requestfailed", (r) => {
+  const error = r.failure()?.errorText ?? "";
+  console.error(`REQUESTFAILED ${error} ${r.url()}`);
+  if (error !== "net::ERR_ABORTED") failed.push(r.url());
+});
 const t0 = Date.now();
 const tok = (await (await ctx.request.get(`${BASE}/auth/get-csrf-token/`)).json()).csrf_token;
 const r = await ctx.request.post(`${BASE}/auth/sign-in/`, {

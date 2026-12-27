@@ -505,7 +505,7 @@ services:
       - {target: 80, published: 80, host_ip: 0.0.0.0, protocol: tcp, mode: host}
       - {target: 443, published: 443, host_ip: 0.0.0.0, protocol: tcp, mode: host}
 YAML
-containers_before=$(docker ps -aq | sort)
+containers_before=$(docker ps -aq --filter "label=com.docker.compose.project=$project" | sort)
 bash "$existing/switch.sh" "$work/site" stop > "$work/site-stop.txt" 2>&1 || die "site overlay stop was refused"
 write_control "INSERT INTO django_migrations(app,name,applied) VALUES ('db','0126_site_control',now())"
 code=0
@@ -514,7 +514,7 @@ write_control "DELETE FROM django_migrations WHERE app='db' AND name='0126_site_
 [[ $code == 2 ]] && grep -q '^REFUSED migrations:' "$work/site-preflight.txt" &&
     ! grep -q 'must map\|must publish' "$work/site-preflight.txt" ||
     die "site overlay switch did not reach preflight refusal as expected (exit $code)"
-containers_after=$(docker ps -aq | sort)
+containers_after=$(docker ps -aq --filter "label=com.docker.compose.project=$project" | sort)
 [[ $containers_before == "$containers_after" ]] || die "site overlay control started containers"
 echo "ok negative control site-style overlay accepted for stop and preflight (no start)"
 

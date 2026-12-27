@@ -611,7 +611,7 @@ compat_test() (
         [[ $out == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
         echo fixture > "$home/.local/state/hercules/fixture/$name"
     done
-    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test and SI-4 collector; details in /r/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt); run output in compat.log" ]] || return 1
+    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test and SI-4 collector; details in /r/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt, compare-parity.txt); run output in compat.log" ]] || return 1
     diff_status=1 git_stderr="simulated git error"
     out=$(compat_lane)
     [[ $out == *'compat FAIL '*"could not determine changed paths: git diff base..sha failed (simulated git error); run: git diff --name-only base sha" ]]
@@ -633,6 +633,7 @@ compat_build_test() (
                 printf '%s\n' "$MCP_RESULT" > "$work/compat/mcp.txt"
                 printf '%s\n' "$EXIT_RESULT" > "$work/compat/exit.txt"
                 printf '%s\n' "$SI4_RESULT" > "$work/compat/si4.txt"
+                printf '%s\n' 'parity PASS' > "$work/compat/compare-parity.txt"
                 ! ${compat_failed:-false}
                 ;;
             *) return 1;;
@@ -645,7 +646,7 @@ compat_build_test() (
     EXIT_RESULT='EXIT PASS (synthetic, 12 steps)'
     SI4_RESULT='SI-4 PASS: telemetry on, 10 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2'
     compat_build_and_run || return 1
-    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt; do
+    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt compare-parity.txt; do
         cmp -s "$work/compat/$name" "$rec/compat/$name" || return 1
     done
     rm -r "$work/compat" "$rec/compat"
@@ -668,7 +669,7 @@ compat_build_test() (
     SI4_RESULT=''
     ! compat_build_and_run
 )
-if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP, EXIT and SI-4 PASS and keeps them with the record"; else fail "compat_build_and_run requires SI-1, AGENT, MCP, EXIT and SI-4 PASS and keeps them with the record"; fi
+if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP, EXIT and SI-4 PASS and keeps them and the parity comparison with the record"; else fail "compat_build_and_run requires SI-1, AGENT, MCP, EXIT and SI-4 PASS and keeps them and the parity comparison with the record"; fi
 
 exit_flow=$root/hercules/agent/exit_flow.py
 if output=$(python3 -I "$exit_flow" http://example.test:8488 2>&1) ||
@@ -1818,7 +1819,7 @@ fi
 
 # Ruling 127 (1): a stored Intake notification shows the message; any other notification keeps the work-item peek.
 pane=$root/apps/web/components/workspace-notifications/root.tsx
-if grep -q 'is_inbox_issue ? (' "$pane" && grep -q 't("notification.intake.not_included")' "$pane" &&
+if awk '{ sub(/^[ \t]+/, "") } prev == ") : is_inbox_issue ? (" && $0 == "<EmptyStateCompact title={t(\"notification.intake.not_included\")} />" { found = 1 } { prev = $0 } END { exit !found }' "$pane" &&
     grep -q '<PeekOverviewComponent embedIssue' "$pane" &&
     [[ $(grep -l '"not_included":' "$root"/packages/i18n/src/locales/*/notification.json | wc -l) == \
        $(ls -d "$root"/packages/i18n/src/locales/*/ | wc -l) ]]; then
@@ -2139,6 +2140,100 @@ if output=$(browser_guard_test stored); [[ $output == *'stub browser stops here'
     pass "exit test browser tolerates stored fixture content listed in stored-urls.txt"
 else
     fail "exit test browser tolerates stored fixture content listed in stored-urls.txt"
+fi
+
+
+# Ruling 140 (6): the collector marks only compat's own payload as planted; a real telemetry request is planted=no.
+if output=$(python3 -I - "$root/hercules/existing/collector.py" <<'PY'
+import socket
+import sys
+
+source, found, _ = open(sys.argv[1], encoding="utf-8").read().partition("\nlisteners = ")
+assert found, "collector.py layout changed: record() must come before the listeners"
+namespace = {}
+exec(compile(source, sys.argv[1], "exec"), namespace)
+for payload in (b"hercules-si4-planted telemetry.plane.so",
+                b"POST /api/v1/instances/ HTTP/1.1\r\nHost: telemetry.plane.so\r\n\r\n{}"):
+    ours, theirs = socket.socketpair()
+    ours.sendall(payload)
+    namespace["record"](theirs, 443, "10.0.0.9")
+    ours.close()
+PY
+) && [[ $output == $'CONNECT port=443 from=10.0.0.9 host=telemetry.plane.so planted=yes\nCONNECT port=443 from=10.0.0.9 host=telemetry.plane.so planted=no' ]]; then
+    pass "SI-4 collector marks only the planted payload as planted"
+else
+    fail "SI-4 collector marks only the planted payload as planted"
+    printf '%s\n' "$output" | head -5
+fi
+
+# Ruling 139 (1): the agent recorder waits for the new workspace's demo seed to finish, bounded.
+if output=$(python3 -I - "$root/hercules/agent/calls.py" <<'PY'
+import importlib.util
+import sys
+
+spec = importlib.util.spec_from_file_location("calls", sys.argv[1])
+calls = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(calls)
+calls.time.sleep = lambda _: None
+
+
+class Fake:
+    def __init__(self, replies):
+        self.replies = list(replies)
+
+    def req(self, method, path):
+        return self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+
+
+k = Fake([(200, {"results": []}, {}), (200, {"results": [{"id": "p"}]}, {}), (200, {"results": [{"id": "p"}]}, {})])
+owner = Fake([(200, [], {}), (200, [{"id": "page"}], {})])
+calls.wait_for_seed(k, owner, "w3-agent")
+assert len(k.replies) == 1 and len(owner.replies) == 1, "returned before the seeded pages were listed"
+try:
+    calls.wait_for_seed(Fake([(200, {"results": []}, {})]), owner, "w3-agent", seconds=0)
+except calls.RecordingError as e:
+    print(e)
+PY
+) && [[ $output == "the new workspace's demo seed did not finish within 0 s; check the worker log" ]]; then
+    pass "agent recorder waits for the new workspace's demo seed, bounded"
+else
+    fail "agent recorder waits for the new workspace's demo seed, bounded"
+    printf '%s\n' "$output" | head -5
+fi
+
+# Ruling 139 (2): the round-trip site-overlay control compares only its own compose project's containers.
+if [[ $(grep -c 'docker ps -aq --filter "label=com.docker.compose.project=$project" | sort' "$root/hercules/existing/roundtrip.sh") == 2 ]] &&
+    ! grep -q 'docker ps -aq |' "$root/hercules/existing/roundtrip.sh"; then
+    pass "round-trip site-overlay control ignores other projects' containers"
+else
+    fail "round-trip site-overlay control ignores other projects' containers"
+fi
+
+# Ruling 139 (3): the baseline render logs every failed request and does not count page-cancelled ones.
+render=$root/hercules/baseline/render.mjs
+if grep -q 'console.error(`REQUESTFAILED ${error} ${r.url()}`);' "$render" &&
+    grep -q 'if (error !== "net::ERR_ABORTED") failed.push(r.url());' "$render"; then
+    pass "baseline render logs failed requests and ignores page-cancelled ones"
+else
+    fail "baseline render logs failed requests and ignores page-cancelled ones"
+fi
+
+# Ruling 140 (3): setup.sh finds every service's .env.example and exits 0.
+setup_dir=$tmp/setup
+mkdir -p "$setup_dir/bin"
+cp -- "$root/setup.sh" "$setup_dir/"
+while IFS= read -r env_example; do
+    mkdir -p "$setup_dir/$(dirname -- "$env_example")"
+    cp -- "$root/$env_example" "$setup_dir/$env_example"
+done < <(git -C "$root" ls-files -- .env.example 'apps/*/.env.example')
+printf '#!/bin/sh\nexit 0\n' > "$setup_dir/bin/corepack"
+cp -- "$setup_dir/bin/corepack" "$setup_dir/bin/pnpm"
+chmod +x "$setup_dir/bin/corepack" "$setup_dir/bin/pnpm"
+if output=$(cd "$setup_dir" && PATH=$setup_dir/bin:$PATH bash setup.sh 2>&1); then
+    pass "setup.sh copies every service's env file and exits 0"
+else
+    fail "setup.sh copies every service's env file and exits 0"
+    grep -a 'Error\|✗' <<< "$output" | head -3
 fi
 
 exit $result

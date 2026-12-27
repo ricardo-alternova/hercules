@@ -63,7 +63,6 @@ from .issue import (
     IssueFlatSerializer,
     IssueStateSerializer,
     IssueLinkSerializer,
-    IssueIntakeSerializer,
     IssueLiteSerializer,
     IssueAttachmentSerializer,
     IssueSubscriberSerializer,
@@ -110,11 +109,8 @@ from .estimate import (
 )
 
 from .intake import (
-    IntakeSerializer,
-    IntakeIssueSerializer,
     IssueStateIntakeSerializer,
     IntakeIssueLiteSerializer,
-    IntakeIssueDetailSerializer,
 )
 
 

@@ -9,7 +9,6 @@ The AIO image contains the following services:
 - **Proxy** (Port 80, 443): Caddy reverse proxy, the only exposed entry point
 - **Web App**: Main Plane web interface, static files served by the proxy at `/`
 - **Admin**: Instance admin (God mode), static files served by the proxy at `/god-mode`
-- **Space** (internal port 3002): Public project spaces at `/spaces`
 - **API Server** (internal port 3004): Backend API at `/api` and `/auth`
 - **Live Server** (internal port 3005): Real-time collaboration at `/live`
 - **Worker & Beat**: Background task processing

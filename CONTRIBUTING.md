@@ -60,7 +60,7 @@ chmod +x setup.sh
 ./setup.sh
 ```
 
-`setup.sh` copies each service’s `.env.example` to `.env` (root, `apps/api`, `apps/web`, `apps/admin`, `apps/space`, `apps/live`), generates a Django `SECRET_KEY` for the API and object-storage (MinIO) credentials shared by the root and API env files, then enables pnpm through Corepack and runs `pnpm install`. Review those files if you need custom values; the defaults work with the local Docker Compose stack.
+`setup.sh` copies each service’s `.env.example` to `.env` (root, `apps/api`, `apps/web`, `apps/admin`, `apps/live`), generates a Django `SECRET_KEY` for the API and object-storage (MinIO) credentials shared by the root and API env files, then enables pnpm through Corepack and runs `pnpm install`. Review those files if you need custom values; the defaults work with the local Docker Compose stack.
 
 #### Environment variables
 
@@ -78,7 +78,6 @@ Local app ports after a successful start:
 
 - Web: [http://localhost:3000](http://localhost:3000)
 - Admin (God mode): [http://localhost:3001](http://localhost:3001)
-- Space: [http://localhost:3002](http://localhost:3002)
 - Live: [http://localhost:3100](http://localhost:3100)
 - API: [http://localhost:8000](http://localhost:8000)
 
@@ -221,7 +220,7 @@ The TypeScript key types (`packages/i18n/src/types/keys.generated.ts`) are gener
 
 ### Hardcoded strings
 
-User-facing text in `apps/web`, `apps/admin`, `apps/space` and `packages/*` must go through `t()`. This covers JSX text, attributes such as `placeholder`, `title` or `aria-label`, and object props such as `title`, `message` or `description`. CI fails a pull request that adds a new hardcoded string. Existing strings, and strings that only moved, do not fail it. Run the same check locally before pushing (it compares your branch with `origin/preview`):
+User-facing text in `apps/web`, `apps/admin` and `packages/*` must go through `t()`. This covers JSX text, attributes such as `placeholder`, `title` or `aria-label`, and object props such as `title`, `message` or `description`. CI fails a pull request that adds a new hardcoded string. Existing strings, and strings that only moved, do not fail it. Run the same check locally before pushing (it compares your branch with `origin/preview`):
 
 ```bash
 pnpm --filter=@plane/i18n check:hardcoded

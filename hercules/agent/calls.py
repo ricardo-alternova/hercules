@@ -18,6 +18,7 @@ import json
 import os
 from pathlib import Path
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -162,6 +163,20 @@ class Recorder:
         return code, j
 
 
+def wait_for_seed(k, owner, slug, seconds=120, interval=1):
+    """A new workspace is seeded by the worker (workspace_seed): a demo project whose cycle and module
+    counts grow until its pages, the last step, exist. Record only after that, so ids and counts are stable."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        code, j, _ = k.req("GET", f"/api/v1/workspaces/{slug}/projects/")
+        if code == 200 and j.get("results"):
+            code, pages, _ = owner.req("GET", f"/api/workspaces/{slug}/projects/{j['results'][0]['id']}/pages/")
+            if code == 200 and pages:
+                return
+        time.sleep(interval)
+    raise RecordingError(f"the new workspace's demo seed did not finish within {seconds} s; check the worker log")
+
+
 def run(base, out):
     if not re.fullmatch(r"http://(?:localhost|127\.0\.0\.1):[0-9]+", base):
         raise RecordingError("agent recording requires http://localhost:<port> or http://127.0.0.1:<port>")
@@ -181,6 +196,7 @@ def run(base, out):
     code, tok2, _ = owner.req("POST", "/api/users/api-tokens/", {"label": "w3-agent-throttle"})
     kt = Client(base, tok2["token"])
     W = f"/api/v1/workspaces/{slug}"
+    wait_for_seed(k, owner, slug)
     code, proj, _ = k.req("POST", f"{W}/projects/", {"name": "Agent Fixture", "identifier": "AGT", "logo_props": {"in_use": "icon", "icon": {"name": "star", "color": "#02b5ed"}}})
     if code != 201:
         raise RecordingError(f"agent setup could not create project (HTTP {code})")
