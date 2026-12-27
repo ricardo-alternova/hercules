@@ -14,6 +14,9 @@ import {
   ContextMenuTrigger,
 } from "@makeplane/propel/components/context-menu";
 import { Icon } from "@makeplane/propel/components/icon";
+import { Tooltip } from "@makeplane/propel/components/tooltip";
+// components
+import { useKeySequenceHint } from "@/components/power-k/hooks/use-key-sequence-hint";
 // local imports
 import type { TNavigationItem } from "./tab-navigation-root";
 import type { TTabPreferences } from "./tab-navigation-utils";
@@ -40,6 +43,7 @@ export function TabNavigationVisibleItem({
 }: TTabNavigationVisibleItemProps) {
   const { t } = useTranslation();
   const isDefault = item.key === tabPreferences.defaultTab;
+  const keyHint = useKeySequenceHint(item.commandId);
 
   return (
     <div className="relative flex h-full items-center">
@@ -47,7 +51,9 @@ export function TabNavigationVisibleItem({
         <ContextMenu>
           {/* The active underline is Propel's `TabsIndicator`, drawn by the enclosing `TabsList`. */}
           <ContextMenuTrigger render={<div />}>
-            <UnderlineTabLink value={item.key} label={t(item.i18n_key)} to={item.href} />
+            <Tooltip label={t(item.i18n_key)} shortcut={keyHint} side="bottom">
+              <UnderlineTabLink value={item.key} label={t(item.i18n_key)} to={item.href} />
+            </Tooltip>
           </ContextMenuTrigger>
           <ContextMenuContent>
             <ContextMenuItem
@@ -56,7 +62,7 @@ export function TabNavigationVisibleItem({
                 onToggleDefault(item.key);
               }}
               icon={<Icon icon={DefaultTabOutline} />}
-              label={isDefault ? "Clear default" : "Set as default"}
+              label={t(isDefault ? "sidebar.tab_menu.clear_default" : "sidebar.tab_menu.set_default")}
             />
             <ContextMenuItem
               onClick={(e) => {
@@ -64,7 +70,9 @@ export function TabNavigationVisibleItem({
                 onHide(item.key);
               }}
               icon={<Icon icon={UnpinOutline} />}
-              label="Hide in more menu"
+              // Keep the approved sidebar.tab_menu locale keys together.
+              // nosemgrep: typescript.react.portability.i18next.i18next-key-format
+              label={t("sidebar.tab_menu.hide")}
             />
           </ContextMenuContent>
         </ContextMenu>

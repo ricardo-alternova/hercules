@@ -1,5 +1,6 @@
 // Copyright (c) 2026 the Hercules contributors
 // SPDX-License-Identifier: AGPL-3.0-only
+/* oxlint-disable no-await-in-loop -- Browser actions and their observations must stay in order. */
 // Synthetic fixture member using the web editor.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -13,12 +14,14 @@ const stored = new Set(
   readFileSync(new URL("./stored-urls.txt", import.meta.url), "utf8")
     .split("\n")
     .filter((line) => line.trim() && !line.startsWith("#"))
-    .map((line) => line.split(" # ")[0].trim()),
+    .map((line) => line.split(" # ")[0].trim())
 );
 const outside = new Set();
 const loopback = (url) => {
   const { protocol, hostname } = new URL(url);
-  return !["http:", "https:", "ws:", "wss:"].includes(protocol) || ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+  return (
+    !["http:", "https:", "ws:", "wss:"].includes(protocol) || ["localhost", "127.0.0.1", "[::1]"].includes(hostname)
+  );
 };
 const note = (url) => {
   if (!loopback(url) && !stored.has(url)) outside.add(url);
@@ -31,7 +34,10 @@ async function guardedContext() {
   guarded.setDefaultTimeout(30000);
   guarded.on("request", (request) => note(request.url()));
   guarded.on("page", (page) => page.on("websocket", (socket) => note(socket.url())));
-  await guarded.route((url) => !loopback(url.href), (route) => route.abort("blockedbyclient"));
+  await guarded.route(
+    (url) => !loopback(url.href),
+    (route) => route.abort("blockedbyclient")
+  );
   return guarded;
 }
 
@@ -66,6 +72,7 @@ function measureContrast(theme) {
     const [red, green, blue, alpha] = canvas.getImageData(0, 0, 1, 1).data;
     return [red, green, blue, alpha / 255];
   };
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function into the page.
   const linear = (channel) => {
     const value = channel / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
@@ -86,7 +93,7 @@ function measureContrast(theme) {
     const bg = color(background);
     const fg = color(foreground);
     const composed = bg.slice(0, 3).map((channel, index) => fg[index] * fg[3] + channel * (1 - fg[3]));
-    const [lighter, darker] = [luminance(composed), luminance(bg)].sort((a, b) => b - a);
+    const [lighter, darker] = [luminance(composed), luminance(bg)].toSorted((a, b) => b - a);
     return (lighter + 0.05) / (darker + 0.05);
   };
   const surfaces = ["--bg-canvas", "--bg-surface-1", "--bg-surface-2", "--bg-layer-1", "--bg-layer-2"];
@@ -124,7 +131,10 @@ function measureContrast(theme) {
   }
   res["primary button: --txt-inverse on --bg-accent-primary"] = on("--txt-inverse", "--bg-accent-primary");
   res["primary hover: --txt-inverse on --bg-accent-primary-hover"] = on("--txt-inverse", "--bg-accent-primary-hover");
-  res["primary active: --txt-inverse on --bg-accent-primary-active"] = on("--txt-inverse", "--bg-accent-primary-active");
+  res["primary active: --txt-inverse on --bg-accent-primary-active"] = on(
+    "--txt-inverse",
+    "--bg-accent-primary-active"
+  );
   res["--txt-accent-primary on --bg-accent-subtle"] = on("--txt-accent-primary", "--bg-accent-subtle");
   res["--txt-accent-primary on --bg-accent-subtle-hover"] = on("--txt-accent-primary", "--bg-accent-subtle-hover");
   res["--txt-accent-primary on --bg-accent-subtle-active"] = on("--txt-accent-primary", "--bg-accent-subtle-active");
@@ -154,7 +164,12 @@ try {
   const { csrf_token } = await csrf.json();
   if (!note(`${base}/auth/sign-in/`)) throw new Error(`refused non-loopback request ${base}/auth/sign-in/`);
   const login = await context.request.post(`${base}/auth/sign-in/`, {
-    form: { email: "member.w2@hercules.test", password: process.env.EXIT_PASSWORD, csrfmiddlewaretoken: csrf_token, next_path: "" },
+    form: {
+      email: "member.w2@hercules.test",
+      password: process.env.EXIT_PASSWORD,
+      csrfmiddlewaretoken: csrf_token,
+      next_path: "",
+    },
     headers: { Referer: `${base}/`, Origin: base },
     maxRedirects: 0,
   });
@@ -166,7 +181,9 @@ try {
   // The person opens the attachment through the signed-in web session (asset view, then the signed link).
   const download = await get(`${base}${pdfPath}`);
   if (download.status() !== 200) throw new Error(`PDF download returned HTTP ${download.status()}`);
-  const digest = createHash("sha256").update(await download.body()).digest("hex");
+  const digest = createHash("sha256")
+    .update(await download.body())
+    .digest("hex");
   if (digest !== pdfSha256) throw new Error(`PDF download sha256 ${digest} differs from ${pdfSha256}`);
   await item.getByText("W34 agent description").first().waitFor();
 
@@ -179,7 +196,7 @@ try {
   await image.waitFor({ state: "visible" });
   await page.waitForFunction(
     (element) => element.complete && element.naturalWidth === 64 && element.naturalHeight === 64,
-    await image.elementHandle(),
+    await image.elementHandle()
   );
   await paragraph.click();
   await page.keyboard.press("End");
@@ -212,14 +229,11 @@ try {
       await route.fulfill({ response, json: { ...(await response.json()), theme: colors } });
     });
     await item.reload({ waitUntil: "domcontentloaded" });
-    await item.waitForFunction(
-      (dark) => {
-        const root = document.documentElement;
-        const applied = root.dataset.theme === "custom" && root.style.getPropertyValue("--txt-on-color");
-        return applied && (!dark || root.style.getPropertyValue("--txt-tertiary"));
-      },
-      colors.darkPalette,
-    );
+    await item.waitForFunction((dark) => {
+      const root = document.documentElement;
+      const applied = root.dataset.theme === "custom" && root.style.getPropertyValue("--txt-on-color");
+      return applied && (!dark || root.style.getPropertyValue("--txt-tertiary"));
+    }, colors.darkPalette);
     await item.unroute("**/api/users/me/profile/");
     const pairs = await item.evaluate(measureContrast, theme);
     for (const [pair, ratio] of Object.entries(pairs)) {
@@ -227,6 +241,35 @@ try {
     }
     console.error(`CONTRAST ${theme} ${JSON.stringify(pairs)}`);
   }
+  await page.getByRole("button", { name: "More actions", exact: true }).click();
+  await page.getByText("Version history", { exact: true }).click();
+  const opener = page.locator('a[href*="version="]').first();
+  await opener.waitFor({ timeout: 15000 }).catch(() => {
+    throw new Error("EXIT FAIL harness: no page version to open");
+  });
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  const panel = page.getByRole("region", { name: "Version history", includeHidden: true });
+  await panel.and(page.locator(":focus")).waitFor();
+  await panel.getByRole("button", { name: "Restore", exact: true }).and(page.locator(":enabled")).waitFor();
+  await page.keyboard.press("Tab");
+  if (!(await panel.getByRole("button", { name: "Restore", exact: true }).and(page.locator(":focus")).count())) {
+    throw new Error("EXIT FAIL product: Restore is not the first Tab stop in the version panel");
+  }
+  for (let tab = 0; tab < 6; tab += 1) {
+    await page.keyboard.press("Tab");
+    if (await page.locator("[inert] :focus, [inert]:focus").count()) {
+      throw new Error("EXIT FAIL product: focus entered inert content");
+    }
+  }
+  if (!(await page.locator("[inert] .ProseMirror").count())) {
+    throw new Error("EXIT FAIL product: version history leaves the editor interactive");
+  }
+  const current = page.getByRole("link", { name: "Current version", exact: true });
+  await current.press("Enter");
+  await opener.and(page.locator(":focus")).waitFor();
+  await panel.and(page.locator("[inert]")).waitFor({ state: "attached" });
+  console.error("PASS version history keyboard walk");
   if (outside.size) throw new Error("the browser requested a non-loopback URL");
   console.log("EDITED");
   const input = createInterface({ input: process.stdin });
@@ -238,7 +281,7 @@ try {
   await browser.close();
   for (const url of outside) {
     console.error(
-      `EXIT FAIL product: the browser requested ${url} (not loopback, not in hercules/agent/stored-urls.txt); remove the request or list it with a reason`,
+      `EXIT FAIL product: the browser requested ${url} (not loopback, not in hercules/agent/stored-urls.txt); remove the request or list it with a reason`
     );
   }
   if (outside.size) process.exitCode = 1;

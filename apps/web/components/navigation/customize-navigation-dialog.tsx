@@ -333,13 +333,13 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
                         size="md"
                         value="ACCORDION"
                         label={t("accordion_navigation_control")}
-                        description="Feature tabs will appear as nested items under project and acts as accordion."
+                        description={t("sidebar.customize.accordion_description")}
                       />
                       <RadioGroupFieldOption
                         size="md"
                         value="TABBED"
                         label={t("horizontal_navigation_bar")}
-                        description="Feature tabs will appear as horizontal tabs inside a project."
+                        description={t("sidebar.customize.tabs_description")}
                       />
                     </RadioGroup>
                   </Field>

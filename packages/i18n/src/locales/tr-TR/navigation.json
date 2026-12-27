@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "Varsayılan yap",
+      "clear_default": "Varsayılanı kaldır",
+      "hide": "Daha fazla menüsünde gizle"
+    },
+    "customize": {
+      "accordion_description": "Alanlar kenar çubuğunda her projenin altında görünür.",
+      "tabs_description": "Alanlar her projenin üst kısmında sekme olarak görünür."
+    },
     "more": "Daha fazla",
     "hide": "Gizle",
     "your_work": "Çalışmalarınız",

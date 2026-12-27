@@ -43,6 +43,22 @@ function emojibaseData(): Plugin {
   };
 }
 
+// Drop Tiptap's remote fallback images and use this app's data for Frimousse's default.
+function stripRemoteEmojiUrls(): Plugin {
+  return {
+    name: "hercules-strip-remote-emoji-urls",
+    enforce: "pre",
+    transform(code, id) {
+      if (id.includes("/@tiptap/extension-emoji/dist/")) {
+        return code.replace(/,\s*fallbackImage: "https:\/\/[^"]+"/g, "");
+      }
+      if (id.includes("/frimousse/dist/")) {
+        return code.replace(/`https:\/\/cdn\.jsdelivr\.net\/npm\/emojibase-data@\$\{[^`]*\}`/, '"/emojibase-data"');
+      }
+    },
+  };
+}
+
 export default defineConfig(() => ({
   define: {
     "process.env": JSON.stringify(viteEnv),
@@ -50,7 +66,12 @@ export default defineConfig(() => ({
   build: {
     assetsInlineLimit: 0,
   },
-  plugins: [reactRouter(), emojibaseData(), tsconfigPaths({ projects: [path.resolve(__dirname, "tsconfig.json")] })],
+  plugins: [
+    reactRouter(),
+    emojibaseData(),
+    stripRemoteEmojiUrls(),
+    tsconfigPaths({ projects: [path.resolve(__dirname, "tsconfig.json")] }),
+  ],
   resolve: {
     alias: {
       // Next.js compatibility shims used within web

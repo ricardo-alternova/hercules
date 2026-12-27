@@ -591,18 +591,6 @@
       "description": "작업 공간 내에서 모든 권한이 true로 설정됨."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "제품 / 프로젝트 관리자",
-    "development_or_engineering": "개발 / 엔지니어링",
-    "founder_or_executive": "창립자 / 임원",
-    "freelancer_or_consultant": "프리랜서 / 컨설턴트",
-    "marketing_or_growth": "마케팅 / 성장",
-    "sales_or_business_development": "영업 / 비즈니스 개발",
-    "support_or_operations": "지원 / 운영",
-    "student_or_professor": "학생 / 교수",
-    "human_resources": "인사 / 자원",
-    "other": "기타"
-  },
   "default_global_view": {
     "all_issues": "모든 작업 항목",
     "assigned": "할당됨",
@@ -670,9 +658,6 @@
       "workspace_description": "워크스페이스에서는 프로젝트를 만들고, 작업 항목을 함께 처리하고, 여러 작업 흐름을 정리할 수 있습니다.",
       "invite_team": "팀과 함께하면 일이 더 잘 풀립니다. 팀원을 Hercules에 초대하세요.",
       "profile_description": "Hercules에서 회원님의 모습은 이렇게 표시됩니다.",
-      "setup_role": "업무 방식에 맞게 Hercules를 설정해 보세요.",
-      "setup_usecase": "어떤 목적으로 Hercules를 사용하시나요?",
-      "setup_usecase_description": "설정은 바뀌지 않습니다. 건너뛰어도 됩니다.",
       "work_item_description": "작업 항목은 Hercules의 기본 단위입니다. 대부분의 다른 개념은 작업 항목과 그 속성에 관한 것입니다.",
       "tour_welcome": "Hercules에 오신 것을 환영합니다, {name} 님",
       "tour_intro": "Hercules를 사용해 주셔서 감사합니다. 이제 프로젝트를 쉽게 관리할 수 있습니다. 프로젝트를 만드는 것부터 시작해 보세요.",

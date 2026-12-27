@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "Définir par défaut",
+      "clear_default": "Ne plus utiliser par défaut",
+      "hide": "Masquer dans le menu Plus"
+    },
+    "customize": {
+      "accordion_description": "Les zones apparaissent sous chaque projet dans la barre latérale.",
+      "tabs_description": "Les zones apparaissent sous forme d’onglets en haut de chaque projet."
+    },
     "more": "Plus",
     "hide": "Masquer",
     "your_work": "Votre travail",

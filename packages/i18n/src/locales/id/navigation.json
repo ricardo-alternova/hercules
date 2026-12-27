@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "Jadikan default",
+      "clear_default": "Hapus default",
+      "hide": "Sembunyikan di menu Lainnya"
+    },
+    "customize": {
+      "accordion_description": "Area muncul di bawah setiap proyek di bilah samping.",
+      "tabs_description": "Area muncul sebagai tab di bagian atas setiap proyek."
+    },
     "more": "Lainnya",
     "hide": "Sembunyikan",
     "your_work": "Pekerjaan anda",

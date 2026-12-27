@@ -591,18 +591,6 @@
       "description": "Має всі права в робочому просторі."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "Продуктовий/Проєктний менеджер",
-    "development_or_engineering": "Розробка/Інженерія",
-    "founder_or_executive": "Засновник/Керівник",
-    "freelancer_or_consultant": "Фрілансер/Консультант",
-    "marketing_or_growth": "Маркетинг/Зростання",
-    "sales_or_business_development": "Продажі/Розвиток бізнесу",
-    "support_or_operations": "Підтримка/Операції",
-    "student_or_professor": "Студент/Професор",
-    "human_resources": "HR (кадри)",
-    "other": "Інше"
-  },
   "default_global_view": {
     "all_issues": "Усі одиниці",
     "assigned": "Призначено",
@@ -670,9 +658,6 @@
       "workspace_description": "У робочому просторі ви створюєте проєкти, спільно працюєте над завданнями й упорядковуєте різні робочі процеси.",
       "invite_team": "У команді працювати легше. Запросіть свою команду до Hercules.",
       "profile_description": "Так ви відображатиметеся в Hercules.",
-      "setup_role": "Налаштуймо Hercules під ваш спосіб роботи.",
-      "setup_usecase": "Що привело вас до Hercules?",
-      "setup_usecase_description": "Це не змінює ваші налаштування. Крок можна пропустити.",
       "work_item_description": "Завдання — основна одиниця в Hercules. Більшість інших понять стосуються завдань та їхніх властивостей.",
       "tour_welcome": "Вітаємо в Hercules, {name}",
       "tour_intro": "Дякуємо, що випробовуєте Hercules. Тепер ви можете легко керувати проєктами. Почніть зі створення проєкту.",

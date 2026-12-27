@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "Ustaw jako domyślną",
+      "clear_default": "Usuń domyślną",
+      "hide": "Ukryj w menu Więcej"
+    },
+    "customize": {
+      "accordion_description": "Obszary są widoczne pod każdym projektem na pasku bocznym.",
+      "tabs_description": "Obszary są widoczne jako karty u góry każdego projektu."
+    },
     "more": "Więcej",
     "hide": "Ukryj",
     "your_work": "Twoja praca",

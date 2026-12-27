@@ -82,8 +82,8 @@ export function ShortcutRenderer(props: Props) {
     }
   });
 
-  // Sort groups by priority
-  groupedCommands.sort((a, b) => a.priority - b.priority);
+  // Sort groups by priority, with the Navigate keys first: they open the five core areas from anywhere
+  groupedCommands.sort((a, b) => (a.key === "navigation" ? 0 : a.priority) - (b.key === "navigation" ? 0 : b.priority));
 
   const isShortcutsEmpty = groupedCommands.length === 0;
 

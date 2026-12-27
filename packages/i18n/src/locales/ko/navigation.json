@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "기본값으로 설정",
+      "clear_default": "기본값 해제",
+      "hide": "더 보기 메뉴에 숨기기"
+    },
+    "customize": {
+      "accordion_description": "영역이 사이드바의 각 프로젝트 아래에 표시됩니다.",
+      "tabs_description": "영역이 각 프로젝트 상단에 탭으로 표시됩니다."
+    },
     "more": "더 보기",
     "hide": "숨기기",
     "your_work": "나의 작업",

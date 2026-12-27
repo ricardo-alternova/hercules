@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "Als Standard festlegen",
+      "clear_default": "Standard entfernen",
+      "hide": "Im Menü „Mehr“ ausblenden"
+    },
+    "customize": {
+      "accordion_description": "Bereiche erscheinen unter jedem Projekt in der Seitenleiste.",
+      "tabs_description": "Bereiche erscheinen als Tabs oben in jedem Projekt."
+    },
     "more": "Mehr",
     "hide": "Ausblenden",
     "your_work": "Ihre Arbeit",

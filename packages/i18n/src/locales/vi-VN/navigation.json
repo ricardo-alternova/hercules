@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "Đặt làm mặc định",
+      "clear_default": "Bỏ mặc định",
+      "hide": "Ẩn trong menu Thêm"
+    },
+    "customize": {
+      "accordion_description": "Các khu vực hiển thị bên dưới mỗi dự án trên thanh bên.",
+      "tabs_description": "Các khu vực hiển thị dưới dạng tab ở đầu mỗi dự án."
+    },
     "more": "Thêm",
     "hide": "Ẩn",
     "your_work": "Công việc của tôi",

@@ -591,18 +591,6 @@
       "description": "工作區內的所有權限都設為允許。"
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "產品/專案經理",
-    "development_or_engineering": "開發/工程",
-    "founder_or_executive": "創辦人/主管",
-    "freelancer_or_consultant": "自由工作者/顧問",
-    "marketing_or_growth": "行銷/成長",
-    "sales_or_business_development": "業務/業務發展",
-    "support_or_operations": "支援/營運",
-    "student_or_professor": "學生/教授",
-    "human_resources": "人力資源",
-    "other": "其他"
-  },
   "default_global_view": {
     "all_issues": "所有工作事項",
     "assigned": "已指派",
@@ -670,9 +658,6 @@
       "workspace_description": "在工作區中，你可以建立專案、協作處理工作項目並組織不同的工作流程。",
       "invite_team": "團隊合作讓工作更順暢。邀請你的團隊加入 Hercules。",
       "profile_description": "這是你在 Hercules 中的顯示方式。",
-      "setup_role": "讓我們依照你的工作方式設定 Hercules。",
-      "setup_usecase": "你為什麼選擇 Hercules？",
-      "setup_usecase_description": "這不會變更你的設定，你可以略過。",
       "work_item_description": "工作項目是 Hercules 的基本單位。大多數其他概念都與工作項目及其屬性有關。",
       "tour_welcome": "歡迎使用 Hercules，{name}",
       "tour_intro": "感謝試用 Hercules。現在你可以輕鬆管理專案。請先建立一個專案。",

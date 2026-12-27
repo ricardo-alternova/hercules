@@ -591,18 +591,6 @@
       "description": "Todas as permissões definidas como verdadeiras dentro do espaço de trabalho."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "Gerente de Produto / Projeto",
-    "development_or_engineering": "Desenvolvimento / Engenharia",
-    "founder_or_executive": "Fundador / Executivo",
-    "freelancer_or_consultant": "Freelancer / Consultor",
-    "marketing_or_growth": "Marketing / Crescimento",
-    "sales_or_business_development": "Vendas / Desenvolvimento de Negócios",
-    "support_or_operations": "Suporte / Operações",
-    "student_or_professor": "Estudante / Professor",
-    "human_resources": "Recursos Humanos",
-    "other": "Outro"
-  },
   "default_global_view": {
     "all_issues": "Todos os itens de trabalho",
     "assigned": "Atribuído",
@@ -670,9 +658,6 @@
       "workspace_description": "No seu espaço de trabalho, você cria projetos, colabora em itens de trabalho e organiza diferentes fluxos de trabalho.",
       "invite_team": "O trabalho flui melhor em equipe. Convide sua equipe para o Hercules.",
       "profile_description": "É assim que você aparecerá no Hercules.",
-      "setup_role": "Vamos configurar o Hercules de acordo com seu jeito de trabalhar.",
-      "setup_usecase": "O que traz você ao Hercules?",
-      "setup_usecase_description": "Isso não altera sua configuração. Você pode pular esta etapa.",
       "work_item_description": "O item de trabalho é a base do Hercules. A maioria dos outros conceitos diz respeito aos itens de trabalho e às suas propriedades.",
       "tour_welcome": "Boas-vindas ao Hercules, {name}",
       "tour_intro": "Agradecemos por experimentar o Hercules. Agora você pode gerenciar seus projetos com facilidade. Comece criando um projeto.",

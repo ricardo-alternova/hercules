@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
+import { useSearchParams } from "next/navigation";
 // plane imports
 import type { CollaborationState, EditorRefApi } from "@plane/editor";
 import { useTranslation } from "@plane/i18n";
@@ -20,7 +21,7 @@ import type { TPageInstance } from "@/store/pages/base-page";
 // ui
 import { Banner } from "@makeplane/propel/components/banner";
 // local imports
-import { PageNavigationPaneRoot } from "../navigation-pane";
+import { PAGE_NAVIGATION_PANE_VERSION_QUERY_PARAM, PageNavigationPaneRoot } from "../navigation-pane";
 import { PageVersionsOverlay } from "../version";
 import { PagesVersionEditor } from "../version/editor";
 import { PageEditorBody } from "./editor-body";
@@ -146,6 +147,9 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
     [editorRef]
   );
 
+  // the editor sits under the version panel: keep it out of the Tab order while a version is open
+  const isVersionOpen = !!useSearchParams().get(PAGE_NAVIGATION_PANE_VERSION_QUERY_PARAM);
+
   // reset editor ref on unmount
   useEffect(
     () => () => {
@@ -169,7 +173,7 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
           <Banner placement="page" variant="warning" title={t("page_content_limit_banner.message")} />
         )}
         {/* positioning context for the floating navigation pane button when the toolbar is hidden */}
-        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden" inert={isVersionOpen}>
           <PageEditorToolbarRoot
             handleOpenNavigationPane={handleOpenNavigationPane}
             isNavigationPaneOpen={isNavigationPaneOpen}

@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "Set as default",
+      "clear_default": "Clear default",
+      "hide": "Hide in More menu"
+    },
+    "customize": {
+      "accordion_description": "Areas appear under each project in the sidebar.",
+      "tabs_description": "Areas appear as tabs at the top of each project."
+    },
     "more": "More",
     "hide": "Hide",
     "your_work": "Your work",

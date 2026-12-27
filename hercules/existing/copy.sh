@@ -289,6 +289,27 @@ check_vendor_hosts() {
     echo "SI-4 vendor hosts in the built images: ${#seen[@]} names, all answered by the collector"
 }
 
+# Scan only the browser bundles, including their dependency data.
+check_bundle_hosts() {
+    local image hits line name path app
+    for image; do
+        hits=$(docker run --rm --pull never --network none --entrypoint sh "$image" -c '
+            cd /usr/share/caddy/html || exit 2
+            grep -rioE "cdn\.jsdelivr\.net|github\.githubassets\.com|unpkg\.com|cdnjs\.cloudflare\.com|fonts\.(googleapis|gstatic)\.com" .
+            result=$?
+            [ "$result" -le 1 ]') ||
+            { echo "SI-4 FAIL harness: could not search $image for bundle hosts; Hercules not judged"; return 1; }
+        if [[ -n $hits ]]; then
+            line=${hits%%$'\n'*}
+            name=${line##*:} path=${line%:*}
+            app=${image#hercules/}
+            echo "SI-4 FAIL product: the ${app%%:*} bundle names $name (${path#./}); a third-party image or data host would load in the browser, do not push"
+            return 1
+        fi
+    done
+    echo "SI-4 bundle hosts: web and admin bundles name no CDN host"
+}
+
 si4_verdict() {
     local before=$1 after=$2 peer=$3 count=$4 planted real line port host from received
     planted=$(printf '%s\n' "CONNECT port=443 from=$peer host=telemetry.plane.so planted=yes" \

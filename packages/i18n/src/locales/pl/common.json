@@ -591,18 +591,6 @@
       "description": "Posiada wszystkie uprawnienia w przestrzeni."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "Menadżer produktu/projektu",
-    "development_or_engineering": "Deweloper/Inżynier",
-    "founder_or_executive": "Założyciel/Dyrektor",
-    "freelancer_or_consultant": "Freelancer/Konsultant",
-    "marketing_or_growth": "Marketing/Rozwój",
-    "sales_or_business_development": "Sprzedaż/Business Development",
-    "support_or_operations": "Wsparcie/Operacje",
-    "student_or_professor": "Student/Profesor",
-    "human_resources": "Zasoby ludzkie",
-    "other": "Inne"
-  },
   "default_global_view": {
     "all_issues": "Wszystkie elementy",
     "assigned": "Przypisane",
@@ -670,9 +658,6 @@
       "workspace_description": "W obszarze roboczym tworzysz projekty, współpracujesz nad zadaniami i organizujesz różne procesy pracy.",
       "invite_team": "Praca idzie lepiej w zespole. Zaproś swój zespół do Hercules.",
       "profile_description": "Tak będziesz się wyświetlać w Hercules.",
-      "setup_role": "Skonfigurujmy Hercules zgodnie z Twoim sposobem pracy.",
-      "setup_usecase": "Co Cię sprowadza do Hercules?",
-      "setup_usecase_description": "To nie zmienia Twojej konfiguracji. Możesz to pominąć.",
       "work_item_description": "Zadanie to podstawowa jednostka w Hercules. Większość pozostałych pojęć dotyczy zadań i ich właściwości.",
       "tour_welcome": "Witaj w Hercules, {name}",
       "tour_intro": "Dziękujemy za wypróbowanie Hercules. Teraz możesz łatwo zarządzać projektami. Zacznij od utworzenia projektu.",

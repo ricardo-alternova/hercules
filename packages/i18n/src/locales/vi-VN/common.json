@@ -591,18 +591,6 @@
       "description": "Tất cả quyền trong không gian làm việc đều được đặt là cho phép."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "Quản lý sản phẩm/dự án",
-    "development_or_engineering": "Phát triển/Kỹ thuật",
-    "founder_or_executive": "Nhà sáng lập/Giám đốc điều hành",
-    "freelancer_or_consultant": "Freelancer/Tư vấn viên",
-    "marketing_or_growth": "Marketing/Tăng trưởng",
-    "sales_or_business_development": "Bán hàng/Phát triển kinh doanh",
-    "support_or_operations": "Hỗ trợ/Vận hành",
-    "student_or_professor": "Sinh viên/Giáo sư",
-    "human_resources": "Nhân sự",
-    "other": "Khác"
-  },
   "default_global_view": {
     "all_issues": "Tất cả mục công việc",
     "assigned": "Đã giao",
@@ -670,9 +658,6 @@
       "workspace_description": "Không gian làm việc là nơi bạn tạo dự án, cộng tác trên các hạng mục công việc và tổ chức nhiều luồng công việc.",
       "invite_team": "Công việc thuận lợi hơn khi làm cùng nhóm. Hãy mời nhóm của bạn tham gia Hercules.",
       "profile_description": "Đây là cách bạn hiển thị trong Hercules.",
-      "setup_role": "Hãy thiết lập Hercules theo cách bạn làm việc.",
-      "setup_usecase": "Điều gì đưa bạn đến với Hercules?",
-      "setup_usecase_description": "Điều này không thay đổi thiết lập của bạn. Bạn có thể bỏ qua.",
       "work_item_description": "Hạng mục công việc là đơn vị cơ bản của Hercules. Hầu hết khái niệm khác liên quan đến hạng mục công việc và các thuộc tính của chúng.",
       "tour_welcome": "Chào mừng bạn đến với Hercules, {name}",
       "tour_intro": "Cảm ơn bạn đã dùng thử Hercules. Giờ đây bạn có thể dễ dàng quản lý các dự án. Hãy bắt đầu bằng cách tạo một dự án.",

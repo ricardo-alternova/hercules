@@ -591,18 +591,6 @@
       "description": "ワークスペース内のすべての権限が有効。"
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "プロダクト/プロジェクトマネージャー",
-    "development_or_engineering": "開発/エンジニアリング",
-    "founder_or_executive": "創業者/エグゼクティブ",
-    "freelancer_or_consultant": "フリーランス/コンサルタント",
-    "marketing_or_growth": "マーケティング/グロース",
-    "sales_or_business_development": "営業/ビジネス開発",
-    "support_or_operations": "サポート/オペレーション",
-    "student_or_professor": "学生/教授",
-    "human_resources": "人事",
-    "other": "その他"
-  },
   "default_global_view": {
     "all_issues": "すべての作業項目",
     "assigned": "割り当て済み",
@@ -670,9 +658,6 @@
       "workspace_description": "ワークスペースでは、プロジェクトの作成や作業項目の共同作業、複数の作業の流れの整理ができます。",
       "invite_team": "チームで進めると仕事がはかどります。メンバーを Hercules に招待しましょう。",
       "profile_description": "Hercules ではこのように表示されます。",
-      "setup_role": "仕事の進め方に合わせて Hercules を設定しましょう。",
-      "setup_usecase": "Hercules を利用する目的は何ですか？",
-      "setup_usecase_description": "設定は変わりません。スキップできます。",
       "work_item_description": "作業項目は Hercules の基本単位です。他の概念の多くは作業項目やそのプロパティに関係します。",
       "tour_welcome": "Hercules へようこそ、{name} さん",
       "tour_intro": "Hercules をお試しいただきありがとうございます。プロジェクトを簡単に管理できます。まずはプロジェクトを作成しましょう。",

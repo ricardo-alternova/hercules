@@ -1527,8 +1527,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/onboarding/create-workspace.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/onboarding/create-workspace.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/onboarding/create-workspace.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/onboarding/profile-setup.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/onboarding/profile-setup.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/onboarding/steps/team/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/onboarding/steps/team/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/onboarding/steps/team/root.tsx

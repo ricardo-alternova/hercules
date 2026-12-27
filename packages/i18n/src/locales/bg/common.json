@@ -591,18 +591,6 @@
       "description": "Всички разрешения в работното пространство са включени."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "Продуктов / проектен мениджър",
-    "development_or_engineering": "Разработка / инженерство",
-    "founder_or_executive": "Основател / ръководител",
-    "freelancer_or_consultant": "Фрийлансър / консултант",
-    "marketing_or_growth": "Маркетинг / растеж",
-    "sales_or_business_development": "Продажби / бизнес развитие",
-    "support_or_operations": "Поддръжка / операции",
-    "student_or_professor": "Студент / преподавател",
-    "human_resources": "Човешки ресурси",
-    "other": "Друго"
-  },
   "default_global_view": {
     "all_issues": "Всички работни елементи",
     "assigned": "Възложени",
@@ -670,9 +658,6 @@
       "workspace_description": "В работното си пространство създавате проекти, работите съвместно по задачи и организирате различни работни процеси.",
       "invite_team": "Работата върви по-добре в екип. Поканете екипа си в Hercules.",
       "profile_description": "Така ще се показвате в Hercules.",
-      "setup_role": "Нека настроим Hercules според начина ви на работа.",
-      "setup_usecase": "Какво ви води в Hercules?",
-      "setup_usecase_description": "Това не променя настройките ви. Можете да го пропуснете.",
       "work_item_description": "Задачата е основната единица в Hercules. Повечето други понятия са свързани със задачите и техните свойства.",
       "tour_welcome": "Добре дошли в Hercules, {name}",
       "tour_intro": "Благодарим ви, че изпробвате Hercules. Вече можете лесно да управлявате проектите си. Започнете със създаване на проект.",

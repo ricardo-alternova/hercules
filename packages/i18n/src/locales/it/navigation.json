@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "Imposta come predefinita",
+      "clear_default": "Rimuovi predefinita",
+      "hide": "Nascondi nel menu Altro"
+    },
+    "customize": {
+      "accordion_description": "Le aree compaiono sotto ogni progetto nella barra laterale.",
+      "tabs_description": "Le aree compaiono come schede in cima a ogni progetto."
+    },
     "more": "Altro",
     "hide": "Nascondi",
     "your_work": "Il tuo lavoro",

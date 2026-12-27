@@ -591,18 +591,6 @@
       "description": "ყველა უფლება დაყენებულია true-ზე სამუშაო სივრცეში."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "პროდუქტის / პროექტის მენეჯერი",
-    "development_or_engineering": "განვითარება / ინჟინერია",
-    "founder_or_executive": "დამფუძნებელი / აღმასრულებელი",
-    "freelancer_or_consultant": "ფრილანსერი / კონსულტანტი",
-    "marketing_or_growth": "მარკეტინგი / ზრდა",
-    "sales_or_business_development": "გაყიდვები / ბიზნესის განვითარება",
-    "support_or_operations": "მხარდაჭერა / ოპერაციები",
-    "student_or_professor": "სტუდენტი / პროფესორი",
-    "human_resources": "ადამიანური რესურსები",
-    "other": "სხვა"
-  },
   "default_global_view": {
     "all_issues": "ყველა სამუშაო ელემენტი",
     "assigned": "მინიჭებული",
@@ -670,9 +658,6 @@
       "workspace_description": "სამუშაო სივრცეში ქმნით პროექტებს, ერთად მუშაობთ დავალებებზე და აწესრიგებთ სხვადასხვა სამუშაო პროცესს.",
       "invite_team": "გუნდთან ერთად მუშაობა უკეთ მიდის. მოიწვიეთ თქვენი გუნდი Hercules-ში.",
       "profile_description": "ასე გამოჩნდებით Hercules-ში.",
-      "setup_role": "მოვარგოთ Hercules თქვენს სამუშაო სტილს.",
-      "setup_usecase": "რა მიზნით იყენებთ Hercules-ს?",
-      "setup_usecase_description": "ეს თქვენს პარამეტრებს არ ცვლის. შეგიძლიათ გამოტოვოთ.",
       "work_item_description": "დავალება Hercules-ის ძირითადი ერთეულია. სხვა ცნებების უმეტესობა დავალებებსა და მათ თვისებებს ეხება.",
       "tour_welcome": "კეთილი იყოს თქვენი მობრძანება Hercules-ში, {name}",
       "tour_intro": "მადლობთ, რომ ცდით Hercules-ს. ახლა შეგიძლიათ მარტივად მართოთ თქვენი პროექტები. დაიწყეთ პროექტის შექმნით.",

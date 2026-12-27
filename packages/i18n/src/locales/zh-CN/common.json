@@ -591,18 +591,6 @@
       "description": "在工作区内所有权限均设置为允许。"
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "产品/项目经理",
-    "development_or_engineering": "开发/工程",
-    "founder_or_executive": "创始人/高管",
-    "freelancer_or_consultant": "自由职业者/顾问",
-    "marketing_or_growth": "市场/增长",
-    "sales_or_business_development": "销售/业务发展",
-    "support_or_operations": "支持/运营",
-    "student_or_professor": "学生/教授",
-    "human_resources": "人力资源",
-    "other": "其他"
-  },
   "default_global_view": {
     "all_issues": "所有工作项",
     "assigned": "已分配",
@@ -670,9 +658,6 @@
       "workspace_description": "在工作区中，你可以创建项目、协作处理工作项并组织不同的工作流程。",
       "invite_team": "团队协作让工作更顺畅。邀请你的团队加入 Hercules。",
       "profile_description": "这是你在 Hercules 中的显示方式。",
-      "setup_role": "让我们按你的工作方式设置 Hercules。",
-      "setup_usecase": "你为什么选择 Hercules？",
-      "setup_usecase_description": "这不会更改你的设置，你可以跳过。",
       "work_item_description": "工作项是 Hercules 的基本单元。大多数其他概念都与工作项及其属性有关。",
       "tour_welcome": "欢迎使用 Hercules，{name}",
       "tour_intro": "感谢试用 Hercules。现在你可以轻松管理项目。请先创建一个项目。",

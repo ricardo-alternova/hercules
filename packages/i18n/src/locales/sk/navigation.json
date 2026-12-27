@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "Nastaviť ako predvolenú",
+      "clear_default": "Zrušiť predvolenú",
+      "hide": "Skryť v ponuke Viac"
+    },
+    "customize": {
+      "accordion_description": "Oblasti sa zobrazujú pod každým projektom na bočnom paneli.",
+      "tabs_description": "Oblasti sa zobrazujú ako karty v hornej časti každého projektu."
+    },
     "more": "Viac",
     "hide": "Skryť",
     "your_work": "Vaša práca",

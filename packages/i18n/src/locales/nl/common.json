@@ -591,18 +591,6 @@
       "description": "Alle rechten binnen de werkruimte."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "Product- / Projectmanager",
-    "development_or_engineering": "Ontwikkeling / Engineering",
-    "founder_or_executive": "Oprichter / Directie",
-    "freelancer_or_consultant": "Freelancer / Consultant",
-    "marketing_or_growth": "Marketing / Groei",
-    "sales_or_business_development": "Sales / Business Development",
-    "support_or_operations": "Support / Operations",
-    "student_or_professor": "Student / Professor",
-    "human_resources": "Human Resources",
-    "other": "Anders"
-  },
   "default_global_view": {
     "all_issues": "Alle werkitems",
     "assigned": "Toegewezen",
@@ -670,9 +658,6 @@
       "workspace_description": "In je werkruimte maak je projecten aan, werk je samen aan werkitems en organiseer je verschillende werkstromen.",
       "invite_team": "Samen werkt het beter. Nodig je team uit voor Hercules.",
       "profile_description": "Zo word je weergegeven in Hercules.",
-      "setup_role": "Laten we Hercules instellen op jouw manier van werken.",
-      "setup_usecase": "Wat brengt je bij Hercules?",
-      "setup_usecase_description": "Dit verandert niets aan je instellingen. Je kunt het overslaan.",
       "work_item_description": "Het werkitem is de bouwsteen van Hercules. De meeste andere concepten gaan over werkitems en hun eigenschappen.",
       "tour_welcome": "Welkom bij Hercules, {name}",
       "tour_intro": "Bedankt dat je Hercules probeert. Je kunt nu eenvoudig je projecten beheren. Maak een project aan om te beginnen.",

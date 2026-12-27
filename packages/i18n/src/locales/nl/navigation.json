@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "Als standaard instellen",
+      "clear_default": "Standaard verwijderen",
+      "hide": "Verbergen in menu Meer"
+    },
+    "customize": {
+      "accordion_description": "Onderdelen verschijnen onder elk project in de zijbalk.",
+      "tabs_description": "Onderdelen verschijnen als tabbladen bovenaan elk project."
+    },
     "more": "Meer",
     "hide": "Verbergen",
     "your_work": "Jouw werk",

@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "デフォルトに設定",
+      "clear_default": "デフォルトを解除",
+      "hide": "「その他」メニューに隠す"
+    },
+    "customize": {
+      "accordion_description": "各領域はサイドバーの各プロジェクトの下に表示されます。",
+      "tabs_description": "各領域は各プロジェクトの上部にタブとして表示されます。"
+    },
     "more": "その他",
     "hide": "非表示",
     "your_work": "あなたの作業",

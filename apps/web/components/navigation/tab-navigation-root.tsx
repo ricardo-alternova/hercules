@@ -39,6 +39,8 @@ export type TNavigationItem = {
   sortOrder: number;
   i18n_key: string;
   key: string;
+  /** Power K command whose key sequence opens this area */
+  commandId: string;
 };
 
 type TTabNavigationRootProps = {

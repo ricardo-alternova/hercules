@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "設為預設",
+      "clear_default": "取消預設",
+      "hide": "隱藏到「更多」選單"
+    },
+    "customize": {
+      "accordion_description": "各區域顯示在側邊欄中每個專案的下方。",
+      "tabs_description": "各區域以分頁形式顯示在每個專案頂部。"
+    },
     "more": "更多",
     "hide": "隱藏",
     "your_work": "你的工作",

@@ -591,18 +591,6 @@
       "description": "Çalışma alanı içinde tüm izinler aktif."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "Ürün / Proje Yöneticisi",
-    "development_or_engineering": "Geliştirme / Mühendislik",
-    "founder_or_executive": "Kurucu / Yönetici",
-    "freelancer_or_consultant": "Serbest Çalışan / Danışman",
-    "marketing_or_growth": "Pazarlama / Büyüme",
-    "sales_or_business_development": "Satış / İş Geliştirme",
-    "support_or_operations": "Destek / Operasyonlar",
-    "student_or_professor": "Öğrenci / Profesör",
-    "human_resources": "İnsan Kaynakları",
-    "other": "Diğer"
-  },
   "default_global_view": {
     "all_issues": "Tüm iş öğeleri",
     "assigned": "Atanan",
@@ -670,9 +658,6 @@
       "workspace_description": "Çalışma alanınızda projeler oluşturabilir, iş öğeleri üzerinde birlikte çalışabilir ve farklı iş akışlarını düzenleyebilirsiniz.",
       "invite_team": "Ekibinizle çalışmak daha verimli. Ekibinizi Hercules’a davet edin.",
       "profile_description": "Hercules’ta böyle görüneceksiniz.",
-      "setup_role": "Hercules’u çalışma şeklinize göre ayarlayalım.",
-      "setup_usecase": "Sizi Hercules’a getiren nedir?",
-      "setup_usecase_description": "Bu, kurulumunuzu değiştirmez. Atlayabilirsiniz.",
       "work_item_description": "İş öğesi Hercules’un temel birimidir. Diğer kavramların çoğu iş öğeleri ve onların özellikleriyle ilgilidir.",
       "tour_welcome": "Hercules’a hoş geldiniz, {name}",
       "tour_intro": "Hercules’u denediğiniz için teşekkürler. Artık projelerinizi kolayca yönetebilirsiniz. Bir proje oluşturarak başlayın.",

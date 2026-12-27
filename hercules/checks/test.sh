@@ -2097,9 +2097,11 @@ const stored = "https://images.unsplash.com/photo-1691230995681-480d86cbc135?aut
 const listeners = [];
 const noop = async () => {};
 const locator = { first: () => locator, locator: () => locator, filter: () => locator,
+  and: () => locator, getByRole: () => locator, count: async () => 1, focus: noop, press: noop,
   waitFor: noop, click: noop, elementHandle: noop };
 const page = {
-  goto: noop, getByText: () => locator, locator: () => locator,
+  goto: noop, getByText: () => locator, getByRole: () => locator, locator: (selector) =>
+    selector.includes("[inert] :focus") ? { count: async () => 0 } : locator,
   waitForFunction: noop, waitForTimeout: noop, route: noop, unroute: noop, reload: noop,
   keyboard: { press: noop, type: noop },
   evaluate: async (_fn, theme) => theme?.startsWith("custom")
@@ -2376,6 +2378,62 @@ then
     pass "manifest icons have their declared sizes and purposes"
 else
     fail "manifest icons have their declared sizes and purposes"
+fi
+
+bundle_hosts_test() (
+    source <(sed -n '/^check_bundle_hosts() {/,/^}/p' "$root/hercules/existing/copy.sh")
+    docker() {
+        [[ $* == *'--pull never --network none'* ]] || return 2
+        if [[ $1 == run && $* == *hercules/web:t* && $bundle_case == dirty ]]; then
+            echo './assets/editor.js:cdn.jsdelivr.net'
+        fi
+    }
+    bundle_case=$1 check_bundle_hosts hercules/web:t hercules/admin:t
+)
+if output=$(bundle_hosts_test dirty) || [[ $output != 'SI-4 FAIL product: the web bundle names cdn.jsdelivr.net (assets/editor.js); a third-party image or data host would load in the browser, do not push' ]]; then
+    fail "SI-4 rejects a CDN hostname in a browser bundle"
+else
+    pass "SI-4 rejects a CDN hostname in a browser bundle"
+fi
+if output=$(bundle_hosts_test clean) && [[ $output == 'SI-4 bundle hosts: web and admin bundles name no CDN host' ]]; then
+    pass "SI-4 accepts browser bundles without CDN hosts"
+else
+    fail "SI-4 accepts browser bundles without CDN hosts"
+fi
+
+if python3 - "$root" <<'PY_HINTS'
+import re
+import sys
+from pathlib import Path
+
+web = Path(sys.argv[1]) / "apps/web/components"
+items = (web / "navigation/use-navigation-items.ts").read_text()
+commands = (web / "power-k/config/navigation/commands.ts").read_text()
+sidebar = (web / "workspace/sidebar/project-navigation.tsx").read_text()
+ids = re.findall(r'commandId: "([^"]+)"', items)
+assert len(set(ids)) == len(ids) == 5
+for command in ids:
+    assert re.search(rf'id: "{re.escape(command)}"(?:(?!\bid:).)*?\bkeySequence:', commands, re.S), command
+assert re.search(r"import \{ useNavigationItems \} from", sidebar)
+PY_HINTS
+then
+    pass "the sidebar shares the five area commands and they all have sequences"
+else
+    fail "the sidebar shares the five area commands and they all have sequences"
+fi
+
+deactivated_copy_test() {
+    local helper
+    for helper in apps/web/helpers/authentication.helper.tsx 'apps/admin/app/(all)/(home)/auth-helpers.tsx'; do
+        grep -qF 'auth.deactivated.contact_email' "$root/$helper" &&
+            grep -qF 'auth.deactivated.contact_admin' "$root/$helper" &&
+            ! grep -qF 'Your account is deactivated' "$root/$helper" || return 1
+    done
+}
+if deactivated_copy_test; then
+    pass "both deactivated-account helpers translate their message"
+else
+    fail "both deactivated-account helpers translate their message"
 fi
 
 exit $result

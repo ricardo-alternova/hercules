@@ -591,18 +591,6 @@
       "description": "Besitzt alle Berechtigungen im Arbeitsbereich."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "Produkt-/Projektmanager",
-    "development_or_engineering": "Entwicklung/Ingenieurwesen",
-    "founder_or_executive": "Gründer/Führungskraft",
-    "freelancer_or_consultant": "Freiberufler/Berater",
-    "marketing_or_growth": "Marketing/Wachstum",
-    "sales_or_business_development": "Vertrieb/Business Development",
-    "support_or_operations": "Support/Betrieb",
-    "student_or_professor": "Student/Professor",
-    "human_resources": "Personalwesen",
-    "other": "Andere"
-  },
   "default_global_view": {
     "all_issues": "Alle Elemente",
     "assigned": "Zugewiesen",
@@ -670,9 +658,6 @@
       "workspace_description": "In deinem Arbeitsbereich erstellst du Projekte, bearbeitest gemeinsam Arbeitselemente und organisierst verschiedene Arbeitsabläufe.",
       "invite_team": "Im Team geht die Arbeit leichter. Lade dein Team zu Hercules ein.",
       "profile_description": "So wirst du in Hercules angezeigt.",
-      "setup_role": "Richte Hercules für deine Arbeitsweise ein.",
-      "setup_usecase": "Was führt dich zu Hercules?",
-      "setup_usecase_description": "Das ändert nichts an deiner Einrichtung. Du kannst es überspringen.",
       "work_item_description": "Arbeitselemente bilden die Grundlage von Hercules. Die meisten anderen Konzepte beziehen sich auf Arbeitselemente und ihre Eigenschaften.",
       "tour_welcome": "Willkommen bei Hercules, {name}",
       "tour_intro": "Danke, dass du Hercules ausprobierst. Jetzt kannst du deine Projekte bequem verwalten. Erstelle zunächst ein Projekt.",

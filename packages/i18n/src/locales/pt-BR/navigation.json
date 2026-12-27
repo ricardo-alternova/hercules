@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "Definir como padrão",
+      "clear_default": "Remover padrão",
+      "hide": "Ocultar no menu Mais"
+    },
+    "customize": {
+      "accordion_description": "As áreas aparecem abaixo de cada projeto na barra lateral.",
+      "tabs_description": "As áreas aparecem como abas no topo de cada projeto."
+    },
     "more": "Mais",
     "hide": "Ocultar",
     "your_work": "Seu trabalho",

@@ -591,18 +591,6 @@
       "description": "Má všetky oprávnenia v priestore."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "Produktový/Projektový manažér",
-    "development_or_engineering": "Vývoj/Inžinierstvo",
-    "founder_or_executive": "Zakladateľ/Vedenie",
-    "freelancer_or_consultant": "Freelancer/Konzultant",
-    "marketing_or_growth": "Marketing/Rast",
-    "sales_or_business_development": "Predaj/Business Development",
-    "support_or_operations": "Podpora/Operácie",
-    "student_or_professor": "Študent/Profesor",
-    "human_resources": "Ľudské zdroje",
-    "other": "Iné"
-  },
   "default_global_view": {
     "all_issues": "Všetky položky",
     "assigned": "Priradené",
@@ -670,9 +658,6 @@
       "workspace_description": "V pracovnom priestore vytvárate projekty, spolupracujete na pracovných položkách a organizujete rôzne pracovné postupy.",
       "invite_team": "V tíme ide práca lepšie. Pozvite svoj tím do Hercules.",
       "profile_description": "Takto sa budete zobrazovať v Hercules.",
-      "setup_role": "Nastavme Hercules podľa toho, ako pracujete.",
-      "setup_usecase": "Čo vás privádza do Hercules?",
-      "setup_usecase_description": "Toto vaše nastavenie nezmení. Môžete to preskočiť.",
       "work_item_description": "Pracovná položka je základnou jednotkou Hercules. Väčšina ďalších pojmov súvisí s pracovnými položkami a ich vlastnosťami.",
       "tour_welcome": "Vitajte v Hercules, {name}",
       "tour_intro": "Ďakujeme, že skúšate Hercules. Teraz môžete jednoducho spravovať svoje projekty. Začnite vytvorením projektu.",

@@ -591,18 +591,6 @@
       "description": "Tutti i permessi impostati su true all'interno dello spazio di lavoro."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "Product / Project Manager",
-    "development_or_engineering": "Sviluppo / Ingegneria",
-    "founder_or_executive": "Fondatore / Dirigente",
-    "freelancer_or_consultant": "Freelance / Consulente",
-    "marketing_or_growth": "Marketing / Crescita",
-    "sales_or_business_development": "Vendite / Sviluppo commerciale",
-    "support_or_operations": "Supporto / Operazioni",
-    "student_or_professor": "Studente / Professore",
-    "human_resources": "Risorse umane",
-    "other": "Altro"
-  },
   "default_global_view": {
     "all_issues": "Tutti gli elementi di lavoro",
     "assigned": "Assegnati",
@@ -670,9 +658,6 @@
       "workspace_description": "Nel tuo spazio di lavoro puoi creare progetti, collaborare sugli elementi di lavoro e organizzare flussi di lavoro diversi.",
       "invite_team": "Il lavoro riesce meglio in squadra. Invita il tuo team in Hercules.",
       "profile_description": "Ecco come apparirai in Hercules.",
-      "setup_role": "Configuriamo Hercules secondo il tuo modo di lavorare.",
-      "setup_usecase": "Cosa ti porta in Hercules?",
-      "setup_usecase_description": "Questo non cambia la tua configurazione. Puoi saltarlo.",
       "work_item_description": "L’elemento di lavoro è l’unità di base di Hercules. La maggior parte degli altri concetti riguarda gli elementi di lavoro e le loro proprietà.",
       "tour_welcome": "Ti diamo il benvenuto in Hercules, {name}",
       "tour_intro": "Grazie per aver provato Hercules. Ora puoi gestire i tuoi progetti facilmente. Inizia creando un progetto.",

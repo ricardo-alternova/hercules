@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "Setează ca implicită",
+      "clear_default": "Elimină implicita",
+      "hide": "Ascunde în meniul Mai multe"
+    },
+    "customize": {
+      "accordion_description": "Zonele apar sub fiecare proiect în bara laterală.",
+      "tabs_description": "Zonele apar ca file în partea de sus a fiecărui proiect."
+    },
     "more": "Mai multe",
     "hide": "Ascunde",
     "your_work": "Munca ta",

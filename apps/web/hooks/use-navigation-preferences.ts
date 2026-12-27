@@ -13,20 +13,10 @@ import type {
   TProjectNavigationMode,
   TWorkspaceNavigationPreferences,
   TWorkspaceNavigationItemState,
-  TAppRailPreferences,
-  TAppRailDisplayMode,
 } from "@plane/types";
-import {
-  DEFAULT_PERSONAL_PREFERENCES,
-  DEFAULT_PROJECT_PREFERENCES,
-  DEFAULT_WORKSPACE_PREFERENCES,
-  DEFAULT_APP_RAIL_PREFERENCES,
-} from "@plane/types";
+import { DEFAULT_PERSONAL_PREFERENCES, DEFAULT_PROJECT_PREFERENCES, DEFAULT_WORKSPACE_PREFERENCES } from "@plane/types";
 import { ranksSkippingHidden } from "@/helpers/navigation-rank.helper";
 import { useWorkspace } from "./store/use-workspace";
-import useLocalStorage from "./use-local-storage";
-
-const APP_RAIL_PREFERENCES_KEY = "app_rail_preferences";
 
 export const usePersonalNavigationPreferences = () => {
   const { workspaceSlug } = useParams();
@@ -272,33 +262,5 @@ export const useWorkspaceNavigationPreferences = () => {
     updateWorkspaceItemSortOrder,
     getWorkspaceItemState,
     isWorkspaceItemPinned,
-  };
-};
-
-export const useAppRailPreferences = () => {
-  const { storedValue, setValue } = useLocalStorage<TAppRailPreferences>(
-    APP_RAIL_PREFERENCES_KEY,
-    DEFAULT_APP_RAIL_PREFERENCES
-  );
-
-  const updateDisplayMode = useCallback(
-    (mode: TAppRailDisplayMode) => {
-      setValue({
-        displayMode: mode,
-      });
-    },
-    [setValue]
-  );
-
-  const toggleDisplayMode = useCallback(() => {
-    const currentPreferences = storedValue || DEFAULT_APP_RAIL_PREFERENCES;
-    const newMode = currentPreferences.displayMode === "icon_only" ? "icon_with_label" : "icon_only";
-    updateDisplayMode(newMode);
-  }, [storedValue, updateDisplayMode]);
-
-  return {
-    preferences: storedValue || DEFAULT_APP_RAIL_PREFERENCES,
-    updateDisplayMode,
-    toggleDisplayMode,
   };
 };

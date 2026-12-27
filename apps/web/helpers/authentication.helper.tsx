@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { useTranslation } from "@plane/i18n";
 import type { ReactNode } from "react";
 import Link from "next/link";
 // plane imports
@@ -121,6 +122,14 @@ export const withNextPath = (href: string): string => {
 };
 
 // TODO: move all error messages to translation files
+// Rendered inside the translation provider when the banner shows, so the message follows the user's language.
+function DeactivatedAccountMessage() {
+  const { t } = useTranslation();
+  return SUPPORT_EMAIL
+    ? t("auth.deactivated.contact_email", { email: SUPPORT_EMAIL })
+    : t("auth.deactivated.contact_admin");
+}
+
 const errorCodeMessages: {
   [key in EAuthenticationErrorCodes]: { title: string; message: (email?: string) => ReactNode };
 } = {
@@ -151,8 +160,7 @@ const errorCodeMessages: {
   },
   [EAuthenticationErrorCodes.USER_ACCOUNT_DEACTIVATED]: {
     title: `User account deactivated`,
-    // i18n-ignore: built outside React; translated in W5.2
-    message: () => `Your account is deactivated. Contact ${SUPPORT_EMAIL || "your administrator"}.`,
+    message: () => <DeactivatedAccountMessage />,
   },
   [EAuthenticationErrorCodes.BOT_USER_LOGIN_FORBIDDEN]: {
     title: `Sign in not allowed`,
@@ -381,7 +389,7 @@ const errorCodeMessages: {
   },
   [EAuthenticationErrorCodes.ADMIN_USER_DEACTIVATED]: {
     title: `Admin user deactivated`,
-    message: () => <div>Your account is deactivated</div>,
+    message: () => <DeactivatedAccountMessage />,
   },
   [EAuthenticationErrorCodes.RATE_LIMIT_EXCEEDED]: {
     title: "",

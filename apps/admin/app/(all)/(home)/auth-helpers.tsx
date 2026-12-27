@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { useTranslation } from "@plane/i18n";
 import Link from "next/link";
 // plane packages
 import type { TAdminAuthErrorInfo } from "@plane/constants";
@@ -15,6 +16,14 @@ export enum EErrorAlertType {
   INLINE_EMAIL = "INLINE_EMAIL",
   INLINE_PASSWORD = "INLINE_PASSWORD",
   INLINE_EMAIL_CODE = "INLINE_EMAIL_CODE",
+}
+
+// Rendered inside the translation provider when the banner shows, so the message follows the user's language.
+function DeactivatedAccountMessage() {
+  const { t } = useTranslation();
+  return SUPPORT_EMAIL
+    ? t("auth.deactivated.contact_email", { email: SUPPORT_EMAIL })
+    : t("auth.deactivated.contact_admin");
 }
 
 const errorCodeMessages: {
@@ -71,8 +80,7 @@ const errorCodeMessages: {
   },
   [EAdminAuthErrorCodes.ADMIN_USER_DEACTIVATED]: {
     title: `User account deactivated`,
-    // i18n-ignore: built outside React; translated in W5.2
-    message: () => `Your account is deactivated. Contact ${SUPPORT_EMAIL || "your administrator"}.`,
+    message: () => <DeactivatedAccountMessage />,
   },
 };
 

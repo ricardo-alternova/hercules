@@ -1,5 +1,14 @@
 {
   "sidebar": {
+    "tab_menu": {
+      "set_default": "设为默认",
+      "clear_default": "取消默认",
+      "hide": "隐藏到“更多”菜单"
+    },
+    "customize": {
+      "accordion_description": "各区域显示在侧边栏中每个项目的下方。",
+      "tabs_description": "各区域以标签页形式显示在每个项目顶部。"
+    },
     "more": "更多",
     "hide": "隐藏",
     "your_work": "我的工作",

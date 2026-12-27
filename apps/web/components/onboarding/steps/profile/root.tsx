@@ -39,8 +39,6 @@ export type TProfileSetupFormValues = {
   avatar_url?: string | null;
   password?: string;
   confirm_password?: string;
-  role?: string;
-  use_case?: string[];
 };
 
 const authService = new AuthService();
@@ -137,8 +135,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
 
   // Check for all available fields validation and if password field is available, then checks for password validation (strength + confirmation).
   // Also handles the condition for optional password i.e if password field is optional it only checks for above validation if it's not empty.
-  const isButtonDisabled =
-    !isSubmitting && isValid ? (isPasswordAlreadySetup ? false : isValidPassword ? false : true) : true;
+  const isButtonDisabled = isSubmitting || !isValid || (!isPasswordAlreadySetup && !isValidPassword);
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-10">
@@ -214,6 +211,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
                 required
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- Preserve focus on the first field of the profile step.
                 autoFocus
                 placeholder="Enter your full name"
                 autoComplete="on"

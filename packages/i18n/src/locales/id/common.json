@@ -591,18 +591,6 @@
       "description": "Semua izin diatur ke true dalam ruang kerja."
     }
   },
-  "user_roles": {
-    "product_or_project_manager": "Manajer Produk / Proyek",
-    "development_or_engineering": "Pengembangan / Rekayasa",
-    "founder_or_executive": "Pendiri / Eksekutif",
-    "freelancer_or_consultant": "Freelancer / Konsultan",
-    "marketing_or_growth": "Pemasaran / Pertumbuhan",
-    "sales_or_business_development": "Penjualan / Pengembangan Bisnis",
-    "support_or_operations": "Dukungan / Operasi",
-    "student_or_professor": "Mahasiswa / Profesor",
-    "human_resources": "Sumber Daya Manusia",
-    "other": "Lainnya"
-  },
   "default_global_view": {
     "all_issues": "Semua item kerja",
     "assigned": "Ditugaskan",
@@ -670,9 +658,6 @@
       "workspace_description": "Di ruang kerja, Anda membuat proyek, mengerjakan item pekerjaan bersama, dan mengatur berbagai alur kerja.",
       "invite_team": "Pekerjaan lebih lancar bersama tim. Undang tim Anda ke Hercules.",
       "profile_description": "Ini adalah tampilan profil Anda di Hercules.",
-      "setup_role": "Mari atur Hercules sesuai cara Anda bekerja.",
-      "setup_usecase": "Apa yang membawa Anda ke Hercules?",
-      "setup_usecase_description": "Ini tidak mengubah pengaturan Anda. Anda dapat melewatinya.",
       "work_item_description": "Item pekerjaan adalah unit dasar Hercules. Sebagian besar konsep lain berkaitan dengan item pekerjaan dan propertinya.",
       "tour_welcome": "Selamat datang di Hercules, {name}",
       "tour_intro": "Terima kasih telah mencoba Hercules. Kini Anda dapat mengelola proyek dengan mudah. Mulailah dengan membuat proyek.",

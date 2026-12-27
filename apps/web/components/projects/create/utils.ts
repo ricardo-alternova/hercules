@@ -10,6 +10,10 @@ import { getRandomCoverImage } from "@/helpers/cover-image.helper";
 
 export const getProjectFormValues = (): Partial<IProject> => ({
   cover_image_url: getRandomCoverImage(),
+  // the five core areas (work items, cycles, modules, views, pages) are on from the start
+  cycle_view: true,
+  module_view: true,
+  issue_views_view: true,
   description: "",
   logo_props: {
     in_use: "emoji",

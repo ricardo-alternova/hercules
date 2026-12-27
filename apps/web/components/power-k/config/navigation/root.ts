@@ -14,6 +14,12 @@ export const usePowerKNavigationCommands = (): TPowerKCommandConfig[] => {
   const optionsList: Record<TPowerKNavigationCommandKeys, TPowerKCommandConfig> = usePowerKNavigationCommandsRecord();
 
   return [
+    // The five core areas first, in sidebar order (only visible in project context)
+    optionsList["nav_project_work_items"],
+    optionsList["nav_project_cycles"],
+    optionsList["nav_project_modules"],
+    optionsList["nav_project_views"],
+    optionsList["nav_project_pages"],
     // Open actions from lowest to highest scope
     optionsList["open_project_cycle"],
     optionsList["open_project_module"],
@@ -27,11 +33,6 @@ export const usePowerKNavigationCommands = (): TPowerKCommandConfig[] => {
     optionsList["nav_inbox"],
     optionsList["nav_your_work"],
     // Project-Level Navigation (Only visible in project context)
-    optionsList["nav_project_work_items"],
-    optionsList["nav_project_pages"],
-    optionsList["nav_project_cycles"],
-    optionsList["nav_project_modules"],
-    optionsList["nav_project_views"],
     optionsList["nav_project_settings"],
     optionsList["nav_project_archives"],
     // Navigate to workspace-level pages

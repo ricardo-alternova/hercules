@@ -17,6 +17,7 @@ import { cn } from "@plane/utils";
 // power-k
 import type { TPowerKCommandConfig, TPowerKContext } from "@/components/power-k/core/types";
 import { ProjectsAppPowerKCommandsList } from "@/components/power-k/ui/modal/commands-list";
+import { ShortcutBadge } from "@/components/power-k/ui/modal/command-item-shortcut-badge";
 import { PowerKModalFooter } from "@/components/power-k/ui/modal/footer";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { usePowerK } from "@/hooks/store/use-power-k";
@@ -232,6 +233,7 @@ export const TopNavPowerK = observer(() => {
           <SearchOutline className="mr-2 size-3.5 shrink-0 text-placeholder" />
           <input
             ref={inputRef}
+            aria-keyshortcuts="Control+K Meta+K"
             type="text"
             value={searchTerm}
             onChange={(e) => {
@@ -244,6 +246,11 @@ export const TopNavPowerK = observer(() => {
             placeholder={t("power_k.search_menu.search_commands")}
             className="placeholder-text-placeholder min-w-0 flex-1 bg-transparent text-body-xs-regular text-primary outline-none"
           />
+          {!searchTerm && (
+            <span className="ml-2 hidden shrink-0 md:flex">
+              <ShortcutBadge shortcut="cmd+k" />
+            </span>
+          )}
           {searchTerm && (
             <div className="ml-2 flex shrink-0">
               <IconButton
