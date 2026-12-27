@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "一次性更改多个工作项的状态、优先级等。平均每次操作可节省三分钟。",
-      "cta": "升级到 One"
-    }
-  },
   "epic": {
     "new": "新建史诗",
     "label": "{count, plural, one {史诗} other {史诗}}",

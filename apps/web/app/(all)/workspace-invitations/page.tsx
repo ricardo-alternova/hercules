@@ -131,28 +131,12 @@ function WorkspaceInvitationPage() {
                     nativeButton={false}
                     render={<Link href="/" />}
                   />
-                  <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-                    <AnchorButton
-                      variant="secondary"
-                      size="md"
-                      href="https://github.com/makeplane"
-                      external
-                      label="Star us on GitHub"
-                    />
-                    <AnchorButton
-                      variant="secondary"
-                      size="md"
-                      href="https://forum.plane.so"
-                      external
-                      label="Join our community of active creators"
-                    />
-                    <AnchorButton
-                      variant="secondary"
-                      size="md"
-                      render={<Link href="/" />}
-                      label="Or start from an empty project"
-                    />
-                  </div>
+                  <AnchorButton
+                    variant="secondary"
+                    size="md"
+                    render={<Link href="/" />}
+                    label="Or start from an empty project"
+                  />
                 </div>
               }
             />

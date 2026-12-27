@@ -133,10 +133,7 @@
       }
     },
     "help_actions": {
-      "open_keyboard_shortcuts": "Apri scorciatoie da tastiera",
-      "open_plane_documentation": "Apri la documentazione di Plane",
-      "join_forum": "Unisciti al nostro forum",
-      "report_bug": "Segnala un bug"
+      "open_keyboard_shortcuts": "Apri scorciatoie da tastiera"
     },
     "page_placeholders": {
       "default": "Digita un comando o cerca",

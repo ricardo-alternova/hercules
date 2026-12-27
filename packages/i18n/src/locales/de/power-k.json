@@ -133,10 +133,7 @@
       }
     },
     "help_actions": {
-      "open_keyboard_shortcuts": "Tastenkombinationen öffnen",
-      "open_plane_documentation": "Plane-Dokumentation öffnen",
-      "join_forum": "Forum beitreten",
-      "report_bug": "Fehler melden"
+      "open_keyboard_shortcuts": "Tastenkombinationen öffnen"
     },
     "page_placeholders": {
       "default": "Befehl eingeben oder suchen",

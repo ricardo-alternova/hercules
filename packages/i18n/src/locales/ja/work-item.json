@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "複数の作業項目の状態や優先度などを一括で変更できます。1回の操作につき平均3分を節約できます。",
-      "cta": "One にアップグレード"
-    }
-  },
   "epic": {
     "new": "新規エピック",
     "label": "{count, plural, one {エピック} other {エピック}}",

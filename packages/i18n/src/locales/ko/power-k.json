@@ -133,10 +133,7 @@
       }
     },
     "help_actions": {
-      "open_keyboard_shortcuts": "키보드 단축키 열기",
-      "open_plane_documentation": "Plane 문서 열기",
-      "join_forum": "포럼 참여",
-      "report_bug": "버그 신고"
+      "open_keyboard_shortcuts": "키보드 단축키 열기"
     },
     "page_placeholders": {
       "default": "명령어 또는 검색어를 입력하세요",

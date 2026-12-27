@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "Thay đổi trạng thái, mức ưu tiên và nhiều thứ khác cho nhiều mục công việc cùng lúc. Tiết kiệm trung bình ba phút cho mỗi thao tác.",
-      "cta": "Nâng cấp lên One"
-    }
-  },
   "epic": {
     "new": "Sử thi mới",
     "label": "{count, plural, one {sử thi} other {sử thi}}",

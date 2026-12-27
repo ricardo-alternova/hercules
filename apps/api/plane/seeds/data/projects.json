@@ -1,9 +1,9 @@
 [
   {
     "id": 1,
-    "name": "Plane Demo Project",
+    "name": "Hercules Demo Project",
     "identifier": "PDP",
-    "description": "Welcome to the Plane Demo Project! This project throws you into the driver’s seat of Plane, work management software. Through curated work items, you’ll uncover key features, pick up best practices, and see how Plane can streamline your team’s workflow. Whether you’re a startup hungry to scale or an enterprise sharpening efficiency, this demo is your launchpad to mastering Plane. Jump in and see what it can do!",
+    "description": "Welcome to the Hercules demo project. Each work item here shows one part of Hercules: projects, members, work items, layouts, cycles and settings. Change anything you like; nothing here affects your other projects.",
     "network": 2,
     "logo_props": {
       "emoji": {

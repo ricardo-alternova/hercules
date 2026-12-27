@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "Altere o estado, a prioridade e muito mais para vários itens de trabalho de uma vez. Economize em média três minutos por operação.",
-      "cta": "Upgrade para One"
-    }
-  },
   "epic": {
     "new": "Novo Épico",
     "label": "{count, plural, one {Épico} other {Épicos}}",

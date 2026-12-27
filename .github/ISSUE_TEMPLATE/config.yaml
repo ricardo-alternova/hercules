@@ -1,7 +1,5 @@
+blank_issues_enabled: true
 contact_links:
-  - name: Help and support
-    url: https://forum.plane.so
-    about: Ask questions and get help from the community on our Forum.
-  - name: Dedicated support
-    url: mailto:support@plane.so
-    about: Write to us if you'd like dedicated support using Plane
+  - name: Report a security problem
+    url: https://github.com/ricardo-alternova/hercules/security/advisories/new
+    about: Report security problems privately. See SECURITY.md.

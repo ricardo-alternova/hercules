@@ -10,15 +10,11 @@ import { FieldLabel } from "@makeplane/propel/elements/field";
 
 // plane imports
 import { cn } from "@plane/utils";
-// local imports
-import { SettingsDocsLink } from "./docs-link";
 
 type Props = {
   className?: string;
   control?: React.ReactNode;
   description?: React.ReactNode;
-  /** Help-center page shown as a "Docs" link after the description. */
-  docHref?: string;
   /** Leading glyph, shown in a tile beside the title. */
   icon?: React.ReactNode;
   title: React.ReactNode;
@@ -29,7 +25,7 @@ type Props = {
 };
 
 export function SettingsBoxedControlItem(props: Props) {
-  const { className, control, description, docHref, icon, title, titleAccessory, footer } = props;
+  const { className, control, description, icon, title, titleAccessory, footer } = props;
 
   const heading = (
     <Field.Label
@@ -60,12 +56,7 @@ export function SettingsBoxedControlItem(props: Props) {
             ) : (
               heading
             )}
-            {(description || docHref) && (
-              <FieldDescription size="md">
-                {description}
-                {docHref && <SettingsDocsLink href={docHref} />}
-              </FieldDescription>
-            )}
+            {description && <FieldDescription size="md">{description}</FieldDescription>}
           </div>
         </div>
         {control && <div className="shrink-0">{control}</div>}

@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "Modifiez l’état, la priorité et bien plus pour plusieurs éléments de travail à la fois. Économisez en moyenne trois minutes par opération.",
-      "cta": "Mettre à niveau vers One"
-    }
-  },
   "epic": {
     "new": "Nouvel Epic",
     "label": "{count, plural, one {Epic} other {Epics}}",

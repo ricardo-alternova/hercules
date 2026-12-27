@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "여러 작업 항목의 상태, 우선순위 등을 한 번에 변경할 수 있습니다. 작업당 평균 3분을 절약합니다.",
-      "cta": "One으로 업그레이드"
-    }
-  },
   "epic": {
     "new": "새 에픽",
     "label": "{count, plural, one {에픽} other {에픽}}",

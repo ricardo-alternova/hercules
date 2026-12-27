@@ -555,7 +555,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(al
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/views/(list)/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/views/(list)/page.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/views/(list)/page.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/star-us-link.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/workspace-views/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/workspace-views/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/app/(all)/[workspaceSlug]/(projects)/workspace-views/header.tsx
@@ -994,14 +993,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/gantt-chart/chart/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/gantt-chart/chart/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/gantt-chart/sidebar/root.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/global/product-updates/changelog.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/global/product-updates/footer.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/global/product-updates/footer.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/global/product-updates/footer.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/global/product-updates/footer.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/global/product-updates/footer.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/global/product-updates/header.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/global/product-updates/modal.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/home/user-greetings.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/home/widgets/empty-states/links.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/home/widgets/links/action.tsx
@@ -1040,9 +1031,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/attachment-item-list.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/attachment-list-item.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/delete-attachment-modal.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/bulk-operations/root.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/bulk-operations/root.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/bulk-operations/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/create-issue-toast-action-items.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/delete-issue-modal.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/delete-issue-modal.tsx
@@ -1868,7 +1856,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/rich-filters/view-controls.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/rich-filters/view-controls.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/rich-filters/view-controls.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/settings/docs-link.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/settings/profile/content/pages/api-tokens.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/settings/profile/content/pages/api-tokens.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/settings/profile/content/pages/api-tokens.tsx
@@ -2141,8 +2128,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/favorites/new-fav-folder.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/favorites/new-fav-folder.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/favorites/new-fav-folder.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/help-section/root.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/help-section/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/help-section/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/help-section/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/workspace/sidebar/help-section/root.tsx

@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "Change state, priority, and more for several work items at once. Save three minutes on an average per operation.",
-      "cta": "Upgrade to One"
-    }
-  },
   "epic": {
     "new": "New Epic",
     "label": "{count, plural, one {Epic} other {Epics}}",

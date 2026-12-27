@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "Wijzig de status, prioriteit en meer van meerdere werkitems tegelijk. Bespaar gemiddeld drie minuten per handeling.",
-      "cta": "Upgrade naar One"
-    }
-  },
   "epic": {
     "new": "Nieuwe Epic",
     "label": "{count, plural, one {Epic} other {Epics}}",

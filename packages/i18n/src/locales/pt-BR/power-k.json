@@ -133,10 +133,7 @@
       }
     },
     "help_actions": {
-      "open_keyboard_shortcuts": "Abrir atalhos do teclado",
-      "open_plane_documentation": "Abrir documentação do Plane",
-      "join_forum": "Participar do nosso Fórum",
-      "report_bug": "Reportar um bug"
+      "open_keyboard_shortcuts": "Abrir atalhos do teclado"
     },
     "page_placeholders": {
       "default": "Digite um comando ou pesquise",

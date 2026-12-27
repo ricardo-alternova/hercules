@@ -133,10 +133,7 @@
       }
     },
     "help_actions": {
-      "open_keyboard_shortcuts": "Deschide scurtăturile de tastatură",
-      "open_plane_documentation": "Deschide documentația Plane",
-      "join_forum": "Alătură-te forumului nostru",
-      "report_bug": "Raportează o eroare"
+      "open_keyboard_shortcuts": "Deschide scurtăturile de tastatură"
     },
     "page_placeholders": {
       "default": "Tastează o comandă sau caută",

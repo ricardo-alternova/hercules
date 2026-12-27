@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "Schimbă starea, prioritatea și multe altele pentru mai multe activități simultan. Economisește în medie trei minute per operațiune.",
-      "cta": "Treci la One"
-    }
-  },
   "epic": {
     "new": "Sarcină majoră",
     "label": "{count, plural, one {Sarcină majoră} other {Sarcini majore}}",

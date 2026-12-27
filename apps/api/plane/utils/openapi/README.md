@@ -73,8 +73,8 @@ One `*_docs()` decorator per resource, each wrapping `extend_schema` with the ri
 The schema is only generated when `ENABLE_DRF_SPECTACULAR=1` is set in the API environment. `plane/settings/common.py` then loads `SPECTACULAR_SETTINGS` from `plane/settings/openapi.py` (which registers the preprocessing hook) and `plane/urls.py` serves:
 
 - `/api/schema/` - OpenAPI schema
-- `/api/schema/swagger-ui/` - Swagger UI
-- `/api/schema/redoc/` - ReDoc
+
+Open the schema in any OpenAPI viewer.
 
 ## Where it is used
 

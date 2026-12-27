@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "一次性變更多個工作事項的狀態、優先順序等。平均每次操作可節省三分鐘。",
-      "cta": "升級到 One"
-    }
-  },
   "epic": {
     "new": "新 Epic",
     "label": "{count, plural, one {Epic} other {Epic}}",

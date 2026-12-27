@@ -8,11 +8,9 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
 // plane imports
-import { AnchorButton } from "@makeplane/propel/components/anchor-button";
 import { useTranslation } from "@plane/i18n";
 // components
 import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
-import { SETTINGS_DOCS_URLS } from "@plane/constants";
 import { SettingsHeading } from "@/components/settings/heading";
 // hooks
 import { EmptyStateCompact } from "@plane/blocks/empty-state";
@@ -60,7 +58,6 @@ export const EstimateRoot = observer(function EstimateRoot(props: TEstimateRoot)
         <SettingsHeading
           title={t("project_settings.estimates.heading")}
           description={t("project_settings.estimates.description")}
-          docHref={SETTINGS_DOCS_URLS.estimates}
         />
         <div className="mt-7">
           {/* current active estimate section */}
@@ -106,24 +103,7 @@ export const EstimateRoot = observer(function EstimateRoot(props: TEstimateRoot)
           {/* archived estimates section */}
           {archivedEstimateIds && archivedEstimateIds.length > 0 && (
             <div className="mt-12 flex flex-col gap-y-4">
-              <SettingsHeading
-                title="Archived estimates"
-                description={
-                  <>
-                    Estimates have gone through a change, these are the estimates you had in your older versions which
-                    were not in use. Read more about them&nbsp;
-                    <AnchorButton
-                      variant="primary"
-                      size="sm"
-                      href="https://docs.plane.so/core-concepts/projects/run-project#estimate"
-                      target="_blank"
-                      rel="noreferrer"
-                      label="here."
-                    />
-                  </>
-                }
-                variant="h6"
-              />
+              <SettingsHeading title="Archived estimates" variant="h6" />
               <EstimateList estimateIds={archivedEstimateIds} isAdmin={isAdmin} />
             </div>
           )}

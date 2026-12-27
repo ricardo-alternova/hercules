@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "Ubah status, prioritas, dan lainnya untuk beberapa item kerja sekaligus. Hemat rata-rata tiga menit per operasi.",
-      "cta": "Tingkatkan ke One"
-    }
-  },
   "epic": {
     "new": "Epik Baru",
     "label": "{count, plural, one {Epik} other {Epik}}",

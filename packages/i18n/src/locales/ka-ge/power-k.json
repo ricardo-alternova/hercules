@@ -133,10 +133,7 @@
       }
     },
     "help_actions": {
-      "open_keyboard_shortcuts": "Open keyboard shortcuts",
-      "open_plane_documentation": "Open Plane documentation",
-      "join_forum": "Join our Forum",
-      "report_bug": "Report a bug"
+      "open_keyboard_shortcuts": "Open keyboard shortcuts"
     },
     "page_placeholders": {
       "default": "Type a command or search",

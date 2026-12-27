@@ -133,10 +133,7 @@
       }
     },
     "help_actions": {
-      "open_keyboard_shortcuts": "Klavye kısayollarını aç",
-      "open_plane_documentation": "Plane belgelerini aç",
-      "join_forum": "Forumumuza katılın",
-      "report_bug": "Hata bildir"
+      "open_keyboard_shortcuts": "Klavye kısayollarını aç"
     },
     "page_placeholders": {
       "default": "Bir komut yazın veya arayın",

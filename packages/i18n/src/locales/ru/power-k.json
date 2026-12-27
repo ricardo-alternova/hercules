@@ -133,10 +133,7 @@
       }
     },
     "help_actions": {
-      "open_keyboard_shortcuts": "Открыть горячие клавиши",
-      "open_plane_documentation": "Открыть документацию Plane",
-      "join_forum": "Присоединиться к нашему форуму",
-      "report_bug": "Сообщить об ошибке"
+      "open_keyboard_shortcuts": "Открыть горячие клавиши"
     },
     "page_placeholders": {
       "default": "Введите команду или выполните поиск",

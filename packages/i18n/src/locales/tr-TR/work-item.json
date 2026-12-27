@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "Birden fazla iş öğesinin durumunu, önceliğini ve daha fazlasını tek seferde değiştirin. İşlem başına ortalama üç dakika kazanın.",
-      "cta": "One'a yükseltin"
-    }
-  },
   "epic": {
     "new": "Yeni Epik",
     "label": "{count, plural, one {Epik} other {Epikler}}",

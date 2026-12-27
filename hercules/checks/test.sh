@@ -2236,4 +2236,31 @@ else
     grep -a 'Error\|✗' <<< "$output" | head -3
 fi
 
+vendor_hosts='plane\.so|plane\.sh|github\.com/makeplane|planepowers|mailinblue\.com|imagekit\.io|plane-marketing\.s3|fonts\.(googleapis|gstatic)\.com|bootstrapcdn\.com|code\.jquery\.com'
+vendor_matches() {
+    git -C "$1" grep -nIE "$vendor_hosts" HEAD -- apps packages turbo.json \
+        ':!**/tests/**' ':!**/__tests__/**' ':!**/*.test.*' ':!apps/api/plane/tests/**'
+}
+
+if vendor_matches "$root"; then
+    fail "shipped code names no vendor host"
+elif [[ $? == 1 ]]; then
+    pass "shipped code names no vendor host"
+else
+    fail "shipped code names no vendor host"
+fi
+
+vendor_fixture=$tmp/vendor
+mkdir -p "$vendor_fixture/apps"
+if git -C "$vendor_fixture" init -q &&
+    printf '%s\n' 'https://forum.plane.so' > "$vendor_fixture/apps/vendor.txt" &&
+    git -C "$vendor_fixture" add apps/vendor.txt &&
+    git -C "$vendor_fixture" -c user.name=Synthetic -c user.email=fixture@example.com commit -qm fixture &&
+    vendor_matches "$vendor_fixture" > "$tmp/vendor.out" &&
+    grep -qF 'apps/vendor.txt:1:https://forum.plane.so' "$tmp/vendor.out"; then
+    pass "vendor host guard detects the committed fixture"
+else
+    fail "vendor host guard detects the committed fixture"
+fi
+
 exit $result

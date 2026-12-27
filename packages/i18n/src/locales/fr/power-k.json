@@ -133,10 +133,7 @@
       }
     },
     "help_actions": {
-      "open_keyboard_shortcuts": "Ouvrir les raccourcis clavier",
-      "open_plane_documentation": "Ouvrir la documentation Plane",
-      "join_forum": "Rejoindre notre forum",
-      "report_bug": "Signaler un bug"
+      "open_keyboard_shortcuts": "Ouvrir les raccourcis clavier"
     },
     "page_placeholders": {
       "default": "Tapez une commande ou effectuez une recherche",

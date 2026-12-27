@@ -133,10 +133,7 @@
       }
     },
     "help_actions": {
-      "open_keyboard_shortcuts": "Mở phím tắt",
-      "open_plane_documentation": "Mở tài liệu Plane",
-      "join_forum": "Tham gia diễn đàn của chúng tôi",
-      "report_bug": "Báo lỗi"
+      "open_keyboard_shortcuts": "Mở phím tắt"
     },
     "page_placeholders": {
       "default": "Nhập lệnh hoặc tìm kiếm",

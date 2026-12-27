@@ -11,39 +11,11 @@ import { useTranslation } from "@plane/i18n";
 import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
-import { Menu, MenuContent, MenuFooter, MenuLinkItem, MenuTrigger } from "@makeplane/propel/components/menu";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
-import {
-  ArrowNarrowLeftOutline,
-  ChatOutline,
-  Github,
-  HelpOutline,
-  NewTabOutline,
-  PagesOutline,
-} from "@makeplane/propel/icons";
+import { ArrowNarrowLeftOutline, NewTabOutline } from "@makeplane/propel/icons";
 import { cn, formatInstanceVersion } from "@plane/utils";
-import { ensureTrailingSlash } from "@/app/compat/next/helper";
 // hooks
 import { useInstance, useTheme } from "@/hooks/store";
-// assets
-
-const helpOptions = [
-  {
-    name: "Documentation",
-    href: "https://docs.plane.so/",
-    Icon: PagesOutline,
-  },
-  {
-    name: "Join our Forum",
-    href: "https://forum.plane.so",
-    Icon: ChatOutline,
-  },
-  {
-    name: "Report a bug",
-    href: "https://github.com/makeplane/plane/issues/new/choose",
-    Icon: Github,
-  },
-];
 
 export const AdminSidebarHelpSection = observer(function AdminSidebarHelpSection() {
   // plane hooks
@@ -63,19 +35,7 @@ export const AdminSidebarHelpSection = observer(function AdminSidebarHelpSection
         "flex-col": isSidebarCollapsed,
       })}
     >
-      {isSidebarCollapsed ? (
-        <Tooltip label="Redirect to Plane" side="right">
-          <IconButton
-            variant="secondary"
-            size="md"
-            aria-label="Redirect to Plane"
-            showTooltip={false}
-            nativeButton={false}
-            render={<a href={redirectionLink} aria-label="Redirect to Plane" />}
-            icon={<Icon icon={NewTabOutline} />}
-          />
-        </Tooltip>
-      ) : (
+      {!isSidebarCollapsed && (
         <Button
           variant="secondary"
           size="sm"
@@ -86,45 +46,12 @@ export const AdminSidebarHelpSection = observer(function AdminSidebarHelpSection
           label="Redirect to Plane"
         />
       )}
-      <div className={cn("flex items-center gap-1", isSidebarCollapsed ? "flex-col" : "ml-auto")}>
-        <Menu modal={false}>
-          <Tooltip label="Help" side={isSidebarCollapsed ? "right" : "top"}>
-            <MenuTrigger
-              render={
-                <IconButton
-                  type="button"
-                  variant="ghost"
-                  size="md"
-                  aria-label="Help"
-                  showTooltip={false}
-                  icon={<Icon icon={HelpOutline} />}
-                />
-              }
-            />
-          </Tooltip>
-          <MenuContent
-            side={isSidebarCollapsed ? "right" : "top"}
-            align="end"
-            footer={
-              instance?.current_version ? (
-                <MenuFooter>
-                  {t("version")}: {formatInstanceVersion(instance.current_version)}
-                </MenuFooter>
-              ) : undefined
-            }
-          >
-            {helpOptions.map(({ name, Icon: HelpIcon, href }) => (
-              <MenuLinkItem
-                key={name}
-                href={ensureTrailingSlash(href)}
-                external
-                target="_blank"
-                label={name}
-                icon={<Icon icon={HelpIcon} tint="secondary" />}
-              />
-            ))}
-          </MenuContent>
-        </Menu>
+      <div className={cn("flex items-center gap-1", { "ml-auto": !isSidebarCollapsed })}>
+        {!isSidebarCollapsed && instance?.current_version && (
+          <span className="text-caption-sm-regular text-tertiary">
+            {t("version")}: {formatInstanceVersion(instance.current_version)}
+          </span>
+        )}
         <Tooltip label={toggleSidebarLabel} side={isSidebarCollapsed ? "right" : "top"}>
           <IconButton
             type="button"

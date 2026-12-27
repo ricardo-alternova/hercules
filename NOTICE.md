@@ -24,4 +24,6 @@ The unmodified source is commit `940e27cb8a31c153d9a96cc17934235c0149c9c8` of ht
 - 2026-12-26: Removed Intake: the intake queue, the project Intake setting, the intake API endpoints and the scheduled unsnooze job. Existing intake requests, their attachments and links to accepted work items are left unchanged for Plane.
 - 2026-12-26: Removed the Spaces settings SPACE_BASE_URL and SPACE_BASE_PATH. Hercules no longer trusts that origin for signed-in requests, cross-origin requests or redirects, and /api/instances/ no longer returns space_base_url. Stock Plane keeps reading them.
 
+- 2026-12-26: Removed the links to Plane's website, documentation, forum, GitHub, status page, changelog and legal pages, the Star on GitHub buttons, the customer logos on the sign-in screens, the marketing consent in onboarding, the Plane-hosted images, icons and fonts in emails, the unused Django HTML templates, the optional Swagger UI and ReDoc pages that loaded scripts from a CDN, and the Plane-hosted images in new workspaces' sample project. Opening an email or a new workspace's sample items no longer contacts Plane's servers.
+
 Each later change is listed here with its date; the commit history has the details.

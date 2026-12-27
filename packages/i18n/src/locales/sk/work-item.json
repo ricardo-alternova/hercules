@@ -196,12 +196,6 @@
       }
     }
   },
-  "bulk_operations": {
-    "upgrade_banner": {
-      "message": "Menite stav, prioritu a ďalšie vlastnosti viacerých pracovných položiek naraz. V priemere ušetríte tri minúty na operáciu.",
-      "cta": "Upgradovať na One"
-    }
-  },
   "epic": {
     "new": "Nová epika",
     "label": "{count, plural, one {Epika} few {Epiky} other {Epík}}",
