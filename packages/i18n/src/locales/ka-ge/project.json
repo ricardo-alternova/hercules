@@ -184,5 +184,13 @@
     "email": "Email",
     "joining_date": "Joining date",
     "role": "Role"
+  },
+  "project": {
+    "features": {
+      "create_description": "მათი შეცვლა მოგვიანებით შეგიძლიათ პროექტის პარამეტრებში.",
+      "updating": "პროექტის ფუნქცია ახლდება...",
+      "update_success": "პროექტის ფუნქცია განახლდა.",
+      "update_error": "პროექტის ფუნქციის განახლება ვერ მოხერხდა. სცადეთ ხელახლა."
+    }
   }
 }

@@ -153,8 +153,6 @@
   "pages": "Pages",
   "intake": "Intake",
   "preview": "Preview",
-  "projects_and_issues": "Projects and work items",
-  "projects_and_issues_description": "Toggle these on or off this project.",
   "cycles_description": "Timebox work per project and adjust the time period as needed. One cycle can be 2 weeks, the next 1 week.",
   "modules_description": "Organize work into sub-projects with dedicated leads and assignees.",
   "views_description": "Save custom sorts, filters, and display options or share them with your team.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "Customize navigation",
   "personal": "Personal",
-  "accordion_navigation_control": "Accordion sidebar navigation",
-  "horizontal_navigation_bar": "Tabbed Navigation",
+  "accordion_navigation_control": "In the sidebar",
+  "horizontal_navigation_bar": "As tabs",
   "show_limited_projects_on_sidebar": "Show limited projects on sidebar",
   "enter_number_of_projects": "Enter number of projects",
   "pin": "Pin",
@@ -668,7 +666,16 @@
       "not_found_title": "Page not found",
       "not_found_description": "The link may be wrong, or the page was moved or deleted.",
       "not_found_action": "Go to home",
-      "archived_estimates_description": "Earlier estimate systems, kept for reference. They are no longer in use."
+      "archived_estimates_description": "Earlier estimate systems, kept for reference. They are no longer in use.",
+      "profile_title": "Create your profile.",
+      "upload_image": "Upload image",
+      "change_image": "Change image",
+      "name_placeholder": "Enter your full name",
+      "name_max_length": "Name must be within 50 characters.",
+      "invite_sign_up": "Create an account to start managing work with your team.",
+      "invite_sign_in": "Log in to start managing work with your team.",
+      "oauth_sign_in": "Sign in with {provider}",
+      "oauth_sign_up": "Sign up with {provider}"
     },
     "admin": {
       "open": "Open Hercules",
@@ -683,7 +690,8 @@
       "google": "Allow members to sign in or sign up for Hercules with their Google accounts.",
       "github": "Allow members to sign in or sign up for Hercules with their GitHub accounts.",
       "gitlab": "Allow members to sign in or sign up for Hercules with their GitLab accounts.",
-      "gitea": "Allow members to sign in or sign up for Hercules with their Gitea accounts."
+      "gitea": "Allow members to sign in or sign up for Hercules with their Gitea accounts.",
+      "sign_in_description": "Only instance admins can sign in here."
     }
   }
 }

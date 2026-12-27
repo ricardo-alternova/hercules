@@ -96,7 +96,7 @@
       "open_project_module": "Buka modul",
       "nav_project_modules": "Ke modul",
       "open_project_view": "Buka tampilan proyek",
-      "nav_project_views": "Ke tampilan proyek",
+      "nav_project_views": "Ke tampilan",
       "nav_project_pages": "Ke halaman",
       "nav_project_archives": "Ke arsip proyek",
       "open_project_setting": "Buka pengaturan proyek",
@@ -160,8 +160,7 @@
     },
     "search_menu": {
       "no_results": "Tidak ada hasil yang ditemukan",
-      "clear_search": "Hapus pencarian",
-      "search_commands": "Cari perintah..."
+      "clear_search": "Hapus pencarian"
     },
     "footer": {
       "workspace_level": "Tingkat ruang kerja"

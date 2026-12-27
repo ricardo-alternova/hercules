@@ -184,5 +184,13 @@
     "email": "Email",
     "joining_date": "Tanggal bergabung",
     "role": "Peran"
+  },
+  "project": {
+    "features": {
+      "create_description": "Anda dapat mengubahnya nanti di pengaturan proyek.",
+      "updating": "Memperbarui fitur proyek...",
+      "update_success": "Fitur proyek diperbarui.",
+      "update_error": "Fitur proyek tidak dapat diperbarui. Silakan coba lagi."
+    }
   }
 }

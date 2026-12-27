@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "Als standaard instellen",
-      "clear_default": "Standaard verwijderen",
+      "set_default": "Project openen op dit tabblad",
+      "clear_default": "Project openen op Werkitems",
       "hide": "Verbergen in menu Meer"
     },
     "customize": {

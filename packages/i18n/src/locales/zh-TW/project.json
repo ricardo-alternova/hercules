@@ -184,5 +184,13 @@
     "email": "電子郵件",
     "joining_date": "加入日期",
     "role": "角色"
+  },
+  "project": {
+    "features": {
+      "create_description": "你可以稍後在專案設定中變更這些選項。",
+      "updating": "正在更新專案功能...",
+      "update_success": "專案功能已更新。",
+      "update_error": "無法更新專案功能，請再試一次。"
+    }
   }
 }

@@ -153,8 +153,6 @@
   "pages": "Stránky",
   "intake": "Příjem",
   "preview": "Náhled",
-  "projects_and_issues": "Projekty a pracovní položky",
-  "projects_and_issues_description": "Aktivujte nebo deaktivujte tyto funkce v projektu.",
   "cycles_description": "Časově vymezte práci podle projektu a podle potřeby upravte období. Jeden cyklus může trvat 2 týdny, další jen 1 týden.",
   "modules_description": "Organizujte práci do podprojektů s vyhrazenými vedoucími a přiřazenými osobami.",
   "views_description": "Uložte vlastní řazení, filtry a možnosti zobrazení nebo je sdílejte se svým týmem.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "Přizpůsobit navigaci",
   "personal": "Osobní",
-  "accordion_navigation_control": "Harmonikové postranní navigační menu",
-  "horizontal_navigation_bar": "Navigace se záložkami",
+  "accordion_navigation_control": "V postranním panelu",
+  "horizontal_navigation_bar": "Jako záložky",
   "show_limited_projects_on_sidebar": "Zobrazit omezený počet projektů v postranním panelu",
   "enter_number_of_projects": "Zadejte počet projektů",
   "pin": "Připnout",
@@ -668,7 +666,16 @@
       "not_found_title": "Stránka nenalezena",
       "not_found_description": "Odkaz může být chybný nebo byla stránka přesunuta či smazána.",
       "not_found_action": "Přejít na domovskou stránku",
-      "archived_estimates_description": "Dřívější systémy odhadů, ponechané pro informaci. Už se nepoužívají."
+      "archived_estimates_description": "Dřívější systémy odhadů, ponechané pro informaci. Už se nepoužívají.",
+      "profile_title": "Vytvořte si profil.",
+      "upload_image": "Nahrát obrázek",
+      "change_image": "Změnit obrázek",
+      "name_placeholder": "Zadejte své celé jméno",
+      "name_max_length": "Jméno může mít nejvýše 50 znaků.",
+      "invite_sign_up": "Vytvořte si účet a začněte řídit práci se svým týmem.",
+      "invite_sign_in": "Přihlaste se a začněte řídit práci se svým týmem.",
+      "oauth_sign_in": "Přihlásit se přes {provider}",
+      "oauth_sign_up": "Zaregistrovat se přes {provider}"
     },
     "admin": {
       "open": "Otevřít Hercules",
@@ -683,7 +690,8 @@
       "google": "Umožněte členům přihlášení nebo registraci v Hercules pomocí účtu Google.",
       "github": "Umožněte členům přihlášení nebo registraci v Hercules pomocí účtu GitHub.",
       "gitlab": "Umožněte členům přihlášení nebo registraci v Hercules pomocí účtu GitLab.",
-      "gitea": "Umožněte členům přihlášení nebo registraci v Hercules pomocí účtu Gitea."
+      "gitea": "Umožněte členům přihlášení nebo registraci v Hercules pomocí účtu Gitea.",
+      "sign_in_description": "Přihlásit se zde mohou jen správci instance."
     }
   }
 }

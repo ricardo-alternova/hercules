@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "Lecture seule",
         "loading_details": "Chargement des détails de la version",
         "load_error_description": "Impossible de charger la version. Veuillez réessayer.",
         "list_error_description": "Impossible de charger l’historique des versions.",

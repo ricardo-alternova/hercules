@@ -96,7 +96,7 @@
       "open_project_module": "Deschide un modul",
       "nav_project_modules": "Mergi la module",
       "open_project_view": "Deschide o perspectivă a proiectului",
-      "nav_project_views": "Mergi la perspectivele proiectului",
+      "nav_project_views": "Mergi la perspective",
       "nav_project_pages": "Mergi la documentație",
       "nav_project_archives": "Mergi la arhivele proiectului",
       "open_project_setting": "Deschide o setare a proiectului",
@@ -160,8 +160,7 @@
     },
     "search_menu": {
       "no_results": "Niciun rezultat găsit",
-      "clear_search": "Șterge căutarea",
-      "search_commands": "Căutați comenzi..."
+      "clear_search": "Șterge căutarea"
     },
     "footer": {
       "workspace_level": "La nivel de spațiu de lucru"

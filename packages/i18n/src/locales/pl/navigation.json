@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "Ustaw jako domyślną",
-      "clear_default": "Usuń domyślną",
+      "set_default": "Otwieraj projekt na tej karcie",
+      "clear_default": "Otwieraj projekt na Elementach pracy",
       "hide": "Ukryj w menu Więcej"
     },
     "customize": {

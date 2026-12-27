@@ -51,7 +51,7 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
   // translation
   const { t } = useTranslation();
   // derived values
-  const oAuthActionText = authMode === EAuthModes.SIGN_UP ? "Sign up" : "Sign in";
+  const oAuthActionText = authMode === EAuthModes.SIGN_UP ? "brand.web.oauth_sign_up" : "brand.web.oauth_sign_in";
   const { isOAuthEnabled, oAuthOptions } = useOAuthConfig(oAuthActionText);
   const isEmailBasedAuthEnabled = config?.is_email_password_enabled || config?.is_magic_login_enabled;
   const noAuthMethodsAvailable = !isOAuthEnabled && !isEmailBasedAuthEnabled;
@@ -146,9 +146,13 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
           authStep={authStep}
           authMode={authMode}
           email={email}
+          // oxlint-disable-next-line no-shadow
           setEmail={(email) => setEmail(email)}
+          // oxlint-disable-next-line no-shadow
           setAuthMode={(authMode) => setAuthMode(authMode)}
+          // oxlint-disable-next-line no-shadow
           setAuthStep={(authStep) => setAuthStep(authStep)}
+          // oxlint-disable-next-line no-shadow
           setErrorInfo={(errorInfo) => setErrorInfo(errorInfo)}
           currentAuthMode={currentAuthMode}
         />

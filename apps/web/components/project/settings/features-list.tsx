@@ -78,14 +78,14 @@ export const ProjectFeaturesList = observer(function ProjectFeaturesList(props: 
     const updateProjectPromise = updateProject(workspaceSlug, projectId, settingsPayload);
 
     setPromiseToast(updateProjectPromise, {
-      loading: "Updating project feature...",
+      loading: t("project.features.updating"),
       success: {
-        title: "Success!",
-        message: () => "Project feature updated successfully.",
+        title: t("toast.success"), // nosemgrep: typescript.react.portability.i18next.i18next-key-format
+        message: () => t("project.features.update_success"),
       },
       error: {
-        title: "Error!",
-        message: () => "Something went wrong while updating project feature. Please try again.",
+        title: t("toast.error"), // nosemgrep: typescript.react.portability.i18next.i18next-key-format
+        message: () => t("project.features.update_error"),
       },
     });
   };
@@ -93,8 +93,8 @@ export const ProjectFeaturesList = observer(function ProjectFeaturesList(props: 
   return (
     <section className="flex flex-col gap-y-4">
       <SettingsHeading
-        title={t("projects_and_issues")}
-        description={t("projects_and_issues_description")}
+        title={t("common.features")}
+        description={t("project.features.create_description")}
         variant="h5"
       />
       {Object.entries(PROJECT_FEATURES_LIST).map(([featureItemKey, featureItem]) => (

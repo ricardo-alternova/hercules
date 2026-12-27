@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "设为默认",
-      "clear_default": "取消默认",
+      "set_default": "在此标签页打开项目",
+      "clear_default": "在工作项打开项目",
       "hide": "隐藏到“更多”菜单"
     },
     "customize": {

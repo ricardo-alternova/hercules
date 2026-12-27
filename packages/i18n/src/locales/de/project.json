@@ -184,5 +184,13 @@
     "email": "E-Mail",
     "joining_date": "Beitrittsdatum",
     "role": "Rolle"
+  },
+  "project": {
+    "features": {
+      "create_description": "Du kannst das später in den Projekteinstellungen ändern.",
+      "updating": "Projektfunktion wird aktualisiert...",
+      "update_success": "Projektfunktion aktualisiert.",
+      "update_error": "Die Projektfunktion konnte nicht aktualisiert werden. Versuche es erneut."
+    }
   }
 }

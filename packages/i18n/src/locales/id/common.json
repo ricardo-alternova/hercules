@@ -153,8 +153,6 @@
   "pages": "Halaman",
   "intake": "Penerimaan",
   "preview": "Pratinjau",
-  "projects_and_issues": "Proyek dan item kerja",
-  "projects_and_issues_description": "Aktifkan atau nonaktifkan ini untuk proyek ini.",
   "cycles_description": "Tetapkan batas waktu kerja per proyek dan sesuaikan periode waktunya sesuai kebutuhan. Satu siklus bisa 2 minggu, berikutnya 1 minggu.",
   "modules_description": "Atur pekerjaan ke dalam sub-proyek dengan pemimpin dan penanggung jawab khusus.",
   "views_description": "Simpan pengurutan, filter, dan opsi tampilan khusus atau bagikan dengan tim Anda.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "Sesuaikan navigasi",
   "personal": "Pribadi",
-  "accordion_navigation_control": "Navigasi sidebar akordeon",
-  "horizontal_navigation_bar": "Navigasi Tab",
+  "accordion_navigation_control": "Di sidebar",
+  "horizontal_navigation_bar": "Sebagai tab",
   "show_limited_projects_on_sidebar": "Tampilkan proyek terbatas di sidebar",
   "enter_number_of_projects": "Masukkan jumlah proyek",
   "pin": "Sematkan",
@@ -668,7 +666,16 @@
       "not_found_title": "Halaman tidak ditemukan",
       "not_found_description": "Tautannya mungkin salah, atau halaman telah dipindahkan atau dihapus.",
       "not_found_action": "Ke beranda",
-      "archived_estimates_description": "Sistem estimasi sebelumnya, disimpan sebagai referensi. Tidak lagi digunakan."
+      "archived_estimates_description": "Sistem estimasi sebelumnya, disimpan sebagai referensi. Tidak lagi digunakan.",
+      "profile_title": "Buat profil Anda.",
+      "upload_image": "Unggah gambar",
+      "change_image": "Ganti gambar",
+      "name_placeholder": "Masukkan nama lengkap Anda",
+      "name_max_length": "Nama maksimal 50 karakter.",
+      "invite_sign_up": "Buat akun untuk mulai mengelola pekerjaan bersama tim Anda.",
+      "invite_sign_in": "Masuk untuk mulai mengelola pekerjaan bersama tim Anda.",
+      "oauth_sign_in": "Masuk dengan {provider}",
+      "oauth_sign_up": "Daftar dengan {provider}"
     },
     "admin": {
       "open": "Buka Hercules",
@@ -683,7 +690,8 @@
       "google": "Izinkan anggota masuk atau daftar ke Hercules dengan akun Google mereka.",
       "github": "Izinkan anggota masuk atau daftar ke Hercules dengan akun GitHub mereka.",
       "gitlab": "Izinkan anggota masuk atau daftar ke Hercules dengan akun GitLab mereka.",
-      "gitea": "Izinkan anggota masuk atau daftar ke Hercules dengan akun Gitea mereka."
+      "gitea": "Izinkan anggota masuk atau daftar ke Hercules dengan akun Gitea mereka.",
+      "sign_in_description": "Hanya admin instans yang dapat masuk di sini."
     }
   }
 }

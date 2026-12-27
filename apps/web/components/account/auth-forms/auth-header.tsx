@@ -60,15 +60,12 @@ export const AuthHeader = observer(function AuthHeader(props: TAuthHeader) {
             {workspace.name}
           </div>
         ),
-        subHeader:
-          mode == EAuthModes.SIGN_UP
-            ? "Create an account to start managing work with your team."
-            : "Log in to start managing work with your team.",
+        subHeader: mode == EAuthModes.SIGN_UP ? t("brand.web.invite_sign_up") : t("brand.web.invite_sign_in"),
       };
     }
 
     return {
-      header: "Work in all dimensions.",
+      header: mode === EAuthModes.SIGN_UP ? t("auth.common.sign_up") : t("auth.common.sign_in"),
       subHeader: mode === EAuthModes.SIGN_UP ? t("brand.web.create_account") : t("brand.web.welcome_back"),
     };
   };

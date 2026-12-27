@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "Hanya lihat",
         "loading_details": "Memuat detail versi",
         "load_error_description": "Versi tidak dapat dimuat. Silakan coba lagi.",
         "list_error_description": "Riwayat versi tidak dapat dimuat.",

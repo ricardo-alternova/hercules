@@ -184,5 +184,13 @@
     "email": "Correo electrónico",
     "joining_date": "Fecha de ingreso",
     "role": "Rol"
+  },
+  "project": {
+    "features": {
+      "create_description": "Puedes cambiarlos más tarde en la configuración del proyecto.",
+      "updating": "Actualizando la función del proyecto...",
+      "update_success": "Función del proyecto actualizada.",
+      "update_error": "No se pudo actualizar la función del proyecto. Inténtalo de nuevo."
+    }
   }
 }

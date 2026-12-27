@@ -153,8 +153,6 @@
   "pages": "頁面",
   "intake": "進件",
   "preview": "預覽",
-  "projects_and_issues": "專案與工作事項",
-  "projects_and_issues_description": "為此專案開啟或關閉這些功能。",
   "cycles_description": "為每個專案設定工作時間區段，並依需求調整週期。一個週期可以是兩週，下一個是一週。",
   "modules_description": "將工作組織成子專案，並指派專屬的負責人與任務對象。",
   "views_description": "儲存自訂排序、篩選和顯示選項，或與團隊分享。",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "自訂導覽",
   "personal": "個人",
-  "accordion_navigation_control": "手風琴側邊欄導覽",
-  "horizontal_navigation_bar": "分頁式導覽",
+  "accordion_navigation_control": "在側邊欄中",
+  "horizontal_navigation_bar": "作為分頁",
   "show_limited_projects_on_sidebar": "在側邊欄顯示限定數量的專案",
   "enter_number_of_projects": "輸入專案數量",
   "pin": "釘選",
@@ -668,7 +666,16 @@
       "not_found_title": "找不到頁面",
       "not_found_description": "連結可能有誤，或頁面已被移動或刪除。",
       "not_found_action": "前往首頁",
-      "archived_estimates_description": "以前的估算系統，保留供參考，已不再使用。"
+      "archived_estimates_description": "以前的估算系統，保留供參考，已不再使用。",
+      "profile_title": "建立你的個人資料。",
+      "upload_image": "上傳圖片",
+      "change_image": "更換圖片",
+      "name_placeholder": "輸入你的全名",
+      "name_max_length": "名稱不得超過 50 個字元。",
+      "invite_sign_up": "建立帳號，開始與團隊一起管理工作。",
+      "invite_sign_in": "登入，開始與團隊一起管理工作。",
+      "oauth_sign_in": "使用 {provider} 登入",
+      "oauth_sign_up": "使用 {provider} 註冊"
     },
     "admin": {
       "open": "開啟 Hercules",
@@ -683,7 +690,8 @@
       "google": "允許成員使用 Google 帳號登入或註冊 Hercules。",
       "github": "允許成員使用 GitHub 帳號登入或註冊 Hercules。",
       "gitlab": "允許成員使用 GitLab 帳號登入或註冊 Hercules。",
-      "gitea": "允許成員使用 Gitea 帳號登入或註冊 Hercules。"
+      "gitea": "允許成員使用 Gitea 帳號登入或註冊 Hercules。",
+      "sign_in_description": "只有執行個體管理員可以在此登入。"
     }
   }
 }

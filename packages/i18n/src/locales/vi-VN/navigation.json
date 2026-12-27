@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "Đặt làm mặc định",
-      "clear_default": "Bỏ mặc định",
+      "set_default": "Mở dự án ở tab này",
+      "clear_default": "Mở dự án ở Mục công việc",
       "hide": "Ẩn trong menu Thêm"
     },
     "customize": {

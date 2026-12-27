@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "기본값으로 설정",
-      "clear_default": "기본값 해제",
+      "set_default": "이 탭에서 프로젝트 열기",
+      "clear_default": "작업 항목에서 프로젝트 열기",
       "hide": "더 보기 메뉴에 숨기기"
     },
     "customize": {

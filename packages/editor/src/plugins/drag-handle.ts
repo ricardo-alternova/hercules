@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  * See the LICENSE file for details.
  */
+/* oxlint-disable no-shadow -- the plugin's view() and its event handlers name their EditorView `view` */
 
 import type { Node, Schema } from "@tiptap/pm/model";
 import { Fragment, Slice } from "@tiptap/pm/model";
@@ -47,6 +48,9 @@ const createDragHandleElement = () => {
   dragHandleElement.id = "drag-handle";
   dragHandleElement.draggable = true;
   dragHandleElement.dataset.dragHandle = "";
+  // a mouse-only control: keep it out of the Tab order and the accessibility tree
+  dragHandleElement.tabIndex = -1;
+  dragHandleElement.setAttribute("aria-hidden", "true");
   dragHandleElement.classList.value =
     "hidden sm:flex items-center size-5 aspect-square rounded-xs cursor-grab outline-none hover:bg-layer-1-hover active:bg-layer-1 active:cursor-grabbing transition-[background-color,_opacity] duration-200 ease-linear";
 

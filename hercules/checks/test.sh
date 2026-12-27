@@ -2098,10 +2098,10 @@ const listeners = [];
 const noop = async () => {};
 const locator = { first: () => locator, locator: () => locator, filter: () => locator,
   and: () => locator, getByRole: () => locator, count: async () => 1, focus: noop, press: noop,
-  waitFor: noop, click: noop, elementHandle: noop };
+  waitFor: noop, click: noop, elementHandle: noop, getAttribute: async () => "/p?version=v" };
 const page = {
   goto: noop, getByText: () => locator, getByRole: () => locator, locator: (selector) =>
-    selector.includes("[inert] :focus") ? { count: async () => 0 } : locator,
+    selector.includes("[inert] :focus") || selector.includes("#drag-handle") ? { count: async () => 0 } : locator,
   waitForFunction: noop, waitForTimeout: noop, route: noop, unroute: noop, reload: noop,
   keyboard: { press: noop, type: noop },
   evaluate: async (_fn, theme) => theme?.startsWith("custom")
@@ -2434,6 +2434,71 @@ if deactivated_copy_test; then
     pass "both deactivated-account helpers translate their message"
 else
     fail "both deactivated-account helpers translate their message"
+fi
+
+# Ruling 156 and 158: sidebar key hints only on the project Power K resolves; the area filter is not
+# memoized away from the project roles.
+if python3 - "$root" <<'PY_SCOPE'
+import re
+import sys
+from pathlib import Path
+
+web = Path(sys.argv[1]) / "apps/web/components"
+sidebar = (web / "workspace/sidebar/project-navigation.tsx").read_text()
+items = (web / "navigation/use-navigation-items.ts").read_text()
+assert "shortcut={showKeyHint ? keyHint : undefined}" in sidebar
+assert re.search(r"showKeyHints = \(projectIdFromRoute\?\.toString\(\) \?\? workItem\?\.project_id\) === projectId", sidebar)
+assert "showKeyHint={showKeyHints}" in sidebar
+assert "useMemo" not in items
+PY_SCOPE
+then
+    pass "sidebar key hints follow the resolved project and areas follow project roles"
+else
+    fail "sidebar key hints follow the resolved project and areas follow project roles"
+fi
+
+# Ruling 159: the shortcuts list shows only what works here; the drag handle is no Tab stop; the search
+# field shows focus.
+if python3 - "$root" <<'PY_KEYS'
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+shortcuts = (root / "apps/web/components/power-k/ui/modal/shortcuts-root.tsx").read_text()
+handle = (root / "packages/editor/src/plugins/drag-handle.ts").read_text()
+search = (root / "apps/web/components/navigation/top-nav-power-k.tsx").read_text()
+assert ".getVisibleCommands(context)" in shortcuts and "command.isEnabled(context)" in shortcuts
+assert "getAllCommandsWithShortcuts" not in shortcuts
+assert "dragHandleElement.tabIndex = -1;" in handle and 'setAttribute("aria-hidden", "true")' in handle
+assert "focus-within:border-accent-strong focus-within:ring-2" in search
+PY_KEYS
+then
+    pass "shortcuts list, drag handle and search focus follow ruling 159"
+else
+    fail "shortcuts list, drag handle and search focus follow ruling 159"
+fi
+
+# Ruling 156: every pnpm RUN in the image Dockerfiles keeps Corepack's pnpm in a BuildKit cache, and pnpm's
+# update check (pnpm_config_update_notifier) is off, so image builds after the first fetch nothing for Corepack.
+corepack_cache_test() {
+    local file run
+    for file in apps/web/Dockerfile.web apps/admin/Dockerfile.admin apps/live/Dockerfile.live; do
+        grep -qx 'ENV COREPACK_HOME=/corepack' "$1/$file" && grep -qx 'ENV pnpm_config_update_notifier=false' "$1/$file" || return 1
+        while IFS= read -r run; do
+            [[ $run == *pnpm* && $run != 'RUN corepack enable pnpm' ]] || continue
+            [[ $run == *'--mount=type=cache,id=corepack,target=/corepack'* ]] || return 1
+        done < <(grep '^RUN ' "$1/$file")
+    done
+}
+corepack_dir=$tmp/corepack
+mkdir -p "$corepack_dir/apps/web" "$corepack_dir/apps/admin" "$corepack_dir/apps/live"
+for file in apps/web/Dockerfile.web apps/admin/Dockerfile.admin apps/live/Dockerfile.live; do
+    sed 's|RUN --mount=type=cache,id=corepack,target=/corepack pnpm turbo|RUN pnpm turbo|' "$root/$file" > "$corepack_dir/$file"
+done
+if corepack_cache_test "$root" && ! corepack_cache_test "$corepack_dir"; then
+    pass "image Dockerfiles cache Corepack's pnpm on every pnpm RUN"
+else
+    fail "image Dockerfiles cache Corepack's pnpm on every pnpm RUN"
 fi
 
 exit $result

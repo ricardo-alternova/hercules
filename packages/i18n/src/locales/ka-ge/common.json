@@ -153,8 +153,6 @@
   "pages": "გვერდები",
   "intake": "Intake",
   "preview": "Preview",
-  "projects_and_issues": "პროექტები და სამუშაო ელემენტები",
-  "projects_and_issues_description": "ჩართეთ ან გამორთეთ ეს პროექტისთვის.",
   "cycles_description": "დაგეგმეთ სამუშაო პროექტის მიხედვით და საჭიროებისამებრ შეცვალეთ დროის პერიოდი. ერთი ციკლი შეიძლება იყოს 2 კვირა, მომდევნო 1 კვირა.",
   "modules_description": "მოაწყეთ სამუშაო ქვე-პროექტებად გამოყოფილი ხელმძღვანელებითა და მინიჭებული პირებით.",
   "views_description": "შეინახეთ მორგებული დახარისხება, ფილტრები და ჩვენების პარამეტრები ან გაუზიარეთ ისინი თქვენს გუნდს.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "Customize navigation",
   "personal": "Personal",
-  "accordion_navigation_control": "Accordion sidebar navigation",
-  "horizontal_navigation_bar": "Tabbed Navigation",
+  "accordion_navigation_control": "გვერდით პანელში",
+  "horizontal_navigation_bar": "ჩანართებად",
   "show_limited_projects_on_sidebar": "Show limited projects on sidebar",
   "enter_number_of_projects": "Enter number of projects",
   "pin": "Pin",
@@ -668,7 +666,16 @@
       "not_found_title": "გვერდი ვერ მოიძებნა",
       "not_found_description": "ბმული შესაძლოა არასწორია, ან გვერდი გადატანილია ან წაშლილია.",
       "not_found_action": "მთავარ გვერდზე გადასვლა",
-      "archived_estimates_description": "ადრინდელი შეფასების სისტემები, შენახული ცნობისთვის. აღარ გამოიყენება."
+      "archived_estimates_description": "ადრინდელი შეფასების სისტემები, შენახული ცნობისთვის. აღარ გამოიყენება.",
+      "profile_title": "შექმენით თქვენი პროფილი.",
+      "upload_image": "სურათის ატვირთვა",
+      "change_image": "სურათის შეცვლა",
+      "name_placeholder": "შეიყვანეთ თქვენი სრული სახელი",
+      "name_max_length": "სახელი უნდა შეიცავდეს მაქსიმუმ 50 სიმბოლოს.",
+      "invite_sign_up": "შექმენით ანგარიში, რომ დაიწყოთ სამუშაოს მართვა თქვენს გუნდთან ერთად.",
+      "invite_sign_in": "შედით, რომ დაიწყოთ სამუშაოს მართვა თქვენს გუნდთან ერთად.",
+      "oauth_sign_in": "შესვლა {provider}-ით",
+      "oauth_sign_up": "რეგისტრაცია {provider}-ით"
     },
     "admin": {
       "open": "გახსენით Hercules",
@@ -683,7 +690,8 @@
       "google": "მიეცით წევრებს Hercules-ში Google-ის ანგარიშით შესვლის ან რეგისტრაციის უფლება.",
       "github": "მიეცით წევრებს Hercules-ში GitHub-ის ანგარიშით შესვლის ან რეგისტრაციის უფლება.",
       "gitlab": "მიეცით წევრებს Hercules-ში GitLab-ის ანგარიშით შესვლის ან რეგისტრაციის უფლება.",
-      "gitea": "მიეცით წევრებს Hercules-ში Gitea-ის ანგარიშით შესვლის ან რეგისტრაციის უფლება."
+      "gitea": "მიეცით წევრებს Hercules-ში Gitea-ის ანგარიშით შესვლის ან რეგისტრაციის უფლება.",
+      "sign_in_description": "აქ შესვლა მხოლოდ ინსტანციის ადმინისტრატორებს შეუძლიათ."
     }
   }
 }

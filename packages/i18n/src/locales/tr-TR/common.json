@@ -153,8 +153,6 @@
   "pages": "Sayfalar",
   "intake": "Talep",
   "preview": "Önizleme",
-  "projects_and_issues": "Projeler ve İş Öğeleri",
-  "projects_and_issues_description": "Bu projede bu özellikleri açıp kapatın.",
   "cycles_description": "Projeye göre işi zamanla sınırlandırın ve gerektiğinde zaman dilimini ayarlayın. Bir döngü 2 hafta, bir sonraki 1 hafta olabilir.",
   "modules_description": "İşi, özel liderler ve atanmış kişilerle alt projelere ayırın.",
   "views_description": "Özel sıralamaları, filtreleri ve görüntüleme seçeneklerini kaydedin veya ekibinizle paylaşın.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "Gezinmeyi özelleştir",
   "personal": "Kişisel",
-  "accordion_navigation_control": "Akordeon kenar çubuğu gezinmesi",
-  "horizontal_navigation_bar": "Sekmeli Gezinme",
+  "accordion_navigation_control": "Kenar çubuğunda",
+  "horizontal_navigation_bar": "Sekmeler olarak",
   "show_limited_projects_on_sidebar": "Kenar çubuğunda sınırlı sayıda proje göster",
   "enter_number_of_projects": "Proje sayısını girin",
   "pin": "Sabitle",
@@ -668,7 +666,16 @@
       "not_found_title": "Sayfa bulunamadı",
       "not_found_description": "Bağlantı yanlış olabilir ya da sayfa taşınmış veya silinmiş olabilir.",
       "not_found_action": "Ana sayfaya git",
-      "archived_estimates_description": "Başvuru için saklanan önceki tahmin sistemleri. Artık kullanılmıyorlar."
+      "archived_estimates_description": "Başvuru için saklanan önceki tahmin sistemleri. Artık kullanılmıyorlar.",
+      "profile_title": "Profilinizi oluşturun.",
+      "upload_image": "Görsel yükle",
+      "change_image": "Görseli değiştir",
+      "name_placeholder": "Tam adınızı girin",
+      "name_max_length": "Ad en fazla 50 karakter olmalıdır.",
+      "invite_sign_up": "Ekibinizle işleri yönetmeye başlamak için bir hesap oluşturun.",
+      "invite_sign_in": "Ekibinizle işleri yönetmeye başlamak için giriş yapın.",
+      "oauth_sign_in": "{provider} ile giriş yap",
+      "oauth_sign_up": "{provider} ile kaydol"
     },
     "admin": {
       "open": "Hercules’u aç",
@@ -683,7 +690,8 @@
       "google": "Üyelerin Google hesaplarıyla Hercules’a giriş yapmasına veya kaydolmasına izin verin.",
       "github": "Üyelerin GitHub hesaplarıyla Hercules’a giriş yapmasına veya kaydolmasına izin verin.",
       "gitlab": "Üyelerin GitLab hesaplarıyla Hercules’a giriş yapmasına veya kaydolmasına izin verin.",
-      "gitea": "Üyelerin Gitea hesaplarıyla Hercules’a giriş yapmasına veya kaydolmasına izin verin."
+      "gitea": "Üyelerin Gitea hesaplarıyla Hercules’a giriş yapmasına veya kaydolmasına izin verin.",
+      "sign_in_description": "Buraya yalnızca örnek yöneticileri giriş yapabilir."
     }
   }
 }

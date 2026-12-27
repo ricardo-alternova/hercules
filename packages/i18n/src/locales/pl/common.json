@@ -153,8 +153,6 @@
   "pages": "Strony",
   "intake": "Zgłoszenia",
   "preview": "Podgląd",
-  "projects_and_issues": "Projekty i elementy pracy",
-  "projects_and_issues_description": "Włączaj lub wyłączaj te funkcje w projekcie.",
   "cycles_description": "Określ ramy czasowe pracy dla każdego projektu i dostosuj okres w razie potrzeby. Jeden cykl może trwać 2 tygodnie, a następny 1 tydzień.",
   "modules_description": "Organizuj pracę w podprojekty z dedykowanymi liderami i przypisanymi osobami.",
   "views_description": "Zapisz niestandardowe sortowania, filtry i opcje wyświetlania lub udostępnij je zespołowi.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "Dostosuj nawigację",
   "personal": "Osobiste",
-  "accordion_navigation_control": "Nawigacja boczna typu akordeon",
-  "horizontal_navigation_bar": "Nawigacja z zakładkami",
+  "accordion_navigation_control": "Na pasku bocznym",
+  "horizontal_navigation_bar": "Jako karty",
   "show_limited_projects_on_sidebar": "Pokaż ograniczoną liczbę projektów na pasku bocznym",
   "enter_number_of_projects": "Wprowadź liczbę projektów",
   "pin": "Przypnij",
@@ -668,7 +666,16 @@
       "not_found_title": "Nie znaleziono strony",
       "not_found_description": "Link może być błędny albo strona została przeniesiona lub usunięta.",
       "not_found_action": "Przejdź do strony głównej",
-      "archived_estimates_description": "Wcześniejsze systemy szacowania, zachowane do wglądu. Nie są już używane."
+      "archived_estimates_description": "Wcześniejsze systemy szacowania, zachowane do wglądu. Nie są już używane.",
+      "profile_title": "Utwórz swój profil.",
+      "upload_image": "Prześlij obraz",
+      "change_image": "Zmień obraz",
+      "name_placeholder": "Wpisz swoje imię i nazwisko",
+      "name_max_length": "Nazwa może mieć maksymalnie 50 znaków.",
+      "invite_sign_up": "Utwórz konto, aby zacząć zarządzać pracą z zespołem.",
+      "invite_sign_in": "Zaloguj się, aby zacząć zarządzać pracą z zespołem.",
+      "oauth_sign_in": "Zaloguj się przez {provider}",
+      "oauth_sign_up": "Zarejestruj się przez {provider}"
     },
     "admin": {
       "open": "Otwórz Hercules",
@@ -683,7 +690,8 @@
       "google": "Pozwól członkom logować się lub rejestrować w Hercules za pomocą konta Google.",
       "github": "Pozwól członkom logować się lub rejestrować w Hercules za pomocą konta GitHub.",
       "gitlab": "Pozwól członkom logować się lub rejestrować w Hercules za pomocą konta GitLab.",
-      "gitea": "Pozwól członkom logować się lub rejestrować w Hercules za pomocą konta Gitea."
+      "gitea": "Pozwól członkom logować się lub rejestrować w Hercules za pomocą konta Gitea.",
+      "sign_in_description": "Tutaj mogą logować się tylko administratorzy instancji."
     }
   }
 }

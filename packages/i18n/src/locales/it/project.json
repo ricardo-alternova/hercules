@@ -184,5 +184,13 @@
     "email": "Email",
     "joining_date": "Data di adesione",
     "role": "Ruolo"
+  },
+  "project": {
+    "features": {
+      "create_description": "Puoi modificarle in seguito nelle impostazioni del progetto.",
+      "updating": "Aggiornamento della funzionalità del progetto...",
+      "update_success": "Funzionalità del progetto aggiornata.",
+      "update_error": "Impossibile aggiornare la funzionalità del progetto. Riprova."
+    }
   }
 }

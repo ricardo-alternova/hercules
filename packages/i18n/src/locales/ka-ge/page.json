@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "მხოლოდ ნახვა",
         "loading_details": "ვერსიის დეტალები იტვირთება",
         "load_error_description": "ვერსიის ჩატვირთვა ვერ მოხერხდა. გთხოვთ, სცადოთ ხელახლა.",
         "list_error_description": "ვერსიის ისტორიის ჩატვირთვა ვერ მოხერხდა.",

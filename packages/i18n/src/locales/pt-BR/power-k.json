@@ -96,7 +96,7 @@
       "open_project_module": "Abrir um módulo",
       "nav_project_modules": "Ir para módulos",
       "open_project_view": "Abrir uma visualização do projeto",
-      "nav_project_views": "Ir para visualizações do projeto",
+      "nav_project_views": "Ir para visualizações",
       "nav_project_pages": "Ir para páginas",
       "nav_project_archives": "Ir para arquivos do projeto",
       "open_project_setting": "Abrir uma configuração do projeto",
@@ -160,8 +160,7 @@
     },
     "search_menu": {
       "no_results": "Nenhum resultado encontrado",
-      "clear_search": "Limpar pesquisa",
-      "search_commands": "Pesquisar comandos..."
+      "clear_search": "Limpar pesquisa"
     },
     "footer": {
       "workspace_level": "Nível do espaço de trabalho"

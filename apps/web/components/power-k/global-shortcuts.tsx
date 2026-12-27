@@ -80,5 +80,11 @@ export const GlobalShortcutsProvider = observer(function GlobalShortcutsProvider
     };
   }, [commandRegistry, togglePowerKModal]);
 
-  return <ShortcutsModal isOpen={isShortcutsListModalOpen} onClose={() => toggleShortcutsListModal(false)} />;
+  return (
+    <ShortcutsModal
+      context={context}
+      isOpen={isShortcutsListModalOpen}
+      onClose={() => toggleShortcutsListModal(false)}
+    />
+  );
 });

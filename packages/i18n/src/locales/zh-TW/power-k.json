@@ -96,7 +96,7 @@
       "open_project_module": "開啟模組",
       "nav_project_modules": "前往模組",
       "open_project_view": "開啟專案檢視",
-      "nav_project_views": "前往專案檢視",
+      "nav_project_views": "前往檢視",
       "nav_project_pages": "前往頁面",
       "nav_project_archives": "前往專案封存",
       "open_project_setting": "開啟專案設定",
@@ -160,8 +160,7 @@
     },
     "search_menu": {
       "no_results": "找不到結果",
-      "clear_search": "清除搜尋",
-      "search_commands": "搜尋指令…"
+      "clear_search": "清除搜尋"
     },
     "footer": {
       "workspace_level": "工作區層級"

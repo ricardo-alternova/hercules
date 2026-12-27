@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "閲覧のみ",
         "loading_details": "バージョンの詳細を読み込んでいます",
         "load_error_description": "バージョンを読み込めませんでした。もう一度お試しください。",
         "list_error_description": "バージョン履歴を読み込めませんでした。",

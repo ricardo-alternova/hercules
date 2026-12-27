@@ -153,8 +153,6 @@
   "pages": "Pages",
   "intake": "Intake",
   "preview": "Aperçu",
-  "projects_and_issues": "Projets et éléments de travail",
-  "projects_and_issues_description": "Activez ou désactivez ces éléments pour ce projet.",
   "cycles_description": "Définissez un cadre temporel pour chaque projet et ajustez la durée selon les besoins. Un cycle peut durer deux semaines, le suivant une semaine.",
   "modules_description": "Organisez le travail en sous-projets avec des responsables et des acteurs spécifiques.",
   "views_description": "Enregistrez des tris, filtres et options d’affichage personnalisés ou partagez-les avec votre équipe.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "Personnaliser la navigation",
   "personal": "Personnel",
-  "accordion_navigation_control": "Navigation latérale en accordéon",
-  "horizontal_navigation_bar": "Navigation par onglets",
+  "accordion_navigation_control": "Dans la barre latérale",
+  "horizontal_navigation_bar": "En onglets",
   "show_limited_projects_on_sidebar": "Afficher un nombre limité de projets dans la barre latérale",
   "enter_number_of_projects": "Entrez le nombre de projets",
   "pin": "Épingler",
@@ -668,7 +666,16 @@
       "not_found_title": "Page introuvable",
       "not_found_description": "Le lien est peut-être incorrect, ou la page a été déplacée ou supprimée.",
       "not_found_action": "Aller à l’accueil",
-      "archived_estimates_description": "Anciens systèmes d’estimation, conservés pour référence. Ils ne sont plus utilisés."
+      "archived_estimates_description": "Anciens systèmes d’estimation, conservés pour référence. Ils ne sont plus utilisés.",
+      "profile_title": "Créez votre profil.",
+      "upload_image": "Téléverser une image",
+      "change_image": "Changer d'image",
+      "name_placeholder": "Saisissez votre nom complet",
+      "name_max_length": "Le nom doit comporter au maximum 50 caractères.",
+      "invite_sign_up": "Créez un compte pour commencer à gérer le travail avec votre équipe.",
+      "invite_sign_in": "Connectez-vous pour commencer à gérer le travail avec votre équipe.",
+      "oauth_sign_in": "Se connecter avec {provider}",
+      "oauth_sign_up": "S'inscrire avec {provider}"
     },
     "admin": {
       "open": "Ouvrir Hercules",
@@ -683,7 +690,8 @@
       "google": "Autorisez les membres à se connecter ou à s’inscrire à Hercules avec leur compte Google.",
       "github": "Autorisez les membres à se connecter ou à s’inscrire à Hercules avec leur compte GitHub.",
       "gitlab": "Autorisez les membres à se connecter ou à s’inscrire à Hercules avec leur compte GitLab.",
-      "gitea": "Autorisez les membres à se connecter ou à s’inscrire à Hercules avec leur compte Gitea."
+      "gitea": "Autorisez les membres à se connecter ou à s’inscrire à Hercules avec leur compte Gitea.",
+      "sign_in_description": "Seuls les administrateurs de l'instance peuvent se connecter ici."
     }
   }
 }

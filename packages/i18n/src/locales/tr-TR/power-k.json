@@ -96,7 +96,7 @@
       "open_project_module": "Bir modül aç",
       "nav_project_modules": "Modüllere git",
       "open_project_view": "Bir proje görünümü aç",
-      "nav_project_views": "Proje görünümlerine git",
+      "nav_project_views": "Görünümlere git",
       "nav_project_pages": "Sayfalara git",
       "nav_project_archives": "Proje arşivlerine git",
       "open_project_setting": "Bir proje ayarı aç",
@@ -160,8 +160,7 @@
     },
     "search_menu": {
       "no_results": "Sonuç bulunamadı",
-      "clear_search": "Aramayı temizle",
-      "search_commands": "Komut ara..."
+      "clear_search": "Aramayı temizle"
     },
     "footer": {
       "workspace_level": "Çalışma alanı seviyesi"

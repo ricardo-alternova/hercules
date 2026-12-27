@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "Yalnızca görüntüleme",
         "loading_details": "Sürüm ayrıntıları yükleniyor",
         "load_error_description": "Sürüm yüklenemedi. Lütfen tekrar deneyin.",
         "list_error_description": "Sürüm geçmişi yüklenemedi.",

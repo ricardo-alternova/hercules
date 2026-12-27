@@ -26,15 +26,17 @@ import { useTranslation } from "@plane/i18n";
 // hooks
 import { usePowerK } from "@/hooks/store/use-power-k";
 // local imports
+import type { TPowerKContext } from "../../core/types";
 import { ShortcutRenderer } from "../renderer/shortcut";
 
 type Props = {
+  context: TPowerKContext;
   isOpen: boolean;
   onClose: () => void;
 };
 
 export const ShortcutsModal = observer(function ShortcutsModal(props: Props) {
-  const { isOpen, onClose } = props;
+  const { context, isOpen, onClose } = props;
   // states
   const [query, setQuery] = useState("");
   // plane hooks
@@ -42,8 +44,23 @@ export const ShortcutsModal = observer(function ShortcutsModal(props: Props) {
   // store hooks
   const { commandRegistry } = usePowerK();
 
-  // Get all commands from registry
-  const allCommandsWithShortcuts = commandRegistry.getAllCommandsWithShortcuts();
+  // The commands whose keys work here: the shortcut handler binds each key to the last visible command
+  // that has it, and runs it only when enabled, so list each key once, for that command, when enabled.
+  const visibleCommands = commandRegistry
+    .getVisibleCommands(context)
+    .filter((command) => command.shortcut || command.keySequence || command.modifierShortcut);
+  const commandsHereWithShortcuts = visibleCommands.filter(
+    (command, index) =>
+      !visibleCommands
+        .slice(index + 1)
+        .some(
+          (later) =>
+            (command.keySequence && later.keySequence === command.keySequence) ||
+            (command.shortcut && later.shortcut === command.shortcut) ||
+            (command.modifierShortcut && later.modifierShortcut === command.modifierShortcut)
+        ) &&
+      (!command.isEnabled || command.isEnabled(context))
+  );
 
   const handleClose = () => {
     onClose();
@@ -94,7 +111,7 @@ export const ShortcutsModal = observer(function ShortcutsModal(props: Props) {
               />
             </InputGroup>
             <DialogBody tabIndex={0}>
-              <ShortcutRenderer searchQuery={query} commands={allCommandsWithShortcuts} />
+              <ShortcutRenderer searchQuery={query} commands={commandsHereWithShortcuts} />
             </DialogBody>
           </DialogMain>
         </div>

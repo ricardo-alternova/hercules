@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "Pouze pro čtení",
         "loading_details": "Načítání podrobností verze",
         "load_error_description": "Verzi se nepodařilo načíst. Zkuste to prosím znovu.",
         "list_error_description": "Historii verzí se nepodařilo načíst.",

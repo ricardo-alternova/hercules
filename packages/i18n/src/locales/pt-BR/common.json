@@ -153,8 +153,6 @@
   "pages": "Páginas",
   "intake": "Admissão",
   "preview": "Visualização",
-  "projects_and_issues": "Projetos e itens de trabalho",
-  "projects_and_issues_description": "Ative ou desative estes neste projeto.",
   "cycles_description": "Defina o tempo de trabalho por projeto e ajuste o período conforme necessário. Um ciclo pode durar 2 semanas, o próximo 1 semana.",
   "modules_description": "Organize o trabalho em subprojetos com líderes e responsáveis dedicados.",
   "views_description": "Salve classificações, filtros e opções de exibição personalizadas ou compartilhe com sua equipe.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "Personalizar navegação",
   "personal": "Pessoal",
-  "accordion_navigation_control": "Navegação lateral em acordeão",
-  "horizontal_navigation_bar": "Navegação em abas",
+  "accordion_navigation_control": "Na barra lateral",
+  "horizontal_navigation_bar": "Como abas",
   "show_limited_projects_on_sidebar": "Mostrar projetos limitados na barra lateral",
   "enter_number_of_projects": "Informe o número de projetos",
   "pin": "Fixar",
@@ -668,7 +666,16 @@
       "not_found_title": "Página não encontrada",
       "not_found_description": "O link pode estar errado, ou a página foi movida ou excluída.",
       "not_found_action": "Ir para a página inicial",
-      "archived_estimates_description": "Sistemas de estimativa anteriores, mantidos para referência. Não estão mais em uso."
+      "archived_estimates_description": "Sistemas de estimativa anteriores, mantidos para referência. Não estão mais em uso.",
+      "profile_title": "Crie seu perfil.",
+      "upload_image": "Enviar imagem",
+      "change_image": "Alterar imagem",
+      "name_placeholder": "Digite seu nome completo",
+      "name_max_length": "O nome deve ter no máximo 50 caracteres.",
+      "invite_sign_up": "Crie uma conta para começar a gerenciar o trabalho com sua equipe.",
+      "invite_sign_in": "Entre para começar a gerenciar o trabalho com sua equipe.",
+      "oauth_sign_in": "Entrar com {provider}",
+      "oauth_sign_up": "Cadastrar-se com {provider}"
     },
     "admin": {
       "open": "Abrir Hercules",
@@ -683,7 +690,8 @@
       "google": "Permita que os membros entrem ou se cadastrem no Hercules com suas contas do Google.",
       "github": "Permita que os membros entrem ou se cadastrem no Hercules com suas contas do GitHub.",
       "gitlab": "Permita que os membros entrem ou se cadastrem no Hercules com suas contas do GitLab.",
-      "gitea": "Permita que os membros entrem ou se cadastrem no Hercules com suas contas do Gitea."
+      "gitea": "Permita que os membros entrem ou se cadastrem no Hercules com suas contas do Gitea.",
+      "sign_in_description": "Somente administradores da instância podem entrar aqui."
     }
   }
 }

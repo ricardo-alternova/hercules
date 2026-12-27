@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "仅查看",
         "loading_details": "正在加载版本详情",
         "load_error_description": "无法加载该版本。请重试。",
         "list_error_description": "无法加载版本历史。",

@@ -42,20 +42,36 @@ export const PageVersionsOverlay = observer(function PageVersionsOverlay(props: 
   const isOpen = !!activeVersion;
   // translation
   const { t } = useTranslation();
-  // focus: move into the panel when a version opens, give it back to the control that opened it on close
+  // focus: move into the panel when a version opens, give it back to the control that opened it on close.
+  // From a bookmarked URL, or once the opener has gone, the version's history row takes it, and when the
+  // whole pane closed, the pane's open button.
   const panelRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const openPaneLabel = t("page_navigation_pane.open_button"); // nosemgrep: typescript.react.portability.i18next.i18next-key-format
+  const lastVersionRef = useRef<string | null>(null);
   useEffect(() => {
     if (isOpen) {
+      lastVersionRef.current = activeVersion;
       if (!returnFocusRef.current && document.activeElement instanceof HTMLElement)
         returnFocusRef.current = document.activeElement;
       panelRef.current?.focus({ preventScroll: true });
       return;
     }
     const opener = returnFocusRef.current;
+    const version = lastVersionRef.current;
     returnFocusRef.current = null;
-    if (opener?.isConnected) opener.focus({ preventScroll: true });
-  }, [isOpen, activeVersion]);
+    lastVersionRef.current = null;
+    if (!version) return;
+    const fallback = () =>
+      document.querySelector<HTMLElement>(
+        `a[href*="${PAGE_NAVIGATION_PANE_VERSION_QUERY_PARAM}=${CSS.escape(version)}"]`
+      ) ??
+      Array.from(document.querySelectorAll<HTMLElement>(`button[aria-label="${CSS.escape(openPaneLabel)}"]`)).find(
+        (button) => button.offsetParent !== null
+      );
+    const target = opener?.isConnected && opener !== document.body ? opener : fallback();
+    target?.focus({ preventScroll: true });
+  }, [isOpen, activeVersion, openPaneLabel]);
 
   const handleClose = useCallback(() => {
     const updatedRoute = updateQueryParams({
@@ -64,6 +80,14 @@ export const PageVersionsOverlay = observer(function PageVersionsOverlay(props: 
     router.push(updatedRoute);
   }, [router, updateQueryParams]);
 
+  // Escape closes the open version, unless it comes from a menu or dialog opened inside the panel
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Escape" || event.defaultPrevented || !isOpen) return;
+    if (event.target instanceof Element && event.target.closest('[role="menu"], [role="dialog"], [role="listbox"]'))
+      return;
+    handleClose();
+  };
+
   return (
     <div
       ref={panelRef}
@@ -71,6 +95,7 @@ export const PageVersionsOverlay = observer(function PageVersionsOverlay(props: 
       aria-label={t(PAGE_NAVIGATION_PANE_TABS_LIST.version_history.i18n_label)}
       tabIndex={-1}
       inert={!isOpen}
+      onKeyDown={handleKeyDown}
       className={cn(
         "pointer-events-none absolute inset-0 z-[16] flex h-full overflow-hidden bg-surface-1 opacity-0 transition-opacity outline-none",
         {

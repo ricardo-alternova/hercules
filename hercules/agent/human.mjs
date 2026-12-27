@@ -261,6 +261,9 @@ try {
     if (await page.locator("[inert] :focus, [inert]:focus").count()) {
       throw new Error("EXIT FAIL product: focus entered inert content");
     }
+    if (await page.locator("#drag-handle:focus").count()) {
+      throw new Error("EXIT FAIL product: the editor's drag handle is a Tab stop");
+    }
   }
   if (!(await page.locator("[inert] .ProseMirror").count())) {
     throw new Error("EXIT FAIL product: version history leaves the editor interactive");
@@ -269,6 +272,30 @@ try {
   await current.press("Enter");
   await opener.and(page.locator(":focus")).waitFor();
   await panel.and(page.locator("[inert]")).waitFor({ state: "attached" });
+  // From a bookmarked version URL, Escape closes the version and focus goes to its history row.
+  const versionURL = new URL(await opener.getAttribute("href"), base);
+  const row = page.locator(`a[href*="version=${versionURL.searchParams.get("version")}"]`);
+  await page.goto(versionURL.href, { waitUntil: "domcontentloaded" });
+  await panel.and(page.locator(":focus")).waitFor();
+  await page.keyboard.press("Escape");
+  await row
+    .and(page.locator(":focus"))
+    .waitFor()
+    .catch(() => {
+      throw new Error("EXIT FAIL product: closing a bookmarked version does not focus its history row");
+    });
+  // Closing the whole pane from an open version gives focus to the pane's open button.
+  await page.keyboard.press("Enter");
+  await panel.and(page.locator(":focus")).waitFor();
+  await page.getByRole("button", { name: "Close navigation pane", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await page
+    .getByRole("button", { name: "Open navigation pane", exact: true })
+    .and(page.locator(":focus"))
+    .waitFor()
+    .catch(() => {
+      throw new Error("EXIT FAIL product: closing the navigation pane does not focus its open button");
+    });
   console.error("PASS version history keyboard walk");
   if (outside.size) throw new Error("the browser requested a non-loopback URL");
   console.log("EDITED");

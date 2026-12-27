@@ -96,7 +96,7 @@
       "open_project_module": "Отвори модул",
       "nav_project_modules": "Към модулите",
       "open_project_view": "Отвори изглед на проект",
-      "nav_project_views": "Към изгледите на проекта",
+      "nav_project_views": "Към изгледите",
       "nav_project_pages": "Към страниците",
       "nav_project_archives": "Към архивите на проекта",
       "open_project_setting": "Отвори настройка на проекта",
@@ -160,8 +160,7 @@
     },
     "search_menu": {
       "no_results": "Няма намерени резултати",
-      "clear_search": "Изчисти търсенето",
-      "search_commands": "Търсете команди..."
+      "clear_search": "Изчисти търсенето"
     },
     "footer": {
       "workspace_level": "Ниво работно пространство"

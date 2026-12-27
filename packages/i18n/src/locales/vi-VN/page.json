@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "Chỉ xem",
         "loading_details": "Đang tải chi tiết phiên bản",
         "load_error_description": "Không thể tải phiên bản. Vui lòng thử lại.",
         "list_error_description": "Không thể tải lịch sử phiên bản.",

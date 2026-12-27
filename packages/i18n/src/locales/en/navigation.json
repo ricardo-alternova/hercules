@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "Set as default",
-      "clear_default": "Clear default",
+      "set_default": "Open project on this tab",
+      "clear_default": "Open project on Work items",
       "hide": "Hide in More menu"
     },
     "customize": {

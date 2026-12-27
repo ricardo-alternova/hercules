@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "Alleen bekijken",
         "loading_details": "Versiegegevens laden",
         "load_error_description": "De versie kon niet worden geladen. Probeer het opnieuw.",
         "list_error_description": "De versiegeschiedenis kon niet worden geladen.",

@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "Als Standard festlegen",
-      "clear_default": "Standard entfernen",
+      "set_default": "Projekt auf diesem Tab öffnen",
+      "clear_default": "Projekt auf Arbeitselemente öffnen",
       "hide": "Im Menü „Mehr“ ausblenden"
     },
     "customize": {

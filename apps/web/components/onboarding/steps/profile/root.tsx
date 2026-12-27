@@ -140,7 +140,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-10">
       {/* Header */}
-      <CommonOnboardingHeader title="Create your profile." description={t("brand.web.profile_description")} />
+      <CommonOnboardingHeader title={t("brand.web.profile_title")} description={t("brand.web.profile_description")} />
 
       {/* Profile Picture Section */}
       <Controller
@@ -165,7 +165,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
             className="flex rounded-full"
             type="button"
             onClick={() => setIsImageUploadModalOpen(true)}
-            aria-label={userAvatar ? "Change image" : "Upload image"}
+            aria-label={userAvatar ? t("brand.web.change_image") : t("brand.web.upload_image")}
           >
             <Avatar
               size="2xl"
@@ -183,7 +183,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
             onClick={() => setIsImageUploadModalOpen(true)}
             icon={<Icon icon={ImageOutline} />}
             iconPosition="start"
-            label={userAvatar ? "Change image" : "Upload image"}
+            label={userAvatar ? t("brand.web.change_image") : t("brand.web.upload_image")}
           />
         </div>
         <div className="flex w-full flex-col gap-6">
@@ -192,11 +192,11 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
             control={control}
             name="first_name"
             rules={{
-              required: "Name is required",
+              required: t("name_is_required"), // nosemgrep: typescript.react.portability.i18next.i18next-key-format
               validate: validatePersonName,
               maxLength: {
                 value: 50,
-                message: "Name must be within 50 characters.",
+                message: t("brand.web.name_max_length"),
               },
             }}
             render={({ field: { value, onChange, ref } }) => (
@@ -207,13 +207,13 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
                 size="xl"
                 orientation="vertical"
                 type="text"
-                label="Name"
+                label={t("name")} // nosemgrep: typescript.react.portability.i18next.i18next-key-format
                 required
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 // oxlint-disable-next-line jsx-a11y/no-autofocus -- Preserve focus on the first field of the profile step.
                 autoFocus
-                placeholder="Enter your full name"
+                placeholder={t("brand.web.name_placeholder")}
                 autoComplete="on"
                 error={errors.first_name?.message}
               />
@@ -229,7 +229,14 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
           )}
         </div>
         {/* Continue Button */}
-        <Button variant="primary" type="submit" stretch="full" size="lg" disabled={isButtonDisabled} label="Continue" />
+        <Button
+          variant="primary"
+          type="submit"
+          stretch="full"
+          size="lg"
+          disabled={isButtonDisabled}
+          label={t("common.continue")} // nosemgrep: typescript.react.portability.i18next.i18next-key-format
+        />
       </div>
     </form>
   );

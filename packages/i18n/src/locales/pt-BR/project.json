@@ -184,5 +184,13 @@
     "email": "E-mail",
     "joining_date": "Data de entrada",
     "role": "Cargo"
+  },
+  "project": {
+    "features": {
+      "create_description": "Você pode alterar isso depois nas configurações do projeto.",
+      "updating": "Atualizando o recurso do projeto...",
+      "update_success": "Recurso do projeto atualizado.",
+      "update_error": "Não foi possível atualizar o recurso do projeto. Tente novamente."
+    }
   }
 }

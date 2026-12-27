@@ -184,5 +184,13 @@
     "email": "Email",
     "joining_date": "Ngày tham gia",
     "role": "Vai trò"
+  },
+  "project": {
+    "features": {
+      "create_description": "Bạn có thể thay đổi các mục này sau trong cài đặt dự án.",
+      "updating": "Đang cập nhật tính năng dự án...",
+      "update_success": "Đã cập nhật tính năng dự án.",
+      "update_error": "Không thể cập nhật tính năng dự án. Vui lòng thử lại."
+    }
   }
 }

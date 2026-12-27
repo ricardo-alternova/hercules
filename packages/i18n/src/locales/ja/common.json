@@ -153,8 +153,6 @@
   "pages": "ページ",
   "intake": "Intake",
   "preview": "プレビュー",
-  "projects_and_issues": "プロジェクトと作業項目",
-  "projects_and_issues_description": "このプロジェクトでオン/オフを切り替えます。",
   "cycles_description": "プロジェクトごとに作業の時間枠を設定し、必要に応じて期間を調整します。1サイクルは2週間、次は1週間でもかまいません。",
   "modules_description": "専任のリーダーと担当者を持つサブプロジェクトに作業を整理します。",
   "views_description": "カスタムの並び替え、フィルター、表示オプションを保存するか、チームと共有します。",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "ナビゲーションをカスタマイズ",
   "personal": "個人",
-  "accordion_navigation_control": "アコーディオン形式のサイドバーナビゲーション",
-  "horizontal_navigation_bar": "タブ形式のナビゲーション",
+  "accordion_navigation_control": "サイドバー内",
+  "horizontal_navigation_bar": "タブとして",
   "show_limited_projects_on_sidebar": "サイドバーに表示するプロジェクトを制限",
   "enter_number_of_projects": "プロジェクト数を入力",
   "pin": "ピン留め",
@@ -668,7 +666,16 @@
       "not_found_title": "ページが見つかりません",
       "not_found_description": "リンクが間違っているか、ページが移動または削除された可能性があります。",
       "not_found_action": "ホームに移動",
-      "archived_estimates_description": "以前の見積もりシステムです。参照用に残されており、現在は使用されていません。"
+      "archived_estimates_description": "以前の見積もりシステムです。参照用に残されており、現在は使用されていません。",
+      "profile_title": "プロフィールを作成しましょう。",
+      "upload_image": "画像をアップロード",
+      "change_image": "画像を変更",
+      "name_placeholder": "氏名を入力",
+      "name_max_length": "名前は50文字以内で入力してください。",
+      "invite_sign_up": "アカウントを作成して、チームで作業の管理を始めましょう。",
+      "invite_sign_in": "ログインして、チームで作業の管理を始めましょう。",
+      "oauth_sign_in": "{provider}でサインイン",
+      "oauth_sign_up": "{provider}でサインアップ"
     },
     "admin": {
       "open": "Hercules を開く",
@@ -683,7 +690,8 @@
       "google": "メンバーが Google アカウントで Hercules にログインまたは登録できるようにします。",
       "github": "メンバーが GitHub アカウントで Hercules にログインまたは登録できるようにします。",
       "gitlab": "メンバーが GitLab アカウントで Hercules にログインまたは登録できるようにします。",
-      "gitea": "メンバーが Gitea アカウントで Hercules にログインまたは登録できるようにします。"
+      "gitea": "メンバーが Gitea アカウントで Hercules にログインまたは登録できるようにします。",
+      "sign_in_description": "ここにサインインできるのはインスタンス管理者のみです。"
     }
   }
 }

@@ -153,8 +153,6 @@
   "pages": "페이지",
   "intake": "접수",
   "preview": "미리보기",
-  "projects_and_issues": "프로젝트 및 작업 항목",
-  "projects_and_issues_description": "이 프로젝트에서 이들을 켜거나 끕니다.",
   "cycles_description": "프로젝트별로 작업 시간을 설정하고 필요에 따라 기간을 조정하세요. 한 주기는 2주일일 수 있고, 다음은 1주일일 수 있습니다.",
   "modules_description": "작업을 전담 리더와 담당자가 있는 하위 프로젝트로 구성하세요.",
   "views_description": "사용자 정의 정렬, 필터 및 표시 옵션을 저장하거나 팀과 공유하세요.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "내비게이션 사용자 지정",
   "personal": "개인",
-  "accordion_navigation_control": "아코디언 사이드바 내비게이션",
-  "horizontal_navigation_bar": "탭 내비게이션",
+  "accordion_navigation_control": "사이드바에",
+  "horizontal_navigation_bar": "탭으로",
   "show_limited_projects_on_sidebar": "사이드바에 제한된 프로젝트 표시",
   "enter_number_of_projects": "프로젝트 수 입력",
   "pin": "고정",
@@ -668,7 +666,16 @@
       "not_found_title": "페이지를 찾을 수 없습니다",
       "not_found_description": "링크가 잘못되었거나 페이지가 이동 또는 삭제되었을 수 있습니다.",
       "not_found_action": "홈으로 이동",
-      "archived_estimates_description": "참고용으로 보관된 이전 추정 시스템입니다. 더 이상 사용되지 않습니다."
+      "archived_estimates_description": "참고용으로 보관된 이전 추정 시스템입니다. 더 이상 사용되지 않습니다.",
+      "profile_title": "프로필을 만드세요.",
+      "upload_image": "이미지 업로드",
+      "change_image": "이미지 변경",
+      "name_placeholder": "전체 이름 입력",
+      "name_max_length": "이름은 50자 이내여야 합니다.",
+      "invite_sign_up": "계정을 만들고 팀과 함께 작업 관리를 시작하세요.",
+      "invite_sign_in": "로그인하고 팀과 함께 작업 관리를 시작하세요.",
+      "oauth_sign_in": "{provider}(으)로 로그인",
+      "oauth_sign_up": "{provider}(으)로 가입"
     },
     "admin": {
       "open": "Hercules 열기",
@@ -683,7 +690,8 @@
       "google": "멤버가 Google 계정으로 Hercules에 로그인하거나 가입할 수 있도록 허용합니다.",
       "github": "멤버가 GitHub 계정으로 Hercules에 로그인하거나 가입할 수 있도록 허용합니다.",
       "gitlab": "멤버가 GitLab 계정으로 Hercules에 로그인하거나 가입할 수 있도록 허용합니다.",
-      "gitea": "멤버가 Gitea 계정으로 Hercules에 로그인하거나 가입할 수 있도록 허용합니다."
+      "gitea": "멤버가 Gitea 계정으로 Hercules에 로그인하거나 가입할 수 있도록 허용합니다.",
+      "sign_in_description": "인스턴스 관리자만 여기에서 로그인할 수 있습니다."
     }
   }
 }

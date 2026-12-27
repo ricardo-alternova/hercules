@@ -96,7 +96,7 @@
       "open_project_module": "Mở một mô-đun",
       "nav_project_modules": "Đi đến mô-đun",
       "open_project_view": "Mở một chế độ xem dự án",
-      "nav_project_views": "Đi đến chế độ xem dự án",
+      "nav_project_views": "Đi đến chế độ xem",
       "nav_project_pages": "Đi đến trang",
       "nav_project_archives": "Đi đến lưu trữ dự án",
       "open_project_setting": "Mở một cài đặt dự án",
@@ -160,8 +160,7 @@
     },
     "search_menu": {
       "no_results": "Không tìm thấy kết quả",
-      "clear_search": "Xóa tìm kiếm",
-      "search_commands": "Tìm kiếm lệnh..."
+      "clear_search": "Xóa tìm kiếm"
     },
     "footer": {
       "workspace_level": "Cấp không gian làm việc"

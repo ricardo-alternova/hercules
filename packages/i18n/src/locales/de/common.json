@@ -153,8 +153,6 @@
   "pages": "Seiten",
   "intake": "Eingang",
   "preview": "Vorschau",
-  "projects_and_issues": "Projekte und Arbeitselemente",
-  "projects_and_issues_description": "Aktivieren oder deaktivieren Sie diese Funktionen im Projekt.",
   "cycles_description": "Zeitlich begrenzen Sie die Arbeit pro Projekt und passen Sie den Zeitraum bei Bedarf an. Ein Zyklus kann 2 Wochen dauern, der nächste nur 1 Woche.",
   "modules_description": "Organisieren Sie die Arbeit in Unterprojekte mit eigenen Leitern und Zuständigen.",
   "views_description": "Speichern Sie benutzerdefinierte Sortierungen, Filter und Anzeigeoptionen oder teilen Sie sie mit Ihrem Team.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "Navigation anpassen",
   "personal": "Persönlich",
-  "accordion_navigation_control": "Akkordeon-Seitenleistennavigation",
-  "horizontal_navigation_bar": "Tab-Navigation",
+  "accordion_navigation_control": "In der Seitenleiste",
+  "horizontal_navigation_bar": "Als Tabs",
   "show_limited_projects_on_sidebar": "Begrenzte Anzahl von Projekten in der Seitenleiste anzeigen",
   "enter_number_of_projects": "Anzahl der Projekte eingeben",
   "pin": "Anheften",
@@ -668,7 +666,16 @@
       "not_found_title": "Seite nicht gefunden",
       "not_found_description": "Der Link ist vielleicht falsch, oder die Seite wurde verschoben oder gelöscht.",
       "not_found_action": "Zur Startseite",
-      "archived_estimates_description": "Frühere Schätzsysteme, zum Nachschlagen aufbewahrt. Sie werden nicht mehr verwendet."
+      "archived_estimates_description": "Frühere Schätzsysteme, zum Nachschlagen aufbewahrt. Sie werden nicht mehr verwendet.",
+      "profile_title": "Erstelle dein Profil.",
+      "upload_image": "Bild hochladen",
+      "change_image": "Bild ändern",
+      "name_placeholder": "Gib deinen vollständigen Namen ein",
+      "name_max_length": "Der Name darf höchstens 50 Zeichen lang sein.",
+      "invite_sign_up": "Erstelle ein Konto, um die Arbeit mit deinem Team zu organisieren.",
+      "invite_sign_in": "Melde dich an, um die Arbeit mit deinem Team zu organisieren.",
+      "oauth_sign_in": "Mit {provider} anmelden",
+      "oauth_sign_up": "Mit {provider} registrieren"
     },
     "admin": {
       "open": "Hercules öffnen",
@@ -683,7 +690,8 @@
       "google": "Erlaube Mitgliedern die Anmeldung oder Registrierung bei Hercules mit ihrem Google-Konto.",
       "github": "Erlaube Mitgliedern die Anmeldung oder Registrierung bei Hercules mit ihrem GitHub-Konto.",
       "gitlab": "Erlaube Mitgliedern die Anmeldung oder Registrierung bei Hercules mit ihrem GitLab-Konto.",
-      "gitea": "Erlaube Mitgliedern die Anmeldung oder Registrierung bei Hercules mit ihrem Gitea-Konto."
+      "gitea": "Erlaube Mitgliedern die Anmeldung oder Registrierung bei Hercules mit ihrem Gitea-Konto.",
+      "sign_in_description": "Nur Instanzadministratoren können sich hier anmelden."
     }
   }
 }

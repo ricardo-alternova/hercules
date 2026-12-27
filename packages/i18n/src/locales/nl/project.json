@@ -184,5 +184,13 @@
     "email": "E-mail",
     "joining_date": "Datum van toetreden",
     "role": "Rol"
+  },
+  "project": {
+    "features": {
+      "create_description": "Je kunt dit later wijzigen in de projectinstellingen.",
+      "updating": "Projectfunctie bijwerken...",
+      "update_success": "Projectfunctie bijgewerkt.",
+      "update_error": "De projectfunctie kon niet worden bijgewerkt. Probeer het opnieuw."
+    }
   }
 }

@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "Imposta come predefinita",
-      "clear_default": "Rimuovi predefinita",
+      "set_default": "Apri il progetto su questa scheda",
+      "clear_default": "Apri il progetto su Elementi di lavoro",
       "hide": "Nascondi nel menu Altro"
     },
     "customize": {

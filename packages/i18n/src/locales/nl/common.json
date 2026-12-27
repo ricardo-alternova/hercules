@@ -153,8 +153,6 @@
   "pages": "Pagina's",
   "intake": "Intake",
   "preview": "Voorbeeld",
-  "projects_and_issues": "Projecten en werkitems",
-  "projects_and_issues_description": "Schakel deze in of uit voor dit project.",
   "cycles_description": "Verdeel werk in tijdvakken per project en pas de periode aan waar nodig. De ene cyclus kan 2 weken zijn, de volgende 1 week.",
   "modules_description": "Organiseer werk in subprojecten met eigen leads en toegewezenen.",
   "views_description": "Sla aangepaste sorteringen, filters en weergaveopties op of deel ze met je team.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "Navigatie aanpassen",
   "personal": "Persoonlijk",
-  "accordion_navigation_control": "Accordeon-zijbalknavigatie",
-  "horizontal_navigation_bar": "Navigatie met tabbladen",
+  "accordion_navigation_control": "In de zijbalk",
+  "horizontal_navigation_bar": "Als tabbladen",
   "show_limited_projects_on_sidebar": "Beperkt aantal projecten in zijbalk tonen",
   "enter_number_of_projects": "Voer aantal projecten in",
   "pin": "Vastmaken",
@@ -668,7 +666,16 @@
       "not_found_title": "Pagina niet gevonden",
       "not_found_description": "De link is misschien onjuist, of de pagina is verplaatst of verwijderd.",
       "not_found_action": "Ga naar home",
-      "archived_estimates_description": "Eerdere schattingssystemen, bewaard ter referentie. Ze worden niet meer gebruikt."
+      "archived_estimates_description": "Eerdere schattingssystemen, bewaard ter referentie. Ze worden niet meer gebruikt.",
+      "profile_title": "Maak je profiel aan.",
+      "upload_image": "Afbeelding uploaden",
+      "change_image": "Afbeelding wijzigen",
+      "name_placeholder": "Vul je volledige naam in",
+      "name_max_length": "De naam mag maximaal 50 tekens lang zijn.",
+      "invite_sign_up": "Maak een account aan om samen met je team werk te beheren.",
+      "invite_sign_in": "Log in om samen met je team werk te beheren.",
+      "oauth_sign_in": "Inloggen met {provider}",
+      "oauth_sign_up": "Registreren met {provider}"
     },
     "admin": {
       "open": "Hercules openen",
@@ -683,7 +690,8 @@
       "google": "Sta leden toe zich met hun Google-account bij Hercules aan te melden of te registreren.",
       "github": "Sta leden toe zich met hun GitHub-account bij Hercules aan te melden of te registreren.",
       "gitlab": "Sta leden toe zich met hun GitLab-account bij Hercules aan te melden of te registreren.",
-      "gitea": "Sta leden toe zich met hun Gitea-account bij Hercules aan te melden of te registreren."
+      "gitea": "Sta leden toe zich met hun Gitea-account bij Hercules aan te melden of te registreren.",
+      "sign_in_description": "Alleen instantiebeheerders kunnen hier inloggen."
     }
   }
 }

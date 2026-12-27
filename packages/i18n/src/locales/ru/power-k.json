@@ -96,7 +96,7 @@
       "open_project_module": "Открыть модуль",
       "nav_project_modules": "Перейти к модулям",
       "open_project_view": "Открыть представление проекта",
-      "nav_project_views": "Перейти к представлениям проекта",
+      "nav_project_views": "Перейти к представлениям",
       "nav_project_pages": "Перейти к страницам",
       "nav_project_archives": "Перейти в архивы проекта",
       "open_project_setting": "Открыть настройку проекта",
@@ -160,8 +160,7 @@
     },
     "search_menu": {
       "no_results": "Ничего не найдено",
-      "clear_search": "Очистить поиск",
-      "search_commands": "Поиск команд..."
+      "clear_search": "Очистить поиск"
     },
     "footer": {
       "workspace_level": "Уровень рабочего пространства"

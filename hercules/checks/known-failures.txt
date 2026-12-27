@@ -1801,7 +1801,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/project/settings/control-section.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/project/settings/control-section.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/project/settings/features-list.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/project/settings/features-list.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/project/settings/member-columns.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/project/settings/member-columns.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/project/settings/member-columns.tsx

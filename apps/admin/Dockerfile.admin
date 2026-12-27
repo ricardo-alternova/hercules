@@ -6,6 +6,10 @@ ENV TURBO_TELEMETRY_DISABLED=1
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PNPM_HOME/bin:$PATH"
 ENV CI=1
+# Corepack keeps the pinned pnpm in a BuildKit cache, so builds after the first fetch nothing for it;
+# pnpm 11 reads its update check setting from pnpm_config_*, not npm_config_*
+ENV COREPACK_HOME=/corepack
+ENV pnpm_config_update_notifier=false
 
 RUN corepack enable pnpm
 
@@ -13,7 +17,7 @@ RUN corepack enable pnpm
 
 FROM base AS builder
 
-RUN pnpm add -g turbo@2.10.11
+RUN --mount=type=cache,id=corepack,target=/corepack pnpm add -g turbo@2.10.11
 
 COPY . .
 
@@ -61,11 +65,11 @@ COPY --from=builder /app/out/full/ .
 COPY turbo.json turbo.json
 
 # Fetch dependencies to cache store, then install offline with dev deps
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch --store-dir=/pnpm/store
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store CI=true pnpm install --offline --frozen-lockfile --store-dir=/pnpm/store --prod=false
+RUN --mount=type=cache,id=corepack,target=/corepack --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch --store-dir=/pnpm/store
+RUN --mount=type=cache,id=corepack,target=/corepack --mount=type=cache,id=pnpm-store,target=/pnpm/store CI=true pnpm install --offline --frozen-lockfile --store-dir=/pnpm/store --prod=false
 
 # Build only the admin package
-RUN pnpm turbo run build --filter=admin
+RUN --mount=type=cache,id=corepack,target=/corepack pnpm turbo run build --filter=admin
 
 # *****************************************************************************
 # STAGE 3: Serve with Caddy

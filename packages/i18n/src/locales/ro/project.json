@@ -184,5 +184,13 @@
     "email": "Email",
     "joining_date": "Data înscrierii",
     "role": "Rol"
+  },
+  "project": {
+    "features": {
+      "create_description": "Le poți schimba mai târziu din setările proiectului.",
+      "updating": "Se actualizează funcționalitatea proiectului...",
+      "update_success": "Funcționalitatea proiectului a fost actualizată.",
+      "update_error": "Funcționalitatea proiectului nu a putut fi actualizată. Încearcă din nou."
+    }
   }
 }

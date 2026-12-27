@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "Nastavit jako výchozí",
-      "clear_default": "Zrušit výchozí",
+      "set_default": "Otevírat projekt na této záložce",
+      "clear_default": "Otevírat projekt na Pracovních položkách",
       "hide": "Skrýt v nabídce Více"
     },
     "customize": {

@@ -184,5 +184,13 @@
     "email": "E-posta",
     "joining_date": "Katılma tarihi",
     "role": "Rol"
+  },
+  "project": {
+    "features": {
+      "create_description": "Bunları daha sonra proje ayarlarından değiştirebilirsiniz.",
+      "updating": "Proje özelliği güncelleniyor...",
+      "update_success": "Proje özelliği güncellendi.",
+      "update_error": "Proje özelliği güncellenemedi. Lütfen tekrar deneyin."
+    }
   }
 }

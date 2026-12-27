@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "View only",
         "loading_details": "Loading version details",
         "load_error_description": "The version could not be loaded. Please try again.",
         "list_error_description": "The version history could not be loaded.",

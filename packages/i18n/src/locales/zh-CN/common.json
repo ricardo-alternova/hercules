@@ -153,8 +153,6 @@
   "pages": "页面",
   "intake": "收集",
   "preview": "预览",
-  "projects_and_issues": "项目和工作项",
-  "projects_and_issues_description": "在此项目中开启或关闭这些功能。",
   "cycles_description": "为每个项目设置时间框，并根据需要调整周期。一个周期可以是两周，下一个周期是一周。",
   "modules_description": "将工作组织为子项目，并指定专门的负责人和受理人。",
   "views_description": "保存自定义排序、筛选和显示选项，或与团队共享。",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "自定义导航",
   "personal": "个人",
-  "accordion_navigation_control": "折叠侧边栏导航",
-  "horizontal_navigation_bar": "标签式导航",
+  "accordion_navigation_control": "在侧边栏中",
+  "horizontal_navigation_bar": "作为标签页",
   "show_limited_projects_on_sidebar": "在侧边栏显示有限数量的项目",
   "enter_number_of_projects": "输入项目数量",
   "pin": "置顶",
@@ -668,7 +666,16 @@
       "not_found_title": "页面未找到",
       "not_found_description": "链接可能有误，或页面已被移动或删除。",
       "not_found_action": "转到主页",
-      "archived_estimates_description": "以前的估算系统，保留供参考，已不再使用。"
+      "archived_estimates_description": "以前的估算系统，保留供参考，已不再使用。",
+      "profile_title": "创建你的个人资料。",
+      "upload_image": "上传图片",
+      "change_image": "更换图片",
+      "name_placeholder": "输入你的全名",
+      "name_max_length": "名称不能超过 50 个字符。",
+      "invite_sign_up": "创建账号，开始和团队一起管理工作。",
+      "invite_sign_in": "登录，开始和团队一起管理工作。",
+      "oauth_sign_in": "使用 {provider} 登录",
+      "oauth_sign_up": "使用 {provider} 注册"
     },
     "admin": {
       "open": "打开 Hercules",
@@ -683,7 +690,8 @@
       "google": "允许成员使用 Google 账号登录或注册 Hercules。",
       "github": "允许成员使用 GitHub 账号登录或注册 Hercules。",
       "gitlab": "允许成员使用 GitLab 账号登录或注册 Hercules。",
-      "gitea": "允许成员使用 Gitea 账号登录或注册 Hercules。"
+      "gitea": "允许成员使用 Gitea 账号登录或注册 Hercules。",
+      "sign_in_description": "只有实例管理员可以在此登录。"
     }
   }
 }

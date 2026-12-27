@@ -184,5 +184,13 @@
     "email": "E-mail",
     "joining_date": "Dátum pripojenia",
     "role": "Rola"
+  },
+  "project": {
+    "features": {
+      "create_description": "Môžete ich neskôr zmeniť v nastaveniach projektu.",
+      "updating": "Aktualizácia funkcie projektu...",
+      "update_success": "Funkcia projektu bola aktualizovaná.",
+      "update_error": "Funkciu projektu sa nepodarilo aktualizovať. Skúste to znova."
+    }
   }
 }

@@ -184,5 +184,13 @@
     "email": "이메일",
     "joining_date": "가입일",
     "role": "역할"
+  },
+  "project": {
+    "features": {
+      "create_description": "나중에 프로젝트 설정에서 변경할 수 있습니다.",
+      "updating": "프로젝트 기능을 업데이트하는 중...",
+      "update_success": "프로젝트 기능이 업데이트되었습니다.",
+      "update_error": "프로젝트 기능을 업데이트하지 못했습니다. 다시 시도하세요."
+    }
   }
 }

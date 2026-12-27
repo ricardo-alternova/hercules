@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "Iba na čítanie",
         "loading_details": "Načítavajú sa podrobnosti verzie",
         "load_error_description": "Verziu sa nepodarilo načítať. Skúste to prosím znova.",
         "list_error_description": "Históriu verzií sa nepodarilo načítať.",

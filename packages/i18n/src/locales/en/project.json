@@ -184,5 +184,13 @@
     "email": "Email",
     "joining_date": "Joining date",
     "role": "Role"
+  },
+  "project": {
+    "features": {
+      "create_description": "You can change these later in project settings.",
+      "updating": "Updating project feature...",
+      "update_success": "Project feature updated.",
+      "update_error": "Couldn't update the project feature. Please try again."
+    }
   }
 }

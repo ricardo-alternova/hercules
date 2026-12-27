@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "Nastaviť ako predvolenú",
-      "clear_default": "Zrušiť predvolenú",
+      "set_default": "Otvárať projekt na tejto karte",
+      "clear_default": "Otvárať projekt na Pracovných položkách",
       "hide": "Skryť v ponuke Viac"
     },
     "customize": {

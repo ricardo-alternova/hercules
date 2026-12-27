@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "設為預設",
-      "clear_default": "取消預設",
+      "set_default": "在此分頁開啟專案",
+      "clear_default": "在工作項目開啟專案",
       "hide": "隱藏到「更多」選單"
     },
     "customize": {

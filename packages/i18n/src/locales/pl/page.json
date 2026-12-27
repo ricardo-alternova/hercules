@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "Tylko do odczytu",
         "loading_details": "Wczytywanie szczegółów wersji",
         "load_error_description": "Nie udało się wczytać wersji. Spróbuj ponownie.",
         "list_error_description": "Nie udało się wczytać historii wersji.",

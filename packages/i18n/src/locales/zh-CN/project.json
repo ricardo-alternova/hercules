@@ -184,5 +184,13 @@
     "email": "邮箱",
     "joining_date": "加入日期",
     "role": "角色"
+  },
+  "project": {
+    "features": {
+      "create_description": "你可以稍后在项目设置中更改这些选项。",
+      "updating": "正在更新项目功能...",
+      "update_success": "项目功能已更新。",
+      "update_error": "无法更新项目功能，请重试。"
+    }
   }
 }

@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "Définir par défaut",
-      "clear_default": "Ne plus utiliser par défaut",
+      "set_default": "Ouvrir le projet sur cet onglet",
+      "clear_default": "Ouvrir le projet sur Éléments de travail",
       "hide": "Masquer dans le menu Plus"
     },
     "customize": {

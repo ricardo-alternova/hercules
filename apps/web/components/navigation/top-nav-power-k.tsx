@@ -223,7 +223,7 @@ export const TopNavPowerK = observer(() => {
         <div
           role="presentation"
           className={cn(
-            "flex h-7 w-full items-center rounded-lg border border-subtle-1 bg-layer-2 p-2 transition-colors duration-200",
+            "flex h-7 w-full items-center rounded-lg border border-subtle-1 bg-layer-2 p-2 transition-[background-color,border-color,box-shadow] duration-200 focus-within:border-accent-strong focus-within:ring-2 focus-within:ring-accent-strong/20",
             {
               "bg-layer-1": isOpen,
             }
@@ -243,7 +243,7 @@ export const TopNavPowerK = observer(() => {
             onMouseDown={handleMouseDown}
             onFocus={handleFocus}
             onKeyDown={handleKeyDown}
-            placeholder={t("power_k.search_menu.search_commands")}
+            placeholder={t("power_k.page_placeholders.default")}
             className="placeholder-text-placeholder min-w-0 flex-1 bg-transparent text-body-xs-regular text-primary outline-none"
           />
           {!searchTerm && (

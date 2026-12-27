@@ -96,7 +96,7 @@
       "open_project_module": "Een module openen",
       "nav_project_modules": "Ga naar modules",
       "open_project_view": "Een projectweergave openen",
-      "nav_project_views": "Ga naar projectweergaven",
+      "nav_project_views": "Ga naar weergaven",
       "nav_project_pages": "Ga naar pagina's",
       "nav_project_archives": "Ga naar projectarchieven",
       "open_project_setting": "Een projectinstelling openen",
@@ -160,8 +160,7 @@
     },
     "search_menu": {
       "no_results": "Geen resultaten gevonden",
-      "clear_search": "Zoekopdracht wissen",
-      "search_commands": "Opdrachten zoeken..."
+      "clear_search": "Zoekopdracht wissen"
     },
     "footer": {
       "workspace_level": "Werkruimteniveau"

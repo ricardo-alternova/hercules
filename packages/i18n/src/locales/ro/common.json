@@ -153,8 +153,6 @@
   "pages": "Documentație",
   "intake": "Cereri",
   "preview": "Previzualizare",
-  "projects_and_issues": "Proiecte și activități",
-  "projects_and_issues_description": "Activează sau dezactivează aceste opțiuni pentru proiect.",
   "cycles_description": "Stabilește perioade de timp pentru fiecare proiect și ajustează-le după cum este necesar. Un ciclu poate dura 2 săptămâni, următorul 1 săptămână.",
   "modules_description": "Organizează munca în sub-proiecte cu lideri și responsabili dedicați.",
   "views_description": "Salvează sortările, filtrele și opțiunile de afișare personalizate sau distribuie-le echipei tale.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "Personalizează navigarea",
   "personal": "Personal",
-  "accordion_navigation_control": "Navigare acordeon bară laterală",
-  "horizontal_navigation_bar": "Navigare cu file",
+  "accordion_navigation_control": "În bara laterală",
+  "horizontal_navigation_bar": "Ca file",
   "show_limited_projects_on_sidebar": "Afișează proiecte limitate în bara laterală",
   "enter_number_of_projects": "Introdu numărul de proiecte",
   "pin": "Fixează",
@@ -668,7 +666,16 @@
       "not_found_title": "Pagina nu a fost găsită",
       "not_found_description": "Linkul poate fi greșit sau pagina a fost mutată ori ștearsă.",
       "not_found_action": "Mergi la acasă",
-      "archived_estimates_description": "Sisteme de estimare anterioare, păstrate pentru referință. Nu mai sunt folosite."
+      "archived_estimates_description": "Sisteme de estimare anterioare, păstrate pentru referință. Nu mai sunt folosite.",
+      "profile_title": "Creează-ți profilul.",
+      "upload_image": "Încarcă imagine",
+      "change_image": "Schimbă imaginea",
+      "name_placeholder": "Introdu numele complet",
+      "name_max_length": "Numele trebuie să aibă cel mult 50 de caractere.",
+      "invite_sign_up": "Creează un cont ca să începi să gestionezi munca împreună cu echipa ta.",
+      "invite_sign_in": "Autentifică-te ca să începi să gestionezi munca împreună cu echipa ta.",
+      "oauth_sign_in": "Autentificare cu {provider}",
+      "oauth_sign_up": "Înregistrare cu {provider}"
     },
     "admin": {
       "open": "Deschide Hercules",
@@ -683,7 +690,8 @@
       "google": "Permite membrilor să se conecteze sau să se înregistreze în Hercules cu contul Google.",
       "github": "Permite membrilor să se conecteze sau să se înregistreze în Hercules cu contul GitHub.",
       "gitlab": "Permite membrilor să se conecteze sau să se înregistreze în Hercules cu contul GitLab.",
-      "gitea": "Permite membrilor să se conecteze sau să se înregistreze în Hercules cu contul Gitea."
+      "gitea": "Permite membrilor să se conecteze sau să se înregistreze în Hercules cu contul Gitea.",
+      "sign_in_description": "Doar administratorii instanței se pot autentifica aici."
     }
   }
 }

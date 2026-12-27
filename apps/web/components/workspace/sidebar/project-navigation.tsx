@@ -31,17 +31,18 @@ type TProjectItemsProps = {
 type TProjectNavigationItemProps = {
   item: TNavigationItem;
   isActive: boolean;
+  showKeyHint: boolean;
   onClick: () => void;
 };
 
 const ProjectNavigationItem = observer(function ProjectNavigationItem(props: TProjectNavigationItemProps) {
-  const { item, isActive, onClick } = props;
+  const { item, isActive, showKeyHint, onClick } = props;
   const { t } = useTranslation();
   const keyHint = useKeySequenceHint(item.commandId);
 
   return (
     <ListItem density="compact">
-      <Tooltip label={t(item.i18n_key)} shortcut={keyHint} side="right">
+      <Tooltip label={t(item.i18n_key)} shortcut={showKeyHint ? keyHint : undefined} side="right">
         <ListItemLink
           href={item.href}
           render={<Link href={item.href} />}
@@ -58,7 +59,7 @@ const ProjectNavigationItem = observer(function ProjectNavigationItem(props: TPr
 
 export const ProjectNavigation = observer(function ProjectNavigation(props: TProjectItemsProps) {
   const { workspaceSlug, projectId } = props;
-  const { workItem: workItemIdentifierFromRoute } = useParams();
+  const { projectId: projectIdFromRoute, workItem: workItemIdentifierFromRoute } = useParams();
   // store hooks
   const { isExtendedProjectSidebarOpened, toggleExtendedProjectSidebar, toggleSidebar } = useAppTheme();
   const { getPartialProjectById } = useProject();
@@ -74,6 +75,9 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
     : undefined;
   const workItem = workItemId ? getIssueById(workItemId) : undefined;
   const project = getPartialProjectById(projectId);
+  // The go-to keys act on the project Power K resolves (the URL's project, or the open work item's), so
+  // only that project's rows carry the hint.
+  const showKeyHints = (projectIdFromRoute?.toString() ?? workItem?.project_id) === projectId;
   const navigationItems = useNavigationItems({ workspaceSlug, projectId, project, allowPermissions });
   // handlers
   const handleProjectClick = () => {
@@ -94,7 +98,13 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
   return (
     <>
       {navigationItems.map((item) => (
-        <ProjectNavigationItem key={item.key} item={item} isActive={isActive(item)} onClick={handleProjectClick} />
+        <ProjectNavigationItem
+          key={item.key}
+          item={item}
+          isActive={isActive(item)}
+          showKeyHint={showKeyHints}
+          onClick={handleProjectClick}
+        />
       ))}
     </>
   );

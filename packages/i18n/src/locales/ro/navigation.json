@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "Setează ca implicită",
-      "clear_default": "Elimină implicita",
+      "set_default": "Deschide proiectul pe această filă",
+      "clear_default": "Deschide proiectul pe Activități",
       "hide": "Ascunde în meniul Mai multe"
     },
     "customize": {

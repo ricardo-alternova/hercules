@@ -96,7 +96,7 @@
       "open_project_module": "Otevřít modul",
       "nav_project_modules": "Přejít na moduly",
       "open_project_view": "Otevřít pohled projektu",
-      "nav_project_views": "Přejít na pohledy projektu",
+      "nav_project_views": "Přejít na pohledy",
       "nav_project_pages": "Přejít na stránky",
       "nav_project_archives": "Přejít na archivy projektu",
       "open_project_setting": "Otevřít nastavení projektu",
@@ -160,8 +160,7 @@
     },
     "search_menu": {
       "no_results": "Nenalezeny žádné výsledky",
-      "clear_search": "Vymazat hledání",
-      "search_commands": "Hledat příkazy..."
+      "clear_search": "Vymazat hledání"
     },
     "footer": {
       "workspace_level": "Úroveň pracovního prostoru"

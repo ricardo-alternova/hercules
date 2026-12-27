@@ -26,7 +26,6 @@
         }
       },
       "version_history": {
-        "view_only": "Sola lettura",
         "loading_details": "Caricamento dei dettagli della versione",
         "load_error_description": "Impossibile caricare la versione. Per favore, riprova.",
         "list_error_description": "Impossibile caricare la cronologia versioni.",

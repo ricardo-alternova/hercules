@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "Varsayılan yap",
-      "clear_default": "Varsayılanı kaldır",
+      "set_default": "Projeyi bu sekmede aç",
+      "clear_default": "Projeyi İş öğelerinde aç",
       "hide": "Daha fazla menüsünde gizle"
     },
     "customize": {

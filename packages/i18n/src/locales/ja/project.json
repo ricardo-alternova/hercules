@@ -184,5 +184,13 @@
     "email": "メールアドレス",
     "joining_date": "参加日",
     "role": "役割"
+  },
+  "project": {
+    "features": {
+      "create_description": "これらは後でプロジェクト設定で変更できます。",
+      "updating": "プロジェクト機能を更新しています...",
+      "update_success": "プロジェクト機能を更新しました。",
+      "update_error": "プロジェクト機能を更新できませんでした。もう一度お試しください。"
+    }
   }
 }

@@ -1,8 +1,8 @@
 {
   "sidebar": {
     "tab_menu": {
-      "set_default": "デフォルトに設定",
-      "clear_default": "デフォルトを解除",
+      "set_default": "このタブでプロジェクトを開く",
+      "clear_default": "作業項目でプロジェクトを開く",
       "hide": "「その他」メニューに隠す"
     },
     "customize": {

@@ -153,8 +153,6 @@
   "pages": "Trang",
   "intake": "Thu thập",
   "preview": "Xem trước",
-  "projects_and_issues": "Dự án và mục công việc",
-  "projects_and_issues_description": "Bật hoặc tắt các tính năng này trong dự án này. Có thể thay đổi theo thời gian phù hợp với nhu cầu.",
   "cycles_description": "Thiết lập thời gian làm việc theo dự án và điều chỉnh thời gian nếu cần. Một chu kỳ có thể là 2 tuần, chu kỳ tiếp theo là 1 tuần.",
   "modules_description": "Tổ chức công việc thành các dự án con với người lãnh đạo và người được phân công riêng.",
   "views_description": "Lưu các tùy chọn sắp xếp, lọc và hiển thị tùy chỉnh hoặc chia sẻ chúng với nhóm của bạn.",
@@ -604,8 +602,8 @@
   },
   "customize_navigation": "Tùy chỉnh điều hướng",
   "personal": "Cá nhân",
-  "accordion_navigation_control": "Điều hướng thanh bên kiểu accordion",
-  "horizontal_navigation_bar": "Điều hướng dạng tab",
+  "accordion_navigation_control": "Trong thanh bên",
+  "horizontal_navigation_bar": "Dạng tab",
   "show_limited_projects_on_sidebar": "Hiển thị số dự án giới hạn trên thanh bên",
   "enter_number_of_projects": "Nhập số lượng dự án",
   "pin": "Ghim",
@@ -668,7 +666,16 @@
       "not_found_title": "Không tìm thấy trang",
       "not_found_description": "Liên kết có thể sai, hoặc trang đã bị di chuyển hay xóa.",
       "not_found_action": "Đi đến trang chủ",
-      "archived_estimates_description": "Các hệ thống ước tính trước đây, được giữ lại để tham khảo. Chúng không còn được sử dụng."
+      "archived_estimates_description": "Các hệ thống ước tính trước đây, được giữ lại để tham khảo. Chúng không còn được sử dụng.",
+      "profile_title": "Tạo hồ sơ của bạn.",
+      "upload_image": "Tải ảnh lên",
+      "change_image": "Đổi ảnh",
+      "name_placeholder": "Nhập họ và tên của bạn",
+      "name_max_length": "Tên không được dài quá 50 ký tự.",
+      "invite_sign_up": "Tạo tài khoản để bắt đầu quản lý công việc cùng nhóm của bạn.",
+      "invite_sign_in": "Đăng nhập để bắt đầu quản lý công việc cùng nhóm của bạn.",
+      "oauth_sign_in": "Đăng nhập bằng {provider}",
+      "oauth_sign_up": "Đăng ký bằng {provider}"
     },
     "admin": {
       "open": "Mở Hercules",
@@ -683,7 +690,8 @@
       "google": "Cho phép thành viên đăng nhập hoặc đăng ký Hercules bằng tài khoản Google.",
       "github": "Cho phép thành viên đăng nhập hoặc đăng ký Hercules bằng tài khoản GitHub.",
       "gitlab": "Cho phép thành viên đăng nhập hoặc đăng ký Hercules bằng tài khoản GitLab.",
-      "gitea": "Cho phép thành viên đăng nhập hoặc đăng ký Hercules bằng tài khoản Gitea."
+      "gitea": "Cho phép thành viên đăng nhập hoặc đăng ký Hercules bằng tài khoản Gitea.",
+      "sign_in_description": "Chỉ quản trị viên phiên bản mới có thể đăng nhập tại đây."
     }
   }
 }

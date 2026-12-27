@@ -96,7 +96,7 @@
       "open_project_module": "모듈 열기",
       "nav_project_modules": "모듈로 이동",
       "open_project_view": "프로젝트 보기 열기",
-      "nav_project_views": "프로젝트 보기로 이동",
+      "nav_project_views": "보기로 이동",
       "nav_project_pages": "페이지로 이동",
       "nav_project_archives": "프로젝트 아카이브로 이동",
       "open_project_setting": "프로젝트 설정 열기",
@@ -160,8 +160,7 @@
     },
     "search_menu": {
       "no_results": "결과를 찾을 수 없습니다",
-      "clear_search": "검색 지우기",
-      "search_commands": "명령 검색..."
+      "clear_search": "검색 지우기"
     },
     "footer": {
       "workspace_level": "작업 공간 수준"

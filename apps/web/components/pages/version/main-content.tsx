@@ -63,6 +63,7 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
     if (!restoreEnabled || typeof versionDetails?.description_html !== "string") return;
     setIsRestoring(true);
     await handleRestore(versionDetails.description_html)
+      // oxlint-disable-next-line promise/always-return
       .then(() => {
         setToast({
           type: "success",
@@ -113,12 +114,7 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
                   ? `${renderFormattedDate(versionDetails.last_saved_at)} ${renderFormattedTime(versionDetails.last_saved_at)}`
                   : t("page_navigation_pane.tabs.version_history.loading_details")}
               </h6>
-              <Badge
-                variant="brand"
-                size="sm"
-                startIcon={<Icon icon={ShowOutline} />}
-                label={t("page_navigation_pane.tabs.version_history.view_only")}
-              />
+              <Badge variant="brand" size="sm" startIcon={<Icon icon={ShowOutline} />} label={t("preview")} />
             </div>
             {restoreEnabled && (
               <Button
