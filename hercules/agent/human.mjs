@@ -29,8 +29,8 @@ const note = (url) => {
 };
 const browser = await chromium.launch({ args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"] });
 let context;
-async function guardedContext() {
-  const guarded = await browser.newContext({ serviceWorkers: "block" });
+async function guardedContext(options = {}) {
+  const guarded = await browser.newContext({ ...options, serviceWorkers: "block" });
   guarded.setDefaultTimeout(30000);
   guarded.on("request", (request) => note(request.url()));
   guarded.on("page", (page) => page.on("websocket", (socket) => note(socket.url())));
@@ -40,6 +40,11 @@ async function guardedContext() {
   );
   return guarded;
 }
+
+const sidebarCollapsed = () => {
+  const sidebar = document.querySelector("#main-sidebar");
+  return sidebar?.inert && sidebar.getBoundingClientRect().width <= 1;
+};
 
 async function checkBrand(page) {
   const { title, text } = await page.evaluate(() => ({
@@ -297,6 +302,48 @@ try {
       throw new Error("EXIT FAIL product: closing the navigation pane does not focus its open button");
     });
   console.error("PASS version history keyboard walk");
+  const mobile = await guardedContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    storageState: { cookies: await context.cookies(), origins: [] },
+  });
+  const phone = await mobile.newPage();
+  await phone.goto(itemURL, { waitUntil: "domcontentloaded" });
+  const sidebarToggle = phone.locator("[data-sidebar-toggle]:not([inert] *):visible").first();
+  await sidebarToggle.waitFor();
+  await phone.waitForFunction(sidebarCollapsed);
+  await sidebarToggle.tap();
+  await phone.locator("#main-sidebar a[href]").first().and(phone.locator(":focus")).waitFor();
+  await phone.keyboard.press("Escape");
+  await sidebarToggle.and(phone.locator(":focus")).waitFor();
+  await phone.waitForFunction(sidebarCollapsed);
+
+  const historyURL = new URL(versionURL);
+  historyURL.searchParams.delete("version");
+  await phone.goto(historyURL.href, { waitUntil: "domcontentloaded" });
+  const phoneRow = phone.locator(`a[href*="version=${versionURL.searchParams.get("version")}"]`);
+  await phoneRow.press("Enter");
+  const phonePanel = phone.getByRole("region", { name: "Version history", includeHidden: true });
+  await phonePanel.and(phone.locator(":focus")).waitFor();
+  await phone.waitForFunction(
+    (element) =>
+      Math.abs(element.getBoundingClientRect().width - element.parentElement.getBoundingClientRect().width) <= 1,
+    await phonePanel.elementHandle()
+  );
+  const restore = phonePanel.getByRole("button", { name: "Restore", exact: true });
+  await restore.and(phone.locator(":enabled")).waitFor();
+  await phone.keyboard.press("Tab");
+  await restore.and(phone.locator(":focus")).waitFor();
+  const paneToggle = phonePanel.getByRole("button", { name: "Open navigation pane", exact: true });
+  await phone.keyboard.press("Tab");
+  await paneToggle.and(phone.locator(":focus")).waitFor();
+  await phone.keyboard.press("Enter");
+  await phoneRow.and(phone.locator(":focus")).waitFor();
+  await phone.getByRole("button", { name: "Close navigation pane", exact: true }).press("Enter");
+  await phone.getByRole("button", { name: "Open navigation pane", exact: true }).and(phone.locator(":focus")).waitFor();
+  await mobile.close();
+  console.error("PASS phone sidebar and version pane keyboard walk");
   if (outside.size) throw new Error("the browser requested a non-loopback URL");
   console.log("EDITED");
   const input = createInterface({ input: process.stdin });

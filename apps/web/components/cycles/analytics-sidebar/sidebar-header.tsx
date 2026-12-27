@@ -138,7 +138,7 @@ export const CycleSidebarHeader = observer(function CycleSidebarHeader(props: Pr
               name="end_date"
               render={({ field: { value: endDateValue, onChange: onChangeEndDate } }) => (
                 <DateRangeSelect
-                  variant="pill-sm"
+                  variant="pill-md"
                   className="max-w-none"
                   minDate={new Date()}
                   value={{

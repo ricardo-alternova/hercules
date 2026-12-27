@@ -559,7 +559,12 @@
     "only_one_file_allowed": "Aynı anda yalnızca bir dosya yüklenebilir.",
     "file_size_limit": "Dosya boyutu {size}MB veya daha az olmalıdır.",
     "drag_and_drop": "Yüklemek için herhangi bir yere sürükleyip bırakın",
-    "delete": "Eki sil"
+    "delete": "Eki sil",
+    "preview": {
+      "unavailable": "Bu dosya türü için önizleme yok. Açmak için indirin.",
+      "download": "İndir",
+      "title": "{name} önizlemesi"
+    }
   },
   "label": {
     "select": "Etiket seç",

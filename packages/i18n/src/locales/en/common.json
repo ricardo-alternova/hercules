@@ -559,7 +559,12 @@
     "only_one_file_allowed": "Only one file can be uploaded at a time.",
     "file_size_limit": "File must be of {size}MB or less in size.",
     "drag_and_drop": "Drag and drop anywhere to upload",
-    "delete": "Delete attachment"
+    "delete": "Delete attachment",
+    "preview": {
+      "unavailable": "No preview for this file type. Download it to open it.",
+      "download": "Download",
+      "title": "Preview of {name}"
+    }
   },
   "label": {
     "select": "Add labels",

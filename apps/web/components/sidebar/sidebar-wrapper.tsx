@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
+import { usePathname } from "next/navigation";
 // plane helpers
 import { useOutsideClickDetector } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
@@ -36,19 +37,52 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
   // store hooks
   const { toggleSidebar, sidebarCollapsed } = useAppTheme();
   const windowSize = useSize();
+  const pathname = usePathname();
   // refs
   const ref = useRef<HTMLDivElement>(null);
 
+  // below md the sidebar floats over the page: it starts closed and closes on an outside tap, Escape or navigation
+  const isNarrow = windowSize[0] < 768;
   useOutsideClickDetector(ref, () => {
-    if (sidebarCollapsed === false && window.innerWidth < 768) {
-      toggleSidebar();
-    }
+    if (sidebarCollapsed === false && window.innerWidth < 768) toggleSidebar(true);
   });
 
   useEffect(() => {
-    if (windowSize[0] < 768 && !sidebarCollapsed) toggleSidebar();
+    if (isNarrow && !sidebarCollapsed) toggleSidebar(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [windowSize]);
+  }, [isNarrow, pathname]);
+
+  // the toggle that opened or closed the sidebar unmounts, so focus moves into the sidebar or back to the header toggle
+  const wasCollapsed = useRef(sidebarCollapsed);
+  useEffect(() => {
+    const previous = wasCollapsed.current;
+    wasCollapsed.current = sidebarCollapsed;
+    if (previous === undefined || previous === sidebarCollapsed) return;
+    const active = document.activeElement;
+    const lost = !active || active === document.body || !!active.closest("[inert], [data-sidebar-toggle]");
+    if (!lost) return;
+    if (!sidebarCollapsed) ref.current?.querySelector<HTMLElement>("a[href]")?.focus({ preventScroll: true });
+    else
+      setTimeout(() =>
+        Array.from(document.querySelectorAll<HTMLElement>("[data-sidebar-toggle]"))
+          .find((toggle) => toggle.offsetParent !== null && !toggle.closest("[inert]"))
+          ?.focus()
+      );
+  }, [sidebarCollapsed]);
+
+  // below md the open sidebar covers the page, so Escape closes it
+  const isOverlayOpen = isNarrow && sidebarCollapsed === false;
+  useEffect(() => {
+    if (!isOverlayOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (event.target instanceof Element && event.target.closest('[role="menu"], [role="dialog"], [role="listbox"]'))
+        return;
+      toggleSidebar(true);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [isOverlayOpen, toggleSidebar]);
 
   return (
     <>

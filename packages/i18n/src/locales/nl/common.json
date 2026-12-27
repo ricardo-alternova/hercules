@@ -559,7 +559,12 @@
     "only_one_file_allowed": "Er kan maar één bestand tegelijk worden geüpload.",
     "file_size_limit": "Bestand moet {size}MB of kleiner zijn.",
     "drag_and_drop": "Sleep en zet ergens neer om te uploaden",
-    "delete": "Bijlage verwijderen"
+    "delete": "Bijlage verwijderen",
+    "preview": {
+      "unavailable": "Geen voorbeeld voor dit bestandstype. Download het om het te openen.",
+      "download": "Downloaden",
+      "title": "Voorbeeld van {name}"
+    }
   },
   "label": {
     "select": "Labels toevoegen",

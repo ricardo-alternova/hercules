@@ -559,7 +559,12 @@
     "only_one_file_allowed": "Apenas um arquivo pode ser enviado por vez.",
     "file_size_limit": "O arquivo deve ter {size}MB ou menos.",
     "drag_and_drop": "Arraste e solte em qualquer lugar para enviar",
-    "delete": "Excluir anexo"
+    "delete": "Excluir anexo",
+    "preview": {
+      "unavailable": "Não há prévia para este tipo de arquivo. Baixe-o para abrir.",
+      "download": "Baixar",
+      "title": "Prévia de {name}"
+    }
   },
   "label": {
     "select": "Selecionar etiqueta",

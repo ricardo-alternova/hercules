@@ -7,6 +7,7 @@
 import { useCallback } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
+import { WorkItemFiltersToggle } from "@/components/work-item-filters/filters-toggle";
 // plane imports
 import { EIssueFilterType, ISSUE_LAYOUTS, ISSUE_DISPLAY_FILTERS_BY_PAGE } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
@@ -90,6 +91,9 @@ export const ModuleIssuesMobileHeader = observer(function ModuleIssuesMobileHead
             ))}
           </MenuContent>
         </Menu>
+        <div className="flex flex-grow items-center justify-center border-l border-subtle">
+          {moduleId && <WorkItemFiltersToggle entityType={EIssuesStoreType.MODULE} entityId={moduleId.toString()} />}
+        </div>
         <div className="flex flex-grow items-center justify-center border-l border-subtle text-body-xs-regular text-secondary">
           <FiltersDropdown
             title="Display"

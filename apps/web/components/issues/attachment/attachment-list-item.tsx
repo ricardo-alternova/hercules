@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { useState } from "react";
 import { observer } from "mobx-react";
 
 import { useTranslation } from "@plane/i18n";
@@ -25,6 +26,8 @@ import { getFileIcon } from "@/components/icons";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";
 import { usePlatformOS } from "@/hooks/use-platform-os";
+// local imports
+import { IssueAttachmentPreviewDialog } from "./attachment-preview-dialog";
 
 type TIssueAttachmentsListItem = {
   attachmentId: string;
@@ -50,85 +53,77 @@ export const IssueAttachmentsListItem = observer(function IssueAttachmentsListIt
   const fileURL = getFileURL(attachment?.asset_url ?? "");
   // hooks
   const { isMobile } = usePlatformOS();
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   if (!attachment) return <></>;
 
   return (
     <>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          window.open(fileURL, "_blank");
-        }}
-      >
-        <div className="group flex h-11 items-center justify-between gap-3 pr-2 pl-3 hover:bg-surface-2">
-          <div className="flex items-center gap-3 truncate text-body-xs-regular">
-            <div className="flex items-center gap-3">{fileIcon}</div>
-            <Tooltip label={fileName} layout="stacked" disabled={isMobile}>
-              <p className="truncate font-medium text-secondary">{fileName}</p>
-            </Tooltip>
-            <span className="flex size-1.5 rounded-full bg-layer-1" />
-            <span className="shrink-0 text-placeholder">{convertBytesToSize(attachment.attributes.size)}</span>
-          </div>
+      <div className="group flex h-11 items-center justify-between gap-3 pr-2 pl-3 hover:bg-surface-2">
+        {/* the name opens the preview; the uploader and the menu sit beside it, not inside it */}
+        <button
+          type="button"
+          onClick={() => setIsPreviewOpen(true)}
+          className="flex h-full min-w-0 flex-1 items-center gap-3 truncate rounded-sm text-left text-body-xs-regular outline-none focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:ring-inset"
+        >
+          <div className="flex items-center gap-3">{fileIcon}</div>
+          <Tooltip label={fileName} layout="stacked" disabled={isMobile}>
+            <p className="truncate font-medium text-secondary">{fileName}</p>
+          </Tooltip>
+          <span className="flex size-1.5 rounded-full bg-layer-1" />
+          <span className="shrink-0 text-placeholder">{convertBytesToSize(attachment.attributes.size)}</span>
+        </button>
 
-          <div className="flex items-center gap-3">
-            {attachment?.created_by && (
-              <>
-                <Tooltip
-                  label={`${
-                    getUserDetails(attachment?.created_by)?.display_name ?? ""
-                  } uploaded on ${renderFormattedDate(attachment.updated_at)}`}
-                  layout="stacked"
-                  disabled={isMobile}
-                >
-                  <div className="flex items-center justify-center">
-                    <ButtonAvatars showTooltip userIds={attachment?.created_by} />
-                  </div>
-                </Tooltip>
-              </>
-            )}
+        <div className="flex items-center gap-3">
+          {attachment?.created_by && (
+            <>
+              <Tooltip
+                label={`${
+                  getUserDetails(attachment?.created_by)?.display_name ?? ""
+                } uploaded on ${renderFormattedDate(attachment.updated_at)}`}
+                layout="stacked"
+                disabled={isMobile}
+              >
+                <div className="flex items-center justify-center">
+                  <ButtonAvatars showTooltip userIds={attachment?.created_by} />
+                </div>
+              </Tooltip>
+            </>
+          )}
 
-            {/* The whole row is a button that opens the attachment, so the menu's own
-                activation must not reach it. */}
-            <div
-              role="presentation"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") e.stopPropagation();
-              }}
-            >
-              <Menu>
-                {/* Icon-only trigger, so it needs an explicit accessible name. */}
-                <MenuTrigger
-                  render={
-                    <IconButton
-                      variant="ghost"
-                      size="sm"
-                      disabled={disabled}
-                      aria-label={t("aria_labels.common.more_actions")}
-                      icon={<Icon icon={MoreHorizontalOutline} />}
-                    />
-                  }
+          <Menu>
+            {/* Icon-only trigger, so it needs an explicit accessible name. */}
+            <MenuTrigger
+              render={
+                <IconButton
+                  variant="ghost"
+                  size="sm"
+                  disabled={disabled}
+                  aria-label={t("aria_labels.common.more_actions")}
+                  icon={<Icon icon={MoreHorizontalOutline} />}
                 />
-                <MenuContent side="bottom" align="end">
-                  <MenuItem
-                    icon={<Icon icon={DeleteOutline} />}
-                    label={t("common.actions.delete")}
-                    onClick={() => {
-                      toggleDeleteAttachmentModal(attachmentId);
-                    }}
-                  />
-                </MenuContent>
-              </Menu>
-            </div>
-          </div>
+              }
+            />
+            <MenuContent side="bottom" align="end">
+              <MenuItem
+                icon={<Icon icon={DeleteOutline} />}
+                label={t("common.actions.delete")}
+                onClick={() => {
+                  toggleDeleteAttachmentModal(attachmentId);
+                }}
+              />
+            </MenuContent>
+          </Menu>
         </div>
-      </button>
+      </div>
+      <IssueAttachmentPreviewDialog
+        fileName={fileName}
+        fileExtension={fileExtension ?? ""}
+        fileSize={attachment.attributes.size}
+        fileURL={fileURL ?? ""}
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+      />
     </>
   );
 });

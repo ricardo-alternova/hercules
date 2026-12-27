@@ -559,7 +559,12 @@
     "only_one_file_allowed": "Hanya satu file yang dapat diunggah pada satu waktu.",
     "file_size_limit": "File harus berukuran {size}MB atau lebih kecil.",
     "drag_and_drop": "Seret dan jatuhkan di mana saja untuk mengunggah",
-    "delete": "Hapus lampiran"
+    "delete": "Hapus lampiran",
+    "preview": {
+      "unavailable": "Tidak ada pratinjau untuk jenis file ini. Unduh untuk membukanya.",
+      "download": "Unduh",
+      "title": "Pratinjau {name}"
+    }
   },
   "label": {
     "select": "Pilih label",

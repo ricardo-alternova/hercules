@@ -2098,7 +2098,7 @@ const listeners = [];
 const noop = async () => {};
 const locator = { first: () => locator, locator: () => locator, filter: () => locator,
   and: () => locator, getByRole: () => locator, count: async () => 1, focus: noop, press: noop,
-  waitFor: noop, click: noop, elementHandle: noop, getAttribute: async () => "/p?version=v" };
+  waitFor: noop, click: noop, tap: noop, elementHandle: noop, getAttribute: async () => "/p?version=v" };
 const page = {
   goto: noop, getByText: () => locator, getByRole: () => locator, locator: (selector) =>
     selector.includes("[inert] :focus") || selector.includes("#drag-handle") ? { count: async () => 0 } : locator,
@@ -2116,6 +2116,8 @@ const fetched = (url) => {
 };
 const context = {
   setDefaultTimeout() {},
+  cookies: async () => [],
+  close: noop,
   on(event, callback) {
     if (event === "request") listeners.push(callback);
   },
@@ -2499,6 +2501,18 @@ if corepack_cache_test "$root" && ! corepack_cache_test "$corepack_dir"; then
     pass "image Dockerfiles cache Corepack's pnpm on every pnpm RUN"
 else
     fail "image Dockerfiles cache Corepack's pnpm on every pnpm RUN"
+fi
+
+# W5.3: attachments stay in the app and the sidebar does not echo its initial state.
+if grep -rq 'window\.open(' "$root/apps/web/components/issues/attachment"; then
+    fail "attachment previews never open a new tab"
+else
+    pass "attachment previews never open a new tab"
+fi
+if grep -q 'onCollapsedChange' "$root/apps/web/app/(all)/[workspaceSlug]/(projects)/_sidebar.tsx"; then
+    fail "workspace sidebar does not echo its initial collapse state"
+else
+    pass "workspace sidebar does not echo its initial collapse state"
 fi
 
 exit $result

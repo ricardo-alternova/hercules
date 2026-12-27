@@ -559,7 +559,12 @@
     "only_one_file_allowed": "Możesz przesłać tylko jeden plik naraz.",
     "file_size_limit": "Plik musi być mniejszy niż {size}MB.",
     "drag_and_drop": "Przeciągnij plik w dowolne miejsce, aby przesłać",
-    "delete": "Usuń załącznik"
+    "delete": "Usuń załącznik",
+    "preview": {
+      "unavailable": "Brak podglądu dla tego typu pliku. Pobierz go, aby otworzyć.",
+      "download": "Pobierz",
+      "title": "Podgląd {name}"
+    }
   },
   "label": {
     "select": "Wybierz etykietę",

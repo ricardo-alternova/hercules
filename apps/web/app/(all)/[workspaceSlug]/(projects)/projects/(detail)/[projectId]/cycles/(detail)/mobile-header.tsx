@@ -7,18 +7,27 @@
 import { useCallback } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
+import { WorkItemFiltersToggle } from "@/components/work-item-filters/filters-toggle";
 // plane imports
 import { EIssueFilterType, ISSUE_LAYOUTS, ISSUE_DISPLAY_FILTERS_BY_PAGE } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import { BoardOutline, CalendarOutline, ChevronDownOutline, ListOutline } from "@makeplane/propel/icons";
+import {
+  BoardOutline,
+  CalendarOutline,
+  ChevronDownOutline,
+  ListOutline,
+  RightSidePaneOutline,
+} from "@makeplane/propel/icons";
 import type { IIssueDisplayFilterOptions, IIssueDisplayProperties, EIssueLayoutTypes } from "@plane/types";
 import { EIssuesStoreType } from "@plane/types";
 import { Icon } from "@makeplane/propel/components/icon";
+import { IconButton } from "@makeplane/propel/components/icon-button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@makeplane/propel/components/menu";
 // components
 import { DisplayFiltersSelection, FiltersDropdown } from "@/components/issues/issue-layouts/filters";
 import { IssueLayoutIcon } from "@/components/issues/issue-layouts/layout-icon";
 // hooks
+import useLocalStorage from "@/hooks/use-local-storage";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
 
@@ -34,6 +43,11 @@ export const CycleIssuesMobileHeader = observer(function CycleIssuesMobileHeader
   // states
   // plane hooks
   const { t } = useTranslation();
+  const detailsLabel = t("common.details"); // nosemgrep: typescript.react.portability.i18next.i18next-key-format
+  const { storedValue, setValue } = useLocalStorage(
+    "cycle_sidebar_collapsed",
+    typeof window !== "undefined" && window.innerWidth < 768
+  );
   // store hooks
   const { currentProjectDetails } = useProject();
   const {
@@ -108,6 +122,9 @@ export const CycleIssuesMobileHeader = observer(function CycleIssuesMobileHeader
             ))}
           </MenuContent>
         </Menu>
+        <div className="flex flex-grow items-center justify-center border-l border-subtle">
+          {cycleId && <WorkItemFiltersToggle entityType={EIssuesStoreType.CYCLE} entityId={cycleId.toString()} />}
+        </div>
         <div className="flex flex-grow items-center justify-center border-l border-subtle text-body-xs-regular text-secondary">
           <FiltersDropdown
             title={t("common.display")}
@@ -132,6 +149,16 @@ export const CycleIssuesMobileHeader = observer(function CycleIssuesMobileHeader
               moduleViewDisabled={!currentProjectDetails?.module_view}
             />
           </FiltersDropdown>
+        </div>
+        <div className="flex items-center border-l border-subtle px-2">
+          <IconButton
+            size="md"
+            variant={storedValue === true ? "ghost" : "tertiary"}
+            icon={<Icon icon={RightSidePaneOutline} />}
+            aria-label={detailsLabel}
+            aria-pressed={storedValue !== true}
+            onClick={() => setValue(storedValue !== true)}
+          />
         </div>
       </div>
     </>

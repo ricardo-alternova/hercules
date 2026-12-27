@@ -559,7 +559,12 @@
     "only_one_file_allowed": "一度にアップロードできるファイルは1つだけです。",
     "file_size_limit": "ファイルサイズは{size}MB以下である必要があります。",
     "drag_and_drop": "どこにでもドラッグ＆ドロップでアップロード",
-    "delete": "添付ファイルを削除"
+    "delete": "添付ファイルを削除",
+    "preview": {
+      "unavailable": "この種類のファイルはプレビューできません。ダウンロードして開いてください。",
+      "download": "ダウンロード",
+      "title": "{name} のプレビュー"
+    }
   },
   "label": {
     "select": "ラベルを選択",

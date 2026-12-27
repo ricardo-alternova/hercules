@@ -1021,7 +1021,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/archive-issue-modal.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/archive-issue-modal.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/archived-issues-header.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/attachment-detail.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/attachment-item-list.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/attachment-item-list.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/attachment-item-list.tsx

@@ -28,7 +28,7 @@ export function ModuleSidebarGroup(props: Props) {
   return (
     <Collapsible.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} className="flex flex-col">
       <div className="flex min-h-6 items-center justify-between gap-2">
-        <Collapsible.Trigger className="group flex min-w-0 items-center gap-1 rounded-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent-strong">
+        <Collapsible.Trigger className="group flex min-h-6 min-w-0 items-center gap-1 rounded-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent-strong">
           <span className="truncate text-caption-md-semibold">{label}</span>
           <ChevronDownOutline
             aria-hidden="true"

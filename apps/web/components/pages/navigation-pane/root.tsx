@@ -13,6 +13,7 @@ import { useTranslation } from "@plane/i18n";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
 import { Tabs } from "@makeplane/propel/components/tabs";
+import { cn } from "@plane/utils";
 // hooks
 import { useQueryParams } from "@/hooks/use-query-params";
 // plane web components
@@ -75,6 +76,21 @@ export const PageNavigationPaneRoot = observer(function PageNavigationPaneRoot(p
   // translation
   const { t } = useTranslation();
 
+  // the close control unmounts with the pane, so focus moves to the pane's open button once it renders
+  const handlePaneClose = useCallback(() => {
+    handleClose();
+    const label = t("page_navigation_pane.open_button"); // nosemgrep: typescript.react.portability.i18next.i18next-key-format
+    let frames = 0;
+    const focusToggle = () => {
+      const toggle = Array.from(
+        document.querySelectorAll<HTMLElement>(`button[aria-label="${CSS.escape(label)}"]`)
+      ).find((button) => button.offsetParent !== null && !button.closest("[inert]"));
+      if (toggle) toggle.focus({ preventScroll: true });
+      else if (++frames < 30) requestAnimationFrame(focusToggle);
+    };
+    requestAnimationFrame(focusToggle);
+  }, [handleClose, t]);
+
   const handleTabChange = useCallback(
     (value: string) => {
       const updatedTab = value as TPageNavigationPaneTab;
@@ -89,7 +105,12 @@ export const PageNavigationPaneRoot = observer(function PageNavigationPaneRoot(p
 
   return (
     <aside
-      className="flex h-full shrink-0 flex-col border-l border-subtle bg-surface-1 pt-3.5 transition-all duration-300 ease-out"
+      className={cn(
+        "flex h-full shrink-0 flex-col border-l border-subtle bg-surface-1 pt-3.5 transition-all duration-300 ease-out",
+        // below md the pane covers the page instead of squeezing it, and steps aside while a version is shown
+        "max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:mr-0! max-md:w-full! max-md:border-l-0",
+        (!isNavigationPaneOpen || searchParams.get(PAGE_NAVIGATION_PANE_VERSION_QUERY_PARAM)) && "max-md:hidden"
+      )}
       style={{
         width: `${paneWidth}px`,
         marginRight: isNavigationPaneOpen ? "0px" : `-${paneWidth}px`,
@@ -102,7 +123,7 @@ export const PageNavigationPaneRoot = observer(function PageNavigationPaneRoot(p
             variant="ghost"
             size="sm"
             icon={<Icon icon={ArrowNarrowRightOutline} />}
-            onClick={handleClose}
+            onClick={handlePaneClose}
             aria-label={t("page_navigation_pane.close_button")}
           />
         </div>
@@ -113,7 +134,7 @@ export const PageNavigationPaneRoot = observer(function PageNavigationPaneRoot(p
           <ActiveExtension.component page={page} extensionData={ActiveExtension.data} storeType={storeType} />
         ) : showNavigationTabs && isVersionHistoryOpen ? (
           <PageNavigationPaneVersionHistoryPanel
-            handleClose={handleClose}
+            handleClose={handlePaneClose}
             page={page}
             versionHistory={versionHistory}
           />

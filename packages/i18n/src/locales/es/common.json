@@ -559,7 +559,12 @@
     "only_one_file_allowed": "Solo se puede subir un archivo a la vez.",
     "file_size_limit": "El archivo debe tener {size}MB o menos de tamaño.",
     "drag_and_drop": "Arrastra y suelta en cualquier lugar para subir",
-    "delete": "Eliminar archivo adjunto"
+    "delete": "Eliminar archivo adjunto",
+    "preview": {
+      "unavailable": "No hay vista previa para este tipo de archivo. Descárgalo para abrirlo.",
+      "download": "Descargar",
+      "title": "Vista previa de {name}"
+    }
   },
   "label": {
     "select": "Seleccionar etiqueta",

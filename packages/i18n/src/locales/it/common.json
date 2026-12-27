@@ -559,7 +559,12 @@
     "only_one_file_allowed": "È possibile caricare un solo file alla volta.",
     "file_size_limit": "Il file deve essere di {size}MB o meno.",
     "drag_and_drop": "Trascina e rilascia ovunque per caricare",
-    "delete": "Elimina allegato"
+    "delete": "Elimina allegato",
+    "preview": {
+      "unavailable": "Nessuna anteprima per questo tipo di file. Scaricalo per aprirlo.",
+      "download": "Scarica",
+      "title": "Anteprima di {name}"
+    }
   },
   "label": {
     "select": "Seleziona etichetta",

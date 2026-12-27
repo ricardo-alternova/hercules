@@ -22,6 +22,7 @@ export const AppSidebarToggleButton = observer(function AppSidebarToggleButton()
     <IconButton
       size="md"
       variant="ghost"
+      data-sidebar-toggle=""
       icon={<Icon icon={LeftSidePaneOutline} />}
       aria-label={t(
         sidebarCollapsed

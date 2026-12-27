@@ -29,7 +29,11 @@ function CycleDetailPage({ params }: Route.ComponentProps) {
   const { getProjectById } = useProject();
   // const { issuesFilter } = useIssues(EIssuesStoreType.CYCLE);
   // hooks
-  const { setValue, storedValue } = useLocalStorage("cycle_sidebar_collapsed", false);
+  const { setValue, storedValue } = useLocalStorage(
+    "cycle_sidebar_collapsed",
+    // below md the panel covers the list, so it starts closed there
+    typeof window !== "undefined" && window.innerWidth < 768
+  );
 
   useCyclesDetails({
     workspaceSlug,
@@ -37,7 +41,7 @@ function CycleDetailPage({ params }: Route.ComponentProps) {
     cycleId,
   });
   // derived values
-  const isSidebarCollapsed = storedValue ? (storedValue === true ? true : false) : false;
+  const isSidebarCollapsed = storedValue === true;
   const cycle = getCycleById(cycleId);
   const project = getProjectById(projectId);
   const pageTitle = project?.name && cycle?.name ? `${project?.name} - ${cycle?.name}` : undefined;

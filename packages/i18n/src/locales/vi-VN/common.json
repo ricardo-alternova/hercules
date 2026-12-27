@@ -559,7 +559,12 @@
     "only_one_file_allowed": "Chỉ có thể tải lên một tệp mỗi lần.",
     "file_size_limit": "Kích thước tệp phải nhỏ hơn hoặc bằng {size}MB.",
     "drag_and_drop": "Kéo và thả vào bất kỳ đâu để tải lên",
-    "delete": "Xóa tệp đính kèm"
+    "delete": "Xóa tệp đính kèm",
+    "preview": {
+      "unavailable": "Không có bản xem trước cho loại tệp này. Hãy tải xuống để mở.",
+      "download": "Tải xuống",
+      "title": "Xem trước {name}"
+    }
   },
   "label": {
     "select": "Chọn nhãn",

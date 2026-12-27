@@ -14,7 +14,8 @@ import { Badge } from "@makeplane/propel/components/badge";
 import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
-import { LockOutline, ViewsOutline } from "@makeplane/propel/icons";
+import { LockOutline, AddOutline, PreferencesOutline, ViewsOutline } from "@makeplane/propel/icons";
+import { IconButton } from "@makeplane/propel/components/icon-button";
 import type { IIssueDisplayFilterOptions, IIssueDisplayProperties } from "@plane/types";
 import { EIssuesStoreType, EIssueLayoutTypes } from "@plane/types";
 import type { BreadcrumbNavigationItem } from "@plane/blocks/breadcrumb";
@@ -47,6 +48,7 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
   } = useIssues(EIssuesStoreType.GLOBAL);
   const { getViewDetailsById, currentWorkspaceViews } = useGlobalView();
   const { t } = useTranslation();
+  const addViewLabel = t("workspace_views.add_view");
 
   const issueFilters = globalViewId ? filters[globalViewId.toString()] : undefined;
 
@@ -151,7 +153,11 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
         <Header.RightItem className="items-center">
           {globalViewId && <WorkItemFiltersToggle entityType={EIssuesStoreType.GLOBAL} entityId={globalViewId} />}
           {!isLocked && (
-            <FiltersDropdown title={t("common.display")} placement="bottom-end">
+            <FiltersDropdown
+              title={t("common.display")}
+              placement="bottom-end"
+              miniIcon={<PreferencesOutline className="size-3.5" />}
+            >
               <DisplayFiltersSelection
                 layoutDisplayFiltersOptions={currentLayoutFilters}
                 displayFilters={issueFilters?.displayFilters ?? {}}
@@ -161,13 +167,25 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
               />
             </FiltersDropdown>
           )}
-          <Button
-            variant="primary"
-            size="md"
-            stretch="auto"
-            label={t("workspace_views.add_view")}
-            onClick={() => setCreateViewModal(true)}
-          />
+          {/* below md the label does not fit beside Filters and Display */}
+          <span className="hidden md:inline-flex">
+            <Button
+              variant="primary"
+              size="md"
+              stretch="auto"
+              label={addViewLabel}
+              onClick={() => setCreateViewModal(true)}
+            />
+          </span>
+          <span className="md:hidden">
+            <IconButton
+              variant="primary"
+              size="lg"
+              icon={<Icon icon={AddOutline} />}
+              aria-label={addViewLabel}
+              onClick={() => setCreateViewModal(true)}
+            />
+          </span>
           <div className="hidden md:block">
             {viewDetails && <WorkspaceViewQuickActions workspaceSlug={workspaceSlug?.toString()} view={viewDetails} />}
             {isDefaultView && defaultViewDetails && (

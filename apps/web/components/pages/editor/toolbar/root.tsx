@@ -66,20 +66,21 @@ export const PageEditorToolbarRoot = observer(function PageEditorToolbarRoot(pro
           </div>
         </div>
       </div>
-      {shouldHideToolbar && (
-        <div className="absolute top-3 right-0 z-10 flex h-6 items-center px-page-x">
-          {!isNavigationPaneOpen && (
-            <IconButton
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleOpenNavigationPane}
-              aria-label={t("page_navigation_pane.open_button")}
-              icon={<Icon icon={RightSidePaneOutline} />}
-            />
-          )}
-        </div>
-      )}
+      {/* the formatting toolbar is md and up only, so below md this is the pane's toggle */}
+      <div
+        className={cn("absolute top-3 right-0 z-10 flex h-6 items-center px-page-x", !shouldHideToolbar && "md:hidden")}
+      >
+        {!isNavigationPaneOpen && (
+          <IconButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleOpenNavigationPane}
+            aria-label={t("page_navigation_pane.open_button")}
+            icon={<Icon icon={RightSidePaneOutline} />}
+          />
+        )}
+      </div>
     </>
   );
 });

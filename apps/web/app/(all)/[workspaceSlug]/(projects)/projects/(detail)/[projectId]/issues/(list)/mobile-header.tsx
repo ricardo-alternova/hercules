@@ -20,6 +20,7 @@ import {
   MobileLayoutSelection,
 } from "@/components/issues/issue-layouts/filters";
 // hooks
+import { WorkItemFiltersToggle } from "@/components/work-item-filters/filters-toggle";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
 
@@ -65,7 +66,11 @@ export const ProjectIssuesMobileHeader = observer(function ProjectIssuesMobileHe
         <MobileLayoutSelection
           layouts={[EIssueLayoutTypes.LIST, EIssueLayoutTypes.KANBAN, EIssueLayoutTypes.CALENDAR]}
           onChange={handleLayoutChange}
+          activeLayout={activeLayout}
         />
+        <div className="flex flex-grow items-center justify-center border-l border-subtle">
+          {projectId && <WorkItemFiltersToggle entityType={EIssuesStoreType.PROJECT} entityId={projectId.toString()} />}
+        </div>
         <div className="flex flex-grow items-center justify-center border-l border-subtle text-body-xs-regular text-secondary">
           <FiltersDropdown
             title={t("common.display")}

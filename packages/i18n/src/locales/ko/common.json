@@ -559,7 +559,12 @@
     "only_one_file_allowed": "한 번에 하나의 파일만 업로드할 수 있습니다.",
     "file_size_limit": "파일 크기는 {size}MB 이하이어야 합니다.",
     "drag_and_drop": "업로드하려면 아무 곳에나 드래그 앤 드롭하세요",
-    "delete": "첨부 파일 삭제"
+    "delete": "첨부 파일 삭제",
+    "preview": {
+      "unavailable": "이 파일 형식은 미리 볼 수 없습니다. 다운로드해서 여세요.",
+      "download": "다운로드",
+      "title": "{name} 미리 보기"
+    }
   },
   "label": {
     "select": "레이블 선택",

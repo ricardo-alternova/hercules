@@ -67,7 +67,7 @@ export const PageVersionsOverlay = observer(function PageVersionsOverlay(props: 
         `a[href*="${PAGE_NAVIGATION_PANE_VERSION_QUERY_PARAM}=${CSS.escape(version)}"]`
       ) ??
       Array.from(document.querySelectorAll<HTMLElement>(`button[aria-label="${CSS.escape(openPaneLabel)}"]`)).find(
-        (button) => button.offsetParent !== null
+        (button) => button.offsetParent !== null && !button.closest("[inert]")
       );
     const target = opener?.isConnected && opener !== document.body ? opener : fallback();
     target?.focus({ preventScroll: true });
@@ -97,14 +97,12 @@ export const PageVersionsOverlay = observer(function PageVersionsOverlay(props: 
       inert={!isOpen}
       onKeyDown={handleKeyDown}
       className={cn(
-        "pointer-events-none absolute inset-0 z-[16] flex h-full overflow-hidden bg-surface-1 opacity-0 transition-opacity outline-none",
+        "pointer-events-none absolute inset-0 z-[16] flex h-full w-full overflow-hidden bg-surface-1 opacity-0 transition-opacity outline-none md:w-[calc(100%-var(--pane-width))]",
         {
           "pointer-events-auto opacity-100": isOpen,
         }
       )}
-      style={{
-        width: `calc(100% - ${PAGE_NAVIGATION_PANE_WIDTH}px)`,
-      }}
+      style={{ "--pane-width": `${PAGE_NAVIGATION_PANE_WIDTH}px` } as React.CSSProperties}
     >
       <PageVersionsMainContent
         activeVersion={activeVersion}

@@ -559,7 +559,12 @@
     "only_one_file_allowed": "Un seul fichier peut être téléchargé à la fois.",
     "file_size_limit": "Le fichier doit faire {size}MB ou moins.",
     "drag_and_drop": "Glissez-déposez n’importe où pour uploader",
-    "delete": "Supprimer la pièce jointe"
+    "delete": "Supprimer la pièce jointe",
+    "preview": {
+      "unavailable": "Aucun aperçu pour ce type de fichier. Téléchargez-le pour l’ouvrir.",
+      "download": "Télécharger",
+      "title": "Aperçu de {name}"
+    }
   },
   "label": {
     "select": "Sélectionner une étiquette",

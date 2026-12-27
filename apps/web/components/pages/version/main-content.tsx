@@ -7,7 +7,8 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
-import { ShowOutline } from "@makeplane/propel/icons";
+import { RightSidePaneOutline, ShowOutline } from "@makeplane/propel/icons";
+import { IconButton } from "@makeplane/propel/components/icon-button";
 // plane imports
 import { Badge } from "@makeplane/propel/components/badge";
 import { Button } from "@makeplane/propel/components/button";
@@ -91,20 +92,25 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
   return (
     <div className="flex flex-grow flex-col overflow-hidden">
       {versionDetailsError ? (
-        <EmptyStateCompact
-          assetKey="unknown"
-          rootClassName="grow"
-          title={t("common.something_went_wrong")}
-          description={t("page_navigation_pane.tabs.version_history.load_error_description")}
-          actions={[
-            {
-              label: t("page_navigation_pane.tabs.version_history.try_again"),
-              variant: "secondary",
-              onClick: () => void handleRetry(),
-              loading: isRetrying,
-            },
-          ]}
-        />
+        <>
+          <div className="flex justify-end px-5 pt-3 md:hidden">
+            <PaneToggle onClick={handleClose} />
+          </div>
+          <EmptyStateCompact
+            assetKey="unknown"
+            rootClassName="grow"
+            title={t("common.something_went_wrong")}
+            description={t("page_navigation_pane.tabs.version_history.load_error_description")}
+            actions={[
+              {
+                label: t("page_navigation_pane.tabs.version_history.try_again"),
+                variant: "secondary",
+                onClick: () => void handleRetry(),
+                loading: isRetrying,
+              },
+            ]}
+          />
+        </>
       ) : (
         <>
           <div className="flex min-h-14 items-center justify-between gap-2 border-y border-subtle px-5 py-3">
@@ -129,6 +135,7 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
                 loading={isRestoring}
               />
             )}
+            <PaneToggle onClick={handleClose} />
           </div>
           <div className="vertical-scrollbar scrollbar-sm h-full overflow-y-scroll pt-8">
             <VersionEditor activeVersion={activeVersion} storeType={storeType} versionDetails={versionDetails} />
@@ -138,3 +145,20 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
     </div>
   );
 });
+
+/** Below md the history pane steps aside while a version is shown; this brings the list back. */
+function PaneToggle(props: { onClick: () => void }) {
+  const { t } = useTranslation();
+  const openPaneLabel = t("page_navigation_pane.open_button"); // nosemgrep: typescript.react.portability.i18next.i18next-key-format
+  return (
+    <span className="md:hidden">
+      <IconButton
+        variant="ghost"
+        size="lg"
+        icon={<Icon icon={RightSidePaneOutline} />}
+        onClick={props.onClick}
+        aria-label={openPaneLabel}
+      />
+    </span>
+  );
+}

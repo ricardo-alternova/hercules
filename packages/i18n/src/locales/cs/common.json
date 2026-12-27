@@ -559,7 +559,12 @@
     "only_one_file_allowed": "Je možné nahrát pouze jeden soubor najednou.",
     "file_size_limit": "Soubor musí být menší než {size}MB.",
     "drag_and_drop": "Přetáhněte soubor kamkoli pro nahrání",
-    "delete": "Smazat přílohu"
+    "delete": "Smazat přílohu",
+    "preview": {
+      "unavailable": "Pro tento typ souboru není náhled. Stáhněte si ho a otevřete.",
+      "download": "Stáhnout",
+      "title": "Náhled {name}"
+    }
   },
   "label": {
     "select": "Vybrat štítek",
