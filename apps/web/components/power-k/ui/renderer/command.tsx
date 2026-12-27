@@ -65,6 +65,7 @@ export function CommandRenderer(props: Props) {
                 icon={command.icon}
                 iconNode={command.iconNode}
                 label={t(command.i18n_title)}
+                keywords={command.keywords}
                 keySequence={command.keySequence}
                 keySequenceSeparator={keySequenceSeparator}
                 shortcut={command.shortcut || command.modifierShortcut}

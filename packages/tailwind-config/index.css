@@ -201,3 +201,21 @@ body {
   --border-strong: oklch(63% 0.008 260);
   --border-strong-1: oklch(70% 0.008 260);
 }
+
+/* Avatar initials on label colours stay white: a custom theme turns text-on-color black for a light brand. */
+[data-theme="custom"]
+  :is(
+    .bg-label-orange-bg-strong,
+    .bg-label-indigo-bg-strong,
+    .bg-label-emerald-bg-strong,
+    .bg-label-crimson-bg-strong,
+    .bg-label-pink-bg-strong,
+    .bg-label-purple-bg-strong
+  ).text-on-color {
+  color: #fff;
+}
+
+/* In a custom theme, text on the accent fill follows the brand-adaptive text-on-color, including propel's primary button (text-inverse). */
+[data-theme="custom"] .bg-accent-primary {
+  --txt-inverse: var(--txt-on-color);
+}

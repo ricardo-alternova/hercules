@@ -71,7 +71,8 @@ const errorCodeMessages: {
   },
   [EAdminAuthErrorCodes.ADMIN_USER_DEACTIVATED]: {
     title: `User account deactivated`,
-    message: () => `User account deactivated. Please contact ${SUPPORT_EMAIL ? SUPPORT_EMAIL : "administrator"}.`,
+    // i18n-ignore: built outside React; translated in W5.2
+    message: () => `Your account is deactivated. Contact ${SUPPORT_EMAIL || "your administrator"}.`,
   },
 };
 

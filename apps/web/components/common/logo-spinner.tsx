@@ -7,10 +7,10 @@
 import { HerculesMark } from "@plane/blocks/icons";
 import { useTranslation } from "@plane/i18n";
 
-export function LogoSpinner() {
+export function LogoSpinner({ label }: { label?: string }) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center justify-center" role="status" aria-label={t("brand.web.loading")}>
+    <div className="flex items-center justify-center" role="status" aria-label={label ?? t("brand.web.loading")}>
       <HerculesMark className="size-10 motion-safe:animate-pulse" />
     </div>
   );

@@ -38,7 +38,7 @@ A bounded poll loop takes its interval as a parameter (see `hercules/fixture/see
 
 - Generate migrations with `uv run python manage.py makemigrations <app> -n <name>`. The command also rewrites `apps/api/migrations_lockfile.txt`; commit it with the migration and never edit it by hand
 - A merge conflict in the lockfile means another PR added a migration to the same app first: rebase on `main`, delete your migration, and run `makemigrations` again
-- Hercules adds no migrations (replacement mode, ruling 36). The gate’s `migrations` check fails any model change that would need one.
+- Hercules adds no migrations, so Plane v1.5.3 can keep running on the same database. The gate’s `migrations` check fails any model change that would need one.
 
 ## Backend tests (Docker)
 

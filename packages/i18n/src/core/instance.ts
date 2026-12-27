@@ -10,6 +10,26 @@ import ICU from "i18next-icu";
 import resourcesToBackend from "i18next-resources-to-backend";
 import { SUPPORTED_LANGUAGES, FALLBACK_LANGUAGE, LANGUAGE_STORAGE_KEY } from "../constants/language";
 import { NAMESPACES, DEFAULT_NAMESPACE } from "../constants/namespaces";
+// English is bundled, so a failed or slow locale load shows English instead of keys.
+import accessibility from "../locales/en/accessibility.json";
+import auth from "../locales/en/auth.json";
+import automation from "../locales/en/automation.json";
+import common from "../locales/en/common.json";
+import cycle from "../locales/en/cycle.json";
+import editor from "../locales/en/editor.json";
+import emptyState from "../locales/en/empty-state.json";
+import home from "../locales/en/home.json";
+import module from "../locales/en/module.json";
+import navigation from "../locales/en/navigation.json";
+import notification from "../locales/en/notification.json";
+import page from "../locales/en/page.json";
+import powerK from "../locales/en/power-k.json";
+import project from "../locales/en/project.json";
+import projectSettings from "../locales/en/project-settings.json";
+import settings from "../locales/en/settings.json";
+import workItem from "../locales/en/work-item.json";
+import workspace from "../locales/en/workspace.json";
+import workspaceSettings from "../locales/en/workspace-settings.json";
 
 import type { i18n as I18nInstance } from "i18next";
 
@@ -25,6 +45,29 @@ const initialLng =
 
 export const initPromise = i18nInstance
   .init({
+    resources: {
+      [FALLBACK_LANGUAGE]: {
+        accessibility,
+        auth,
+        automation,
+        common,
+        cycle,
+        editor,
+        "empty-state": emptyState,
+        home,
+        module,
+        navigation,
+        notification,
+        page,
+        "power-k": powerK,
+        project,
+        "project-settings": projectSettings,
+        settings,
+        "work-item": workItem,
+        workspace,
+        "workspace-settings": workspaceSettings,
+      },
+    },
     lng: initialLng,
     fallbackLng: FALLBACK_LANGUAGE,
     supportedLngs: SUPPORTED_LANGUAGES.map((l) => l.value),

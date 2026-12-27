@@ -521,7 +521,10 @@
     "tooltip": {
       "copy_to_clipboard": "Panoya kopyala"
     },
-    "locked": "Kilitli"
+    "locked": "Kilitli",
+    "emoji": {
+      "load_failed": "Emojiler yüklenemedi. Tekrar denemek için sayfayı yenileyin."
+    }
   },
   "form": {
     "title": {
@@ -669,13 +672,18 @@
       "profile_description": "Hercules’ta böyle görüneceksiniz.",
       "setup_role": "Hercules’u çalışma şeklinize göre ayarlayalım.",
       "setup_usecase": "Sizi Hercules’a getiren nedir?",
+      "setup_usecase_description": "Bu, kurulumunuzu değiştirmez. Atlayabilirsiniz.",
       "work_item_description": "İş öğesi Hercules’un temel birimidir. Diğer kavramların çoğu iş öğeleri ve onların özellikleriyle ilgilidir.",
       "tour_welcome": "Hercules’a hoş geldiniz, {name}",
       "tour_intro": "Hercules’u denediğiniz için teşekkürler. Artık projelerinizi kolayca yönetebilirsiniz. Bir proje oluşturarak başlayın.",
       "tour_sidebar": "Hercules’tan daha fazla yararlanın.",
       "error_title": "Bir sorun oluştu",
       "error_description": "Sayfayı yeniden yüklemeyi deneyin. Sorun devam ederse yöneticinizden sunucu günlüklerini incelemesini isteyin.",
-      "loading": "Yükleniyor"
+      "loading": "Yükleniyor",
+      "not_found_title": "Sayfa bulunamadı",
+      "not_found_description": "Bağlantı yanlış olabilir ya da sayfa taşınmış veya silinmiş olabilir.",
+      "not_found_action": "Ana sayfaya git",
+      "archived_estimates_description": "Başvuru için saklanan önceki tahmin sistemleri. Artık kullanılmıyorlar."
     },
     "admin": {
       "open": "Hercules’u aç",

@@ -80,7 +80,7 @@ export const NotificationHeaderMenuOption = observer(function NotificationHeader
         {activeOptionsCount > 0 && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-accent-primary text-[10px] font-medium text-inverse"
+            className="pointer-events-none absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-accent-primary text-[10px] font-medium text-on-color dark:text-inverse"
           >
             {activeOptionsCount}
           </span>

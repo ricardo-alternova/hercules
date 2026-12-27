@@ -23,7 +23,7 @@ export const WorkspaceLogo = observer(function WorkspaceLogo(props: Props) {
     <div
       className={cn(
         `relative grid h-6 w-6 flex-shrink-0 place-items-center uppercase ${
-          !props.logo && "rounded-md bg-accent-primary text-inverse"
+          !props.logo && "rounded-md bg-accent-primary text-on-color dark:text-inverse"
         } ${props.classNames ? props.classNames : ""}`
       )}
     >

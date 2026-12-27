@@ -45,8 +45,16 @@ async function checkBrand(page) {
   }
 }
 
+// The two custom themes from rulings 148 and 151: a light brand in light mode and a blue brand in dark mode.
+const CUSTOM_THEMES = {
+  "custom-light": { theme: "custom", primary: "#fde047", background: "#ffffff", darkPalette: false },
+  "custom-dark": { theme: "custom", primary: "#3f76ff", background: "#1a1a1a", darkPalette: true },
+};
+
 function measureContrast(theme) {
-  document.documentElement.dataset.theme = theme;
+  // A custom theme is applied by the app from the profile, so its data-theme stays "custom".
+  const custom = theme.startsWith("custom");
+  if (!custom) document.documentElement.dataset.theme = theme;
   const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const sample = document.createElement("div");
   document.body.appendChild(sample);
@@ -64,6 +72,10 @@ function measureContrast(theme) {
   };
   const luminance = ([r, g, b]) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
   const color = (token) => {
+    if (!token.startsWith("--")) {
+      sample.style.color = token;
+      return rgb(getComputedStyle(sample).color);
+    }
     if (!getComputedStyle(sample).getPropertyValue(token).trim()) {
       throw new Error(`EXIT FAIL product: missing contrast token ${theme} ${token}`);
     }
@@ -80,6 +92,23 @@ function measureContrast(theme) {
   const surfaces = ["--bg-canvas", "--bg-surface-1", "--bg-surface-2", "--bg-layer-1", "--bg-layer-2"];
   const minOver = (foreground) => Math.min(...surfaces.map((background) => on(foreground, background)));
   const res = {};
+  if (custom) {
+    // The user picks the brand and background, so only the pairs Hercules derives from them are judged.
+    res["accent text: --txt-on-color on --bg-accent-primary"] = on("--txt-on-color", "--bg-accent-primary");
+    for (const token of [
+      "--txt-tertiary",
+      "--txt-placeholder",
+      "--txt-link-primary",
+      "--txt-danger-primary",
+      "--txt-danger-secondary",
+    ]) {
+      res[token] = minOver(token);
+    }
+    res["inline code on --bg-layer-3"] = on("var(--txt-code-inline, var(--extended-color-orange-800))", "--bg-layer-3");
+    res["avatar initials: #fff on --label-orange-bg-strong"] = on("#fff", "--label-orange-bg-strong");
+    sample.remove();
+    return res;
+  }
   for (const token of [
     "--txt-primary",
     "--txt-secondary",
@@ -173,6 +202,28 @@ try {
       if (ratio < (pair.endsWith(" (non-text)") ? 3 : 4.5)) {
         throw new Error(`EXIT FAIL product: contrast ${theme} ${pair} ${ratio.toFixed(2)}`);
       }
+    }
+    console.error(`CONTRAST ${theme} ${JSON.stringify(pairs)}`);
+  }
+  for (const [theme, colors] of Object.entries(CUSTOM_THEMES)) {
+    // Serve the custom theme in the profile response instead of storing it.
+    await item.route("**/api/users/me/profile/", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), theme: colors } });
+    });
+    await item.reload({ waitUntil: "domcontentloaded" });
+    await item.waitForFunction(
+      (dark) => {
+        const root = document.documentElement;
+        const applied = root.dataset.theme === "custom" && root.style.getPropertyValue("--txt-on-color");
+        return applied && (!dark || root.style.getPropertyValue("--txt-tertiary"));
+      },
+      colors.darkPalette,
+    );
+    await item.unroute("**/api/users/me/profile/");
+    const pairs = await item.evaluate(measureContrast, theme);
+    for (const [pair, ratio] of Object.entries(pairs)) {
+      if (ratio < 4.5) throw new Error(`EXIT FAIL product: contrast ${theme} ${pair} ${ratio.toFixed(2)}`);
     }
     console.error(`CONTRAST ${theme} ${JSON.stringify(pairs)}`);
   }

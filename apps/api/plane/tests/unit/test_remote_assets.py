@@ -16,7 +16,7 @@ RESOURCE = re.compile(r"""\b(?:src|href)\s*=\s*["']?(https?://[^\s"'<>]+)""", re
 REMOTE_CSS = re.compile(r"""url\(\s*["']?https?://|@import\b""", re.I)
 VENDOR_HOST = re.compile(
     r"plane\.so|plane\.sh|github\.com/makeplane|planepowers|mailinblue\.com|imagekit\.io|"
-    r"plane-marketing\.s3|fonts\.(googleapis|gstatic)\.com|bootstrapcdn\.com|code\.jquery\.com",
+    r"plane-marketing\.s3|fonts\.(googleapis|gstatic)\.com|bootstrapcdn\.com|code\.jquery\.com|cdn\.jsdelivr\.net",
     re.I,
 )
 REMOTE_SEED_IMAGE = re.compile(r"""<image-component\b[^>]*\bsrc\s*=\s*["'](?:https?:)?//""", re.I)

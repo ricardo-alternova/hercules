@@ -231,6 +231,9 @@ catalogs:
     emoji-regex:
       specifier: ^10.3.0
       version: 10.5.0
+    emojibase-data:
+      specifier: 17.0.0
+      version: 17.0.0
     express-winston:
       specifier: ^4.2.0
       version: 4.2.0
@@ -965,6 +968,9 @@ importers:
       dotenv:
         specifier: 'catalog:'
         version: 16.4.7
+      emojibase-data:
+        specifier: 'catalog:'
+        version: 17.0.0(emojibase@16.0.0)
       typescript:
         specifier: 5.8.3
         version: 5.8.3

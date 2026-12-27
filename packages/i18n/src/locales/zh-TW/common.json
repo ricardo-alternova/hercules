@@ -521,7 +521,10 @@
     "tooltip": {
       "copy_to_clipboard": "複製到剪貼簿"
     },
-    "locked": "已鎖定"
+    "locked": "已鎖定",
+    "emoji": {
+      "load_failed": "表情符號無法載入。請重新整理頁面再試一次。"
+    }
   },
   "form": {
     "title": {
@@ -669,13 +672,18 @@
       "profile_description": "這是你在 Hercules 中的顯示方式。",
       "setup_role": "讓我們依照你的工作方式設定 Hercules。",
       "setup_usecase": "你為什麼選擇 Hercules？",
+      "setup_usecase_description": "這不會變更你的設定，你可以略過。",
       "work_item_description": "工作項目是 Hercules 的基本單位。大多數其他概念都與工作項目及其屬性有關。",
       "tour_welcome": "歡迎使用 Hercules，{name}",
       "tour_intro": "感謝試用 Hercules。現在你可以輕鬆管理專案。請先建立一個專案。",
       "tour_sidebar": "充分運用 Hercules。",
       "error_title": "發生錯誤",
       "error_description": "請嘗試重新載入頁面。如果問題持續發生，請管理員查看伺服器記錄。",
-      "loading": "載入中"
+      "loading": "載入中",
+      "not_found_title": "找不到頁面",
+      "not_found_description": "連結可能有誤，或頁面已被移動或刪除。",
+      "not_found_action": "前往首頁",
+      "archived_estimates_description": "以前的估算系統，保留供參考，已不再使用。"
     },
     "admin": {
       "open": "開啟 Hercules",

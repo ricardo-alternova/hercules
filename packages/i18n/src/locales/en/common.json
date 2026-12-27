@@ -521,7 +521,10 @@
     "tooltip": {
       "copy_to_clipboard": "Copy to clipboard"
     },
-    "locked": "Locked"
+    "locked": "Locked",
+    "emoji": {
+      "load_failed": "Emoji couldn't load. Reload the page to try again."
+    }
   },
   "form": {
     "title": {
@@ -669,13 +672,18 @@
       "profile_description": "This is how you will appear in Hercules.",
       "setup_role": "Let's set up Hercules for how you work.",
       "setup_usecase": "What brings you to Hercules?",
+      "setup_usecase_description": "This doesn't change your setup. You can skip it.",
       "work_item_description": "The work item is the building block of Hercules. Most other concepts are about work items and their properties.",
       "tour_welcome": "Welcome to Hercules, {name}",
       "tour_intro": "Thanks for trying Hercules. You can now manage your projects with ease. Get started by creating a project.",
       "tour_sidebar": "Get more out of Hercules.",
       "error_title": "Something went wrong",
       "error_description": "Try reloading the page. If it keeps happening, ask your administrator to check the server logs.",
-      "loading": "Loading"
+      "loading": "Loading",
+      "not_found_title": "Page not found",
+      "not_found_description": "The link may be wrong, or the page was moved or deleted.",
+      "not_found_action": "Go to home",
+      "archived_estimates_description": "Earlier estimate systems, kept for reference. They are no longer in use."
     },
     "admin": {
       "open": "Open Hercules",

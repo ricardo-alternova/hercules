@@ -1942,14 +1942,18 @@ match sys.argv[1]:
         services["collector"]["networks"]["edge"] = {}
     case "alias":
         services["collector"]["networks"]["rehearsal"]["aliases"].remove("docs.plane.so")
-print(json.dumps({"services": services, "networks": {"rehearsal": {"internal": True}, "edge": {}}}))
+edge = {"driver_opts": {"com.docker.network.bridge.enable_ip_masquerade": "false"}}
+if sys.argv[1] == "masquerade":
+    edge = {}
+print(json.dumps({"services": services, "networks": {"rehearsal": {"internal": True}, "edge": edge}}))
 PY_SI4
     check_config plane
 )
 
 if si4_config_test valid; then pass "SI-4 accepts isolated collector with vendor aliases"; else fail "SI-4 accepts isolated collector with vendor aliases"; fi
-for case_name in vendor missing edge alias; do
+for case_name in vendor missing edge alias masquerade; do
     case $case_name in
+        masquerade) expected='must set com.docker.network.bridge.enable_ip_masquerade=false on edge, or the proxy can reach outside';;
         vendor) expected='must not map vendor host telemetry.plane.so';;
         missing) expected='missing service collector';;
         edge) expected='must attach collector only to the internal network';;
@@ -2096,9 +2100,11 @@ const locator = { first: () => locator, locator: () => locator, filter: () => lo
   waitFor: noop, click: noop, elementHandle: noop };
 const page = {
   goto: noop, getByText: () => locator, locator: () => locator,
-  waitForFunction: noop, waitForTimeout: noop,
+  waitForFunction: noop, waitForTimeout: noop, route: noop, unroute: noop, reload: noop,
   keyboard: { press: noop, type: noop },
-  evaluate: async (_fn, theme) => theme
+  evaluate: async (_fn, theme) => theme?.startsWith("custom")
+    ? { "--txt-tertiary": process.env.GUARD_CASE === "low-custom" && theme === "custom-dark" ? 3.1 : 4.6 }
+    : theme
     ? { "--border-subtle-1 (non-text)": process.env.GUARD_CASE === "low-contrast" ? 2.9 : 3.1 }
     : { title: "Hercules", text: "Synthetic" },
 };
@@ -2129,7 +2135,7 @@ const context = {
   async newPage() {
     const url = { page: "https://outside.example/beacon", stored }[process.env.GUARD_CASE];
     if (url) for (const callback of listeners) callback({ url: () => url });
-    if (["contrast", "low-contrast"].includes(process.env.GUARD_CASE)) return page;
+    if (["contrast", "low-contrast", "low-custom"].includes(process.env.GUARD_CASE)) return page;
     throw new Error("stub browser stops here");
   },
 };
@@ -2155,16 +2161,21 @@ else
 fi
 
 
-if output=$(browser_guard_test contrast) && [[ $output == *'CONTRAST dark-contrast'* && $output == *EDITED* ]]; then
-    pass "exit browser accepts passing contrast in four themes"
+if output=$(browser_guard_test contrast) && [[ $output == *'CONTRAST dark-contrast'* && $output == *'CONTRAST custom-dark'* && $output == *EDITED* ]]; then
+    pass "exit browser accepts passing contrast in four themes and two custom themes"
 else
-    fail "exit browser accepts passing contrast in four themes"
+    fail "exit browser accepts passing contrast in four themes and two custom themes"
     printf '%s\n' "$output"
 fi
 if output=$(browser_guard_test low-contrast) || [[ $output != *'EXIT FAIL product: contrast light --border-subtle-1 (non-text) 2.9'* ]]; then
     fail "exit browser rejects insufficient control border contrast"
 else
     pass "exit browser rejects insufficient control border contrast"
+fi
+if output=$(browser_guard_test low-custom) || [[ $output != *'EXIT FAIL product: contrast custom-dark --txt-tertiary 3.10'* ]]; then
+    fail "exit browser rejects insufficient custom-theme contrast"
+else
+    pass "exit browser rejects insufficient custom-theme contrast"
 fi
 
 # Ruling 140 (6): the collector marks only compat's own payload as planted; a real telemetry request is planted=no.
@@ -2260,7 +2271,7 @@ else
     grep -a 'Error\|✗' <<< "$output" | head -3
 fi
 
-vendor_hosts='plane\.so|plane\.sh|github\.com/makeplane|planepowers|mailinblue\.com|imagekit\.io|plane-marketing\.s3|fonts\.(googleapis|gstatic)\.com|bootstrapcdn\.com|code\.jquery\.com'
+vendor_hosts='plane\.so|plane\.sh|github\.com/makeplane|planepowers|mailinblue\.com|imagekit\.io|plane-marketing\.s3|fonts\.(googleapis|gstatic)\.com|bootstrapcdn\.com|code\.jquery\.com|cdn\.jsdelivr\.net'
 vendor_matches() {
     git -C "$1" grep -nIE "$vendor_hosts" HEAD -- apps packages turbo.json \
         ':!**/tests/**' ':!**/__tests__/**' ':!**/*.test.*' ':!apps/api/plane/tests/**'

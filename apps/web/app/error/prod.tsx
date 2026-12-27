@@ -5,7 +5,6 @@
  */
 
 // plane imports
-import { useTranslation } from "@plane/i18n";
 import { Button } from "@makeplane/propel/components/button";
 import { EmptyStateDetailed } from "@plane/blocks/empty-state";
 // layouts
@@ -18,7 +17,6 @@ interface ProdErrorComponentProps {
 }
 
 export function ProdErrorComponent({ onGoHome, onReload }: ProdErrorComponentProps) {
-  const { t } = useTranslation();
   return (
     <DefaultLayout>
       {/* The blocks illustration is themed through CSS tokens, so no theme lookup is needed here. */}
@@ -27,8 +25,10 @@ export function ProdErrorComponent({ onGoHome, onReload }: ProdErrorComponentPro
           align="center"
           assetKey="server-error"
           assetClassName="size-40"
-          title={t("brand.web.error_title")}
-          description={t("brand.web.error_description")}
+          // i18n-ignore: the root error page can render before locales load
+          title="Something went wrong"
+          // i18n-ignore: the root error page can render before locales load
+          description="Try reloading the page. If it keeps happening, ask your administrator to check the server logs."
           customButton={
             <div className="flex flex-col gap-4 sm:flex-row">
               <Button variant="primary" size="lg" stretch="auto" label="Reload" onClick={onReload} />

@@ -7,6 +7,7 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 import type { MarkdownSerializerState } from "prosemirror-markdown";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { stringToEmoji } from "@plane/blocks/emoji-icon-picker/data";
 // constants
 import { CORE_EXTENSIONS } from "@/constants/extension";
 // types
@@ -48,11 +49,9 @@ export const CustomCalloutExtensionConfig: CustomCalloutExtensionType = Node.cre
         serialize(state: MarkdownSerializerState, node: ProseMirrorNode) {
           const attrs = node.attrs as TCalloutBlockAttributes;
           const logoInUse = attrs["data-logo-in-use"];
-          // add callout logo
+          // add callout logo: the emoji itself, never its stored remote image URL
           if (logoInUse === "emoji") {
-            state.write(
-              `> <img src="${attrs["data-emoji-url"]}" alt="${attrs["data-emoji-unicode"]}" width="30px" />\n`
-            );
+            state.write(`> ${stringToEmoji(String(attrs["data-emoji-unicode"] ?? ""))}\n`);
           } else {
             state.write(`> <icon>${attrs["data-icon-name"]} icon</icon>\n`);
           }

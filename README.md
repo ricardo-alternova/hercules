@@ -1,6 +1,6 @@
 # Hercules
 
-Hercules is a self-hosted project management tool for organizing projects and working together. Its core areas are work items, cycles, modules, views, and pages. The agent service lets connected clients work with projects and work items.
+Hercules is a self-hosted project management tool for organizing projects and working together. Its core areas are work items, cycles, modules, views, and pages. Its MCP server at `/api/v1/mcp/` lets AI assistants and scripts work with projects and work items.
 
 ## Relationship to Plane
 
@@ -8,7 +8,7 @@ Hercules is an independent project modified from Plane Community Edition v1.5.3.
 
 ## Installation
 
-See [the installation tools](hercules/existing/) for connecting an existing installation and switching between Hercules and Plane.
+Hercules runs on an existing Plane v1.5.3 Docker Compose installation and uses its database without migrating it. [hercules/existing/](hercules/existing/) has the scripts: `build.sh` builds the images from a commit and `switch.sh` switches the installation between Plane and Hercules. Each script's first lines explain its arguments.
 
 ## Local development
 

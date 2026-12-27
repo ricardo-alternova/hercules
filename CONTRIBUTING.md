@@ -107,7 +107,7 @@ To ensure consistency throughout the source code, please keep these rules in min
 
 1. Branch off `main` and open your pull request against `main`.
 2. Before pushing, run `bash hercules/checks/check.sh WORK SHA BASE` with a scratch directory, the candidate commit, and the current remote head.
-3. Hercules adds no migrations in replacement mode.
+3. Hercules adds no migrations, so Plane v1.5.3 can keep running on the same database.
 4. New source files need the copyright header from `COPYRIGHT.txt` (see [COPYRIGHT_CHECK.md](./COPYRIGHT_CHECK.md)).
 5. Fill in the pull request template: description, type of change, screenshots for UI changes, and the test scenarios you ran.
 

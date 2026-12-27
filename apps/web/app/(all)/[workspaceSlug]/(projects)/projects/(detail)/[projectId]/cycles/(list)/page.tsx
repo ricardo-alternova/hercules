@@ -74,6 +74,7 @@ function ProjectCyclesPage({ params }: Route.ComponentProps) {
   if (currentProjectDetails?.cycle_view === false)
     return (
       <div className="flex h-full w-full items-center justify-center">
+        <PageHead title={pageTitle} />
         <DetailedEmptyState
           title={t("disabled_project.empty_state.cycle.title")}
           description={t("disabled_project.empty_state.cycle.description")}

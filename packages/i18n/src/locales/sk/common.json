@@ -521,7 +521,10 @@
     "tooltip": {
       "copy_to_clipboard": "Kopírovať do schránky"
     },
-    "locked": "Uzamknuté"
+    "locked": "Uzamknuté",
+    "emoji": {
+      "load_failed": "Emoji sa nepodarilo načítať. Obnovte stránku a skúste to znova."
+    }
   },
   "form": {
     "title": {
@@ -669,13 +672,18 @@
       "profile_description": "Takto sa budete zobrazovať v Hercules.",
       "setup_role": "Nastavme Hercules podľa toho, ako pracujete.",
       "setup_usecase": "Čo vás privádza do Hercules?",
+      "setup_usecase_description": "Toto vaše nastavenie nezmení. Môžete to preskočiť.",
       "work_item_description": "Pracovná položka je základnou jednotkou Hercules. Väčšina ďalších pojmov súvisí s pracovnými položkami a ich vlastnosťami.",
       "tour_welcome": "Vitajte v Hercules, {name}",
       "tour_intro": "Ďakujeme, že skúšate Hercules. Teraz môžete jednoducho spravovať svoje projekty. Začnite vytvorením projektu.",
       "tour_sidebar": "Využite Hercules naplno.",
       "error_title": "Niečo sa pokazilo",
       "error_description": "Skúste stránku načítať znova. Ak problém pretrváva, požiadajte správcu o kontrolu denníkov servera.",
-      "loading": "Načítavanie"
+      "loading": "Načítavanie",
+      "not_found_title": "Stránka sa nenašla",
+      "not_found_description": "Odkaz môže byť nesprávny alebo bola stránka presunutá či odstránená.",
+      "not_found_action": "Prejsť na domov",
+      "archived_estimates_description": "Skoršie systémy odhadov, ponechané pre informáciu. Už sa nepoužívajú."
     },
     "admin": {
       "open": "Otvoriť Hercules",

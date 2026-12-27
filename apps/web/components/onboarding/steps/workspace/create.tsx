@@ -134,7 +134,7 @@ export const WorkspaceCreateStep = observer(function WorkspaceCreateStep({
         void handleSubmit(handleCreateWorkspace)(e);
       }}
     >
-      <CommonOnboardingHeader title="Create your workspace" description="All your work — unified." />
+      <CommonOnboardingHeader title="Create your workspace" description={t("brand.web.workspace_description")} />
       <div className="flex flex-col gap-8">
         <Controller
           control={control}

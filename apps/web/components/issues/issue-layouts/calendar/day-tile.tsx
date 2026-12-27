@@ -159,7 +159,7 @@ export const CalendarDayTile = observer(function CalendarDayTile(props: Props) {
         >
           {date.date.getDate() === 1 && <span>{MONTHS_LIST[date.date.getMonth() + 1].shortTitle}</span>}
           {isToday ? (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent-primary text-inverse">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent-primary text-on-color dark:text-inverse">
               {date.date.getDate()}
             </span>
           ) : (
@@ -209,7 +209,7 @@ export const CalendarDayTile = observer(function CalendarDayTile(props: Props) {
         >
           <span
             className={cn("flex size-6 items-center justify-center rounded-full", {
-              "bg-accent-primary text-inverse": isSelectedDate,
+              "bg-accent-primary text-on-color dark:text-inverse": isSelectedDate,
               "bg-accent-primary/10 text-accent-primary": isToday && !isSelectedDate,
             })}
           >

@@ -149,7 +149,8 @@ services:
 networks:
   rehearsal:
     internal: true
-  edge: {}
+  edge:
+    driver_opts: {com.docker.network.bridge.enable_ip_masquerade: "false"}
 volumes:
 YAML
     for name in "${names[@]}"; do
@@ -186,6 +187,9 @@ internal = {name for name, cfg in networks.items() if cfg.get("internal")}
 edge = set(networks) - internal
 if not internal or not edge:
     sys.exit(f"error: {file} must define an internal rehearsal network and an edge network")
+for name in sorted(edge):
+    if (networks[name].get("driver_opts") or {}).get("com.docker.network.bridge.enable_ip_masquerade") != "false":
+        sys.exit(f"error: {file} must set com.docker.network.bridge.enable_ip_masquerade=false on {name}, or the proxy can reach outside")
 for name, service in services.items():
     attached = set(service.get("networks") or {})
     if name == "proxy":

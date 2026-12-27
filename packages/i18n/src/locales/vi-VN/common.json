@@ -521,7 +521,10 @@
     "tooltip": {
       "copy_to_clipboard": "Sao chép vào bảng tạm"
     },
-    "locked": "Đã khóa"
+    "locked": "Đã khóa",
+    "emoji": {
+      "load_failed": "Không thể tải biểu tượng cảm xúc. Hãy tải lại trang để thử lại."
+    }
   },
   "form": {
     "title": {
@@ -669,13 +672,18 @@
       "profile_description": "Đây là cách bạn hiển thị trong Hercules.",
       "setup_role": "Hãy thiết lập Hercules theo cách bạn làm việc.",
       "setup_usecase": "Điều gì đưa bạn đến với Hercules?",
+      "setup_usecase_description": "Điều này không thay đổi thiết lập của bạn. Bạn có thể bỏ qua.",
       "work_item_description": "Hạng mục công việc là đơn vị cơ bản của Hercules. Hầu hết khái niệm khác liên quan đến hạng mục công việc và các thuộc tính của chúng.",
       "tour_welcome": "Chào mừng bạn đến với Hercules, {name}",
       "tour_intro": "Cảm ơn bạn đã dùng thử Hercules. Giờ đây bạn có thể dễ dàng quản lý các dự án. Hãy bắt đầu bằng cách tạo một dự án.",
       "tour_sidebar": "Khai thác Hercules hiệu quả hơn.",
       "error_title": "Đã xảy ra lỗi",
       "error_description": "Hãy thử tải lại trang. Nếu sự cố vẫn tiếp diễn, hãy nhờ quản trị viên kiểm tra nhật ký máy chủ.",
-      "loading": "Đang tải"
+      "loading": "Đang tải",
+      "not_found_title": "Không tìm thấy trang",
+      "not_found_description": "Liên kết có thể sai, hoặc trang đã bị di chuyển hay xóa.",
+      "not_found_action": "Đi đến trang chủ",
+      "archived_estimates_description": "Các hệ thống ước tính trước đây, được giữ lại để tham khảo. Chúng không còn được sử dụng."
     },
     "admin": {
       "open": "Mở Hercules",

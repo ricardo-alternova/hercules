@@ -140,7 +140,7 @@ export const RoleSetupStep = observer(function RoleSetupStep({ handleStepChange 
                       })}
                     >
                       <TickOutline
-                        className={cn("size-3 text-on-color", {
+                        className={cn("size-3 text-on-color dark:text-inverse", {
                           "opacity-100": isSelected,
                           "opacity-0": !isSelected,
                         })}

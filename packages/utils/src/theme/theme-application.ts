@@ -136,6 +136,27 @@ export function applyCustomTheme(brandColor: string, neutralColor: string, mode:
   themeElement.style.setProperty(`--txt-on-color`, oklchToCSS(textColor));
   themeElement.style.setProperty(`--txt-icon-on-color`, oklchToCSS(iconColor));
 
+  // Links use the accent text step, not the raw brand colour, so a light or dark brand stays readable.
+  themeElement.style.setProperty(`--txt-link-primary`, "var(--txt-accent-primary)");
+  // A custom theme keeps data-theme="custom", so dark: utilities never match it: dark mode sets these here.
+  if (mode === "dark") {
+    themeElement.style.setProperty(`--txt-tertiary`, activeNeutralPalette["900"]);
+    themeElement.style.setProperty(`--txt-placeholder`, activeNeutralPalette["900"]);
+    themeElement.style.setProperty(`--txt-danger-primary`, "var(--red-400)");
+    themeElement.style.setProperty(`--txt-danger-secondary`, "var(--red-400)");
+    themeElement.style.setProperty(`--txt-code-inline`, "var(--extended-color-orange-600)");
+  } else {
+    for (const key of [
+      "--txt-tertiary",
+      "--txt-placeholder",
+      "--txt-danger-primary",
+      "--txt-danger-secondary",
+      "--txt-code-inline",
+    ]) {
+      themeElement.style.removeProperty(key);
+    }
+  }
+
   // Apply editor color backgrounds based on mode
   const editorColors = mode === "dark" ? EDITOR_COLORS_DARK : EDITOR_COLORS_LIGHT;
   Object.entries(editorColors).forEach(([color, value]) => {
@@ -185,6 +206,16 @@ export function clearCustomTheme(): void {
 
   themeElement.style.removeProperty(`--txt-on-color`);
   themeElement.style.removeProperty(`--txt-icon-on-color`);
+  for (const key of [
+    "--txt-link-primary",
+    "--txt-tertiary",
+    "--txt-placeholder",
+    "--txt-danger-primary",
+    "--txt-danger-secondary",
+    "--txt-code-inline",
+  ]) {
+    themeElement.style.removeProperty(key);
+  }
 
   // Clear editor color background overrides
   Object.keys(EDITOR_COLORS_LIGHT).forEach((color) => {

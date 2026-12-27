@@ -58,6 +58,6 @@ body:
   id: version
   attributes:
     label: Hercules commit
-    description: Which Hercules commit are you running?
+    description: The image tag you set as HERCULES_TAG, or `git rev-parse --short=12 HEAD` in your checkout. The v1.5.3 shown in the app is Plane's version.
   validations:
     required: true

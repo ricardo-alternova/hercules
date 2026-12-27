@@ -51,7 +51,6 @@ semgrep javascript.lang.security.audit.unsafe-dynamic-method apps/web/public/wor
 semgrep javascript.lang.security.html-in-template-string apps/web/components/pages/modals/export-page-modal.tsx
 semgrep javascript.lang.security.html-in-template-string apps/web/hooks/use-parse-editor-content.ts
 semgrep javascript.lang.security.html-in-template-string packages/editor/src/extensions/callout/extension-config.ts
-semgrep javascript.lang.security.html-in-template-string packages/editor/src/extensions/callout/extension-config.ts
 semgrep javascript.lang.security.html-in-template-string packages/editor/src/helpers/__tests__/paste-asset.test.ts
 semgrep javascript.lang.security.html-in-template-string packages/utils/src/editor/markdown-parser/root.ts
 semgrep python.django.best-practice.use-django-environ apps/api/plane/settings/common.py

@@ -521,7 +521,10 @@
     "tooltip": {
       "copy_to_clipboard": "Copiar para a área de transferência"
     },
-    "locked": "Bloqueado"
+    "locked": "Bloqueado",
+    "emoji": {
+      "load_failed": "Não foi possível carregar os emojis. Recarregue a página para tentar novamente."
+    }
   },
   "form": {
     "title": {
@@ -669,13 +672,18 @@
       "profile_description": "É assim que você aparecerá no Hercules.",
       "setup_role": "Vamos configurar o Hercules de acordo com seu jeito de trabalhar.",
       "setup_usecase": "O que traz você ao Hercules?",
+      "setup_usecase_description": "Isso não altera sua configuração. Você pode pular esta etapa.",
       "work_item_description": "O item de trabalho é a base do Hercules. A maioria dos outros conceitos diz respeito aos itens de trabalho e às suas propriedades.",
       "tour_welcome": "Boas-vindas ao Hercules, {name}",
       "tour_intro": "Agradecemos por experimentar o Hercules. Agora você pode gerenciar seus projetos com facilidade. Comece criando um projeto.",
       "tour_sidebar": "Aproveite melhor o Hercules.",
       "error_title": "Algo deu errado",
       "error_description": "Tente recarregar a página. Se o problema persistir, peça à administração para verificar os logs do servidor.",
-      "loading": "Carregando"
+      "loading": "Carregando",
+      "not_found_title": "Página não encontrada",
+      "not_found_description": "O link pode estar errado, ou a página foi movida ou excluída.",
+      "not_found_action": "Ir para a página inicial",
+      "archived_estimates_description": "Sistemas de estimativa anteriores, mantidos para referência. Não estão mais em uso."
     },
     "admin": {
       "open": "Abrir Hercules",

@@ -7,7 +7,6 @@
     "network": 2,
     "logo_props": {
       "emoji": {
-        "url": "https://cdn.jsdelivr.net/npm/emoji-datasource-apple/img/apple/64/1f447.png",
         "value": "128071"
       },
       "in_use": "emoji"

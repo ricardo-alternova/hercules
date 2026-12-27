@@ -85,7 +85,10 @@ export const UseCaseSetupStep = observer(function UseCaseSetupStep({ handleStepC
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-10">
       {/* Header */}
-      <CommonOnboardingHeader title={t("brand.web.setup_usecase")} description="Tell us your goals and team size." />
+      <CommonOnboardingHeader
+        title={t("brand.web.setup_usecase")}
+        description={t("brand.web.setup_usecase_description")}
+      />
 
       {/* Use Case Selection */}
       <fieldset className="flex min-w-0 flex-col gap-3">
@@ -134,7 +137,7 @@ export const UseCaseSetupStep = observer(function UseCaseSetupStep({ handleStepC
                       })}
                     >
                       <TickOutline
-                        className={cn("size-3 text-on-color", {
+                        className={cn("size-3 text-on-color dark:text-inverse", {
                           "opacity-100": isSelected,
                           "opacity-0": !isSelected,
                         })}

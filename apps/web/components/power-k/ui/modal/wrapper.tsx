@@ -133,9 +133,11 @@ export const ProjectsAppPowerKModalWrapper = observer(function ProjectsAppPowerK
       {/* legacy panel was `max-w-2xl` (672px) = `md` */}
       <DialogContent size="md">
         <Command
-          filter={(i18nValue: string, search: string) => {
+          filter={(i18nValue: string, search: string, keywords?: string[]) => {
             if (i18nValue === "no-results") return 1;
-            if (i18nValue.toLowerCase().includes(search.toLowerCase())) return 1;
+            const term = search.toLowerCase();
+            if (i18nValue.toLowerCase().includes(term)) return 1;
+            if (keywords?.some((keyword) => keyword.toLowerCase().includes(term))) return 1;
             return 0;
           }}
           shouldFilter={searchTerm.length > 0}

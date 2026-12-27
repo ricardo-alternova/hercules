@@ -521,7 +521,10 @@
     "tooltip": {
       "copy_to_clipboard": "Copiază în clipboard"
     },
-    "locked": "Blocat"
+    "locked": "Blocat",
+    "emoji": {
+      "load_failed": "Emoji-urile nu s-au putut încărca. Reîncarcă pagina pentru a încerca din nou."
+    }
   },
   "form": {
     "title": {
@@ -669,13 +672,18 @@
       "profile_description": "Așa vei apărea în Hercules.",
       "setup_role": "Hai să configurăm Hercules pentru felul în care lucrezi.",
       "setup_usecase": "Ce te aduce în Hercules?",
+      "setup_usecase_description": "Asta nu îți schimbă configurarea. Poți sări peste acest pas.",
       "work_item_description": "Elementul de lucru este unitatea de bază în Hercules. Majoritatea celorlalte concepte privesc elementele de lucru și proprietățile lor.",
       "tour_welcome": "Bun venit în Hercules, {name}",
       "tour_intro": "Îți mulțumim că încerci Hercules. Acum îți poți gestiona proiectele cu ușurință. Începe prin a crea un proiect.",
       "tour_sidebar": "Profită mai mult de Hercules.",
       "error_title": "A apărut o eroare",
       "error_description": "Încearcă să reîncarci pagina. Dacă problema persistă, cere administratorului să verifice jurnalele serverului.",
-      "loading": "Se încarcă"
+      "loading": "Se încarcă",
+      "not_found_title": "Pagina nu a fost găsită",
+      "not_found_description": "Linkul poate fi greșit sau pagina a fost mutată ori ștearsă.",
+      "not_found_action": "Mergi la acasă",
+      "archived_estimates_description": "Sisteme de estimare anterioare, păstrate pentru referință. Nu mai sunt folosite."
     },
     "admin": {
       "open": "Deschide Hercules",

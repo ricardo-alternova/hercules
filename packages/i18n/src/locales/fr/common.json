@@ -521,7 +521,10 @@
     "tooltip": {
       "copy_to_clipboard": "Copier dans le presse-papiers"
     },
-    "locked": "Verrouillé"
+    "locked": "Verrouillé",
+    "emoji": {
+      "load_failed": "Impossible de charger les emojis. Rechargez la page pour réessayer."
+    }
   },
   "form": {
     "title": {
@@ -669,13 +672,18 @@
       "profile_description": "Voici comment votre profil apparaîtra dans Hercules.",
       "setup_role": "Configurons Hercules selon votre façon de travailler.",
       "setup_usecase": "Qu’est-ce qui vous amène dans Hercules ?",
+      "setup_usecase_description": "Cela ne change pas votre configuration. Vous pouvez passer cette étape.",
       "work_item_description": "L’élément de travail est la base de Hercules. La plupart des autres concepts concernent les éléments de travail et leurs propriétés.",
       "tour_welcome": "Bienvenue dans Hercules, {name}",
       "tour_intro": "Merci d’essayer Hercules. Vous pouvez désormais gérer facilement vos projets. Commencez par créer un projet.",
       "tour_sidebar": "Tirez le meilleur parti de Hercules.",
       "error_title": "Une erreur est survenue",
       "error_description": "Essayez de recharger la page. Si le problème persiste, demandez à votre administrateur de consulter les journaux du serveur.",
-      "loading": "Chargement"
+      "loading": "Chargement",
+      "not_found_title": "Page introuvable",
+      "not_found_description": "Le lien est peut-être incorrect, ou la page a été déplacée ou supprimée.",
+      "not_found_action": "Aller à l’accueil",
+      "archived_estimates_description": "Anciens systèmes d’estimation, conservés pour référence. Ils ne sont plus utilisés."
     },
     "admin": {
       "open": "Ouvrir Hercules",

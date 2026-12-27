@@ -103,7 +103,11 @@ export const EstimateRoot = observer(function EstimateRoot(props: TEstimateRoot)
           {/* archived estimates section */}
           {archivedEstimateIds && archivedEstimateIds.length > 0 && (
             <div className="mt-12 flex flex-col gap-y-4">
-              <SettingsHeading title="Archived estimates" variant="h6" />
+              <SettingsHeading
+                title="Archived estimates"
+                description={t("brand.web.archived_estimates_description")}
+                variant="h6"
+              />
               <EstimateList estimateIds={archivedEstimateIds} isAdmin={isAdmin} />
             </div>
           )}

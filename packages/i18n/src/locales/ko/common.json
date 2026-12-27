@@ -521,7 +521,10 @@
     "tooltip": {
       "copy_to_clipboard": "클립보드에 복사"
     },
-    "locked": "잠김"
+    "locked": "잠김",
+    "emoji": {
+      "load_failed": "이모지를 불러오지 못했습니다. 페이지를 새로 고쳐 다시 시도하세요."
+    }
   },
   "form": {
     "title": {
@@ -669,13 +672,18 @@
       "profile_description": "Hercules에서 회원님의 모습은 이렇게 표시됩니다.",
       "setup_role": "업무 방식에 맞게 Hercules를 설정해 보세요.",
       "setup_usecase": "어떤 목적으로 Hercules를 사용하시나요?",
+      "setup_usecase_description": "설정은 바뀌지 않습니다. 건너뛰어도 됩니다.",
       "work_item_description": "작업 항목은 Hercules의 기본 단위입니다. 대부분의 다른 개념은 작업 항목과 그 속성에 관한 것입니다.",
       "tour_welcome": "Hercules에 오신 것을 환영합니다, {name} 님",
       "tour_intro": "Hercules를 사용해 주셔서 감사합니다. 이제 프로젝트를 쉽게 관리할 수 있습니다. 프로젝트를 만드는 것부터 시작해 보세요.",
       "tour_sidebar": "Hercules를 더 잘 활용해 보세요.",
       "error_title": "문제가 발생했습니다",
       "error_description": "페이지를 새로고침해 보세요. 문제가 계속되면 관리자에게 서버 로그를 확인해 달라고 요청하세요.",
-      "loading": "로딩 중"
+      "loading": "로딩 중",
+      "not_found_title": "페이지를 찾을 수 없습니다",
+      "not_found_description": "링크가 잘못되었거나 페이지가 이동 또는 삭제되었을 수 있습니다.",
+      "not_found_action": "홈으로 이동",
+      "archived_estimates_description": "참고용으로 보관된 이전 추정 시스템입니다. 더 이상 사용되지 않습니다."
     },
     "admin": {
       "open": "Hercules 열기",

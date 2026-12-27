@@ -4,6 +4,7 @@
 
 # Python imports
 import os
+from urllib.parse import urlparse
 
 # Django imports
 from django.conf import settings
@@ -40,7 +41,7 @@ def get_configuration_value(keys):
 
 
 def get_email_configuration():
-    return get_configuration_value(
+    *values, sender = get_configuration_value(
         [
             {"key": "EMAIL_HOST", "default": os.environ.get("EMAIL_HOST")},
             {"key": "EMAIL_HOST_USER", "default": os.environ.get("EMAIL_HOST_USER")},
@@ -53,7 +54,10 @@ def get_email_configuration():
             {"key": "EMAIL_USE_SSL", "default": os.environ.get("EMAIL_USE_SSL", "0")},
             {
                 "key": "EMAIL_FROM",
-                "default": os.environ.get("EMAIL_FROM", "Hercules <noreply@localhost>"),
+                "default": os.environ.get("EMAIL_FROM"),
             },
         ]
     )
+    # Without a configured sender (unset or stored empty), mail comes from noreply at the WEB_URL host.
+    host = urlparse(settings.WEB_URL or "http://localhost").hostname or "localhost"
+    return (*values, sender or f"Hercules <noreply@{host}>")

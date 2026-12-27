@@ -7,7 +7,7 @@
 // Usage:
 //   tsx packages/i18n/scripts/hardcoded-check.ts                    # Report hardcoded strings by package
 //   tsx packages/i18n/scripts/hardcoded-check.ts --ci               # Exit 1 if this change adds hardcoded strings
-//   tsx packages/i18n/scripts/hardcoded-check.ts --ci --base <ref>  # Compare against <ref> (default origin/preview)
+//   tsx packages/i18n/scripts/hardcoded-check.ts --ci --base <ref>  # Compare against <ref> (default origin/main)
 //   tsx packages/i18n/scripts/hardcoded-check.ts --ci --allow-new   # List new hardcoded strings but exit 0
 
 import { execFileSync } from "node:child_process";
@@ -64,7 +64,7 @@ function report(): void {
 /**
  * Fails only on strings this change adds. All changed files are compared as one set against their
  * versions at the merge base, so a string that only moved between files (rename, extract, flatten)
- * cancels out. A missing base ref skips the check locally (e.g. origin/preview not fetched) but fails
+ * cancels out. A missing base ref skips the check locally (e.g. origin/main not fetched) but fails
  * it in CI, where the checkout always provides the base: there it means the check itself is broken.
  * Any other error throws, so the check never passes without running.
  */
@@ -131,7 +131,7 @@ function ci(baseRef: string, allowNew: boolean): void {
 const argv = process.argv.slice(2);
 if (argv.includes("--ci")) {
   const baseIndex = argv.indexOf("--base");
-  ci((baseIndex >= 0 ? argv[baseIndex + 1] : undefined) ?? "origin/preview", argv.includes("--allow-new"));
+  ci((baseIndex >= 0 ? argv[baseIndex + 1] : undefined) ?? "origin/main", argv.includes("--allow-new"));
 } else {
   report();
 }

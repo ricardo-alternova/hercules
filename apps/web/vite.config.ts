@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import * as dotenv from "dotenv";
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig } from "vite";
+import type { Plugin } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 dotenv.config({ path: path.resolve(__dirname, ".env") });
@@ -14,6 +16,33 @@ const viteEnv = Object.keys(process.env)
     return a;
   }, {});
 
+// The emoji picker loads its data from /emojibase-data on this app (packages/blocks emoji.tsx), never from a CDN.
+const emojibaseDir = path.resolve(__dirname, "node_modules/emojibase-data");
+const emojibaseFiles = ["en/data.json", "en/messages.json"];
+function emojibaseData(): Plugin {
+  return {
+    name: "hercules-emojibase-data",
+    configureServer(server) {
+      server.middlewares.use("/emojibase-data", (req, res, next) => {
+        const file = req.url?.split("?")[0].slice(1) ?? "";
+        if (!emojibaseFiles.includes(file)) return next();
+        res.setHeader("Content-Type", "application/json");
+        res.end(readFileSync(path.join(emojibaseDir, file)));
+      });
+    },
+    generateBundle() {
+      if (this.environment.name !== "client") return;
+      for (const file of [...emojibaseFiles, "LICENSE"]) {
+        this.emitFile({
+          type: "asset",
+          fileName: `emojibase-data/${file}`,
+          source: readFileSync(path.join(emojibaseDir, file)),
+        });
+      }
+    },
+  };
+}
+
 export default defineConfig(() => ({
   define: {
     "process.env": JSON.stringify(viteEnv),
@@ -21,7 +50,7 @@ export default defineConfig(() => ({
   build: {
     assetsInlineLimit: 0,
   },
-  plugins: [reactRouter(), tsconfigPaths({ projects: [path.resolve(__dirname, "tsconfig.json")] })],
+  plugins: [reactRouter(), emojibaseData(), tsconfigPaths({ projects: [path.resolve(__dirname, "tsconfig.json")] })],
   resolve: {
     alias: {
       // Next.js compatibility shims used within web

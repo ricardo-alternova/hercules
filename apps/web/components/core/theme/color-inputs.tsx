@@ -9,7 +9,12 @@ import type { Control } from "react-hook-form";
 import { Controller } from "react-hook-form";
 // plane imports
 import type { IUserTheme } from "@plane/types";
+import { getRelativeLuminance } from "@plane/utils";
 import { InputColorPicker } from "./input-color-picker";
+
+// Black or white text, whichever contrasts more with the chosen colour; white until the hex code is complete.
+const textOn = (value?: string) =>
+  /^#([0-9a-f]{3}){1,2}$/i.test(value ?? "") && getRelativeLuminance(value as string) > 0.179 ? "#000000" : "#ffffff";
 
 type Props = {
   control: Control<IUserTheme>;
@@ -52,7 +57,7 @@ export const CustomThemeColorInputs = observer(function CustomThemeColorInputs(p
                 className="w-full placeholder:text-placeholder"
                 style={{
                   backgroundColor: value,
-                  color: "#ffffff",
+                  color: textOn(value),
                 }}
                 hasError={false}
               />
@@ -85,7 +90,7 @@ export const CustomThemeColorInputs = observer(function CustomThemeColorInputs(p
                 className="w-full placeholder:text-placeholder"
                 style={{
                   backgroundColor: value,
-                  color: "#ffffff",
+                  color: textOn(value),
                 }}
                 hasError={false}
               />

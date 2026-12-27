@@ -521,7 +521,10 @@
     "tooltip": {
       "copy_to_clipboard": "In die Zwischenablage kopieren"
     },
-    "locked": "Gesperrt"
+    "locked": "Gesperrt",
+    "emoji": {
+      "load_failed": "Emojis konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen."
+    }
   },
   "form": {
     "title": {
@@ -669,13 +672,18 @@
       "profile_description": "So wirst du in Hercules angezeigt.",
       "setup_role": "Richte Hercules für deine Arbeitsweise ein.",
       "setup_usecase": "Was führt dich zu Hercules?",
+      "setup_usecase_description": "Das ändert nichts an deiner Einrichtung. Du kannst es überspringen.",
       "work_item_description": "Arbeitselemente bilden die Grundlage von Hercules. Die meisten anderen Konzepte beziehen sich auf Arbeitselemente und ihre Eigenschaften.",
       "tour_welcome": "Willkommen bei Hercules, {name}",
       "tour_intro": "Danke, dass du Hercules ausprobierst. Jetzt kannst du deine Projekte bequem verwalten. Erstelle zunächst ein Projekt.",
       "tour_sidebar": "Hole mehr aus Hercules heraus.",
       "error_title": "Ein Fehler ist aufgetreten",
       "error_description": "Lade die Seite neu. Falls das Problem erneut auftritt, bitte die Administration, die Serverprotokolle zu prüfen.",
-      "loading": "Wird geladen"
+      "loading": "Wird geladen",
+      "not_found_title": "Seite nicht gefunden",
+      "not_found_description": "Der Link ist vielleicht falsch, oder die Seite wurde verschoben oder gelöscht.",
+      "not_found_action": "Zur Startseite",
+      "archived_estimates_description": "Frühere Schätzsysteme, zum Nachschlagen aufbewahrt. Sie werden nicht mehr verwendet."
     },
     "admin": {
       "open": "Hercules öffnen",

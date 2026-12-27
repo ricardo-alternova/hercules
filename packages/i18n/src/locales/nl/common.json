@@ -521,7 +521,10 @@
     "tooltip": {
       "copy_to_clipboard": "Kopiëren naar klembord"
     },
-    "locked": "Vergrendeld"
+    "locked": "Vergrendeld",
+    "emoji": {
+      "load_failed": "Emoji's konden niet worden geladen. Laad de pagina opnieuw om het nog eens te proberen."
+    }
   },
   "form": {
     "title": {
@@ -669,13 +672,18 @@
       "profile_description": "Zo word je weergegeven in Hercules.",
       "setup_role": "Laten we Hercules instellen op jouw manier van werken.",
       "setup_usecase": "Wat brengt je bij Hercules?",
+      "setup_usecase_description": "Dit verandert niets aan je instellingen. Je kunt het overslaan.",
       "work_item_description": "Het werkitem is de bouwsteen van Hercules. De meeste andere concepten gaan over werkitems en hun eigenschappen.",
       "tour_welcome": "Welkom bij Hercules, {name}",
       "tour_intro": "Bedankt dat je Hercules probeert. Je kunt nu eenvoudig je projecten beheren. Maak een project aan om te beginnen.",
       "tour_sidebar": "Haal meer uit Hercules.",
       "error_title": "Er is iets misgegaan",
       "error_description": "Probeer de pagina opnieuw te laden. Als het probleem aanhoudt, vraag je beheerder dan om de serverlogboeken te bekijken.",
-      "loading": "Laden"
+      "loading": "Laden",
+      "not_found_title": "Pagina niet gevonden",
+      "not_found_description": "De link is misschien onjuist, of de pagina is verplaatst of verwijderd.",
+      "not_found_action": "Ga naar home",
+      "archived_estimates_description": "Eerdere schattingssystemen, bewaard ter referentie. Ze worden niet meer gebruikt."
     },
     "admin": {
       "open": "Hercules openen",

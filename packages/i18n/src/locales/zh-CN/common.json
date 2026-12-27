@@ -521,7 +521,10 @@
     "tooltip": {
       "copy_to_clipboard": "复制到剪贴板"
     },
-    "locked": "已锁定"
+    "locked": "已锁定",
+    "emoji": {
+      "load_failed": "表情符号无法加载。请刷新页面重试。"
+    }
   },
   "form": {
     "title": {
@@ -669,13 +672,18 @@
       "profile_description": "这是你在 Hercules 中的显示方式。",
       "setup_role": "让我们按你的工作方式设置 Hercules。",
       "setup_usecase": "你为什么选择 Hercules？",
+      "setup_usecase_description": "这不会更改你的设置，你可以跳过。",
       "work_item_description": "工作项是 Hercules 的基本单元。大多数其他概念都与工作项及其属性有关。",
       "tour_welcome": "欢迎使用 Hercules，{name}",
       "tour_intro": "感谢试用 Hercules。现在你可以轻松管理项目。请先创建一个项目。",
       "tour_sidebar": "充分利用 Hercules。",
       "error_title": "出了点问题",
       "error_description": "请尝试重新加载页面。如果问题持续出现，请让管理员检查服务器日志。",
-      "loading": "加载中"
+      "loading": "加载中",
+      "not_found_title": "页面未找到",
+      "not_found_description": "链接可能有误，或页面已被移动或删除。",
+      "not_found_action": "转到主页",
+      "archived_estimates_description": "以前的估算系统，保留供参考，已不再使用。"
     },
     "admin": {
       "open": "打开 Hercules",
