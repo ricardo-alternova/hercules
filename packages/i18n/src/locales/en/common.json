@@ -656,5 +656,41 @@
     "properties": {
       "subscriber": "Subscriber"
     }
+  },
+  "brand": {
+    "web": {
+      "welcome_back": "Welcome back to Hercules.",
+      "create_account": "Create your Hercules account.",
+      "welcome": "Welcome to Hercules",
+      "startup_error": "Hercules didn't start correctly.",
+      "startup_error_details": "Some services might have failed to start. Check the container logs to find and fix the problem.",
+      "workspace_description": "Your workspace is where you create projects, work on work items together and organize different streams of work.",
+      "invite_team": "Work goes better with your team. Invite them to Hercules.",
+      "profile_description": "This is how you will appear in Hercules.",
+      "setup_role": "Let's set up Hercules for how you work.",
+      "setup_usecase": "What brings you to Hercules?",
+      "work_item_description": "The work item is the building block of Hercules. Most other concepts are about work items and their properties.",
+      "tour_welcome": "Welcome to Hercules, {name}",
+      "tour_intro": "Thanks for trying Hercules. You can now manage your projects with ease. Get started by creating a project.",
+      "tour_sidebar": "Get more out of Hercules.",
+      "error_title": "Something went wrong",
+      "error_description": "Try reloading the page. If it keeps happening, ask your administrator to check the server logs.",
+      "loading": "Loading"
+    },
+    "admin": {
+      "open": "Open Hercules",
+      "email_description": "Hercules can send emails to you and your users from your own instance without talking to the Internet.",
+      "manage": "Manage your Hercules instance",
+      "setup": "Set up your Hercules instance",
+      "setup_description": "After setup you can manage this instance here.",
+      "provider_details": "{provider}-provided details for Hercules",
+      "hercules_details": "Hercules-provided details for {provider}",
+      "setup_done": "Instance setup is done. Welcome to the Hercules admin. Start by creating your first workspace.",
+      "email_codes": "Sign in or sign up for Hercules with codes sent by email. You need SMTP set up to use this method.",
+      "google": "Allow members to sign in or sign up for Hercules with their Google accounts.",
+      "github": "Allow members to sign in or sign up for Hercules with their GitHub accounts.",
+      "gitlab": "Allow members to sign in or sign up for Hercules with their GitLab accounts.",
+      "gitea": "Allow members to sign in or sign up for Hercules with their Gitea accounts."
+    }
   }
 }

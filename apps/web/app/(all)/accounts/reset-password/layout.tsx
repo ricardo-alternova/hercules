@@ -11,4 +11,5 @@ export default function ResetPasswordLayout() {
   return <Outlet />;
 }
 
-export const meta: Route.MetaFunction = () => [{ title: "Reset Password - Plane" }];
+// i18n-ignore: route meta runs outside the translation provider
+export const meta: Route.MetaFunction = () => [{ title: "Reset Password - Hercules" }];

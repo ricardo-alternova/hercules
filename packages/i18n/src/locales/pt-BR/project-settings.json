@@ -131,12 +131,12 @@
       "description": "Configure ações automatizadas para otimizar seu fluxo de trabalho de gerenciamento de projetos e reduzir tarefas manuais.",
       "auto-archive": {
         "title": "Arquivar automaticamente itens de trabalho fechados",
-        "description": "O Plane arquivará automaticamente os itens de trabalho que foram concluídos ou cancelados.",
+        "description": "O Hercules arquivará automaticamente os itens de trabalho que foram concluídos ou cancelados.",
         "duration": "Arquivar automaticamente itens de trabalho que estão fechados por"
       },
       "auto-close": {
         "title": "Fechar automaticamente itens de trabalho",
-        "description": "O Plane fechará automaticamente os itens de trabalho que não foram concluídos ou cancelados.",
+        "description": "O Hercules fechará automaticamente os itens de trabalho que não foram concluídos ou cancelados.",
         "duration": "Fechar automaticamente itens de trabalho que estão inativos por",
         "auto_close_status": "Status de fechamento automático"
       }

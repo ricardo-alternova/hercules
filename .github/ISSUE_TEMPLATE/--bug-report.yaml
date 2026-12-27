@@ -1,5 +1,5 @@
 name: Bug report
-description: Create a bug report to help us improve Plane
+description: Create a bug report to help us improve Hercules
 title: "[bug]: "
 type: Bug
 labels: [🐛bug]
@@ -39,10 +39,10 @@ body:
 - type: dropdown
   id: env
   attributes:
-    label: Environment
+    label: Deployment method
     options:
-      - Production
-      - Deploy preview
+      - Docker Compose (hercules/existing)
+      - Other
   validations:
     required: true
 - type: dropdown
@@ -54,22 +54,10 @@ body:
       - Mozilla Firefox
       - Safari
       - Other
-- type: dropdown
-  id: edition
-  attributes:
-    label: Edition
-    description: Which edition of Plane are you using?
-    options:
-      - Community
-      - Commercial
-      - Cloud
-  validations:
-    required: true
 - type: input
   id: version
   attributes:
-    label: Version
-    description: Which version of Plane are you using? If Cloud, mention it as latest
-    placeholder: v0.17.0-dev
+    label: Hercules commit
+    description: Which Hercules commit are you running?
   validations:
     required: true

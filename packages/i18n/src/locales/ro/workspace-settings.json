@@ -2,7 +2,7 @@
   "workspace_settings": {
     "page_label": "{workspace} - Setări generale",
     "key_created": "Cheie creată",
-    "copy_key": "Copiază și salvează această cheie secretă în Plane Documentație. Nu vei mai putea vedea această cheie după ce închizi. Un fișier CSV care conține cheia a fost descărcat.",
+    "copy_key": "Copiază această cheie secretă și păstreaz-o într-un loc sigur. După ce apeși Închide, nu o vei mai putea vedea. A fost descărcat un fișier CSV cu cheia.",
     "token_copied": "Token-ul a fost copiat în memoria temporară.",
     "settings": {
       "general": {
@@ -131,7 +131,7 @@
         "generating": "Se generează",
         "delete": {
           "title": "Șterge cheia secretă API",
-          "description": "Orice aplicație care folosește această cheie secretă nu va mai avea acces la datele Plane. Această acțiune este ireversibilă.",
+          "description": "Orice aplicație care folosește această cheie secretă nu va mai avea acces la datele Hercules. Această acțiune este ireversibilă.",
           "success": {
             "title": "Succes!",
             "message": "Cheia secretă API a fost ștearsă cu succes"

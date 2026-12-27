@@ -656,5 +656,41 @@
     "properties": {
       "subscriber": "订阅者"
     }
+  },
+  "brand": {
+    "web": {
+      "welcome_back": "欢迎回到 Hercules。",
+      "create_account": "创建你的 Hercules 账号。",
+      "welcome": "欢迎使用 Hercules",
+      "startup_error": "Hercules 未能正常启动。",
+      "startup_error_details": "部分服务可能未能启动。请查看容器日志以定位并解决问题。",
+      "workspace_description": "在工作区中，你可以创建项目、协作处理工作项并组织不同的工作流程。",
+      "invite_team": "团队协作让工作更顺畅。邀请你的团队加入 Hercules。",
+      "profile_description": "这是你在 Hercules 中的显示方式。",
+      "setup_role": "让我们按你的工作方式设置 Hercules。",
+      "setup_usecase": "你为什么选择 Hercules？",
+      "work_item_description": "工作项是 Hercules 的基本单元。大多数其他概念都与工作项及其属性有关。",
+      "tour_welcome": "欢迎使用 Hercules，{name}",
+      "tour_intro": "感谢试用 Hercules。现在你可以轻松管理项目。请先创建一个项目。",
+      "tour_sidebar": "充分利用 Hercules。",
+      "error_title": "出了点问题",
+      "error_description": "请尝试重新加载页面。如果问题持续出现，请让管理员检查服务器日志。",
+      "loading": "加载中"
+    },
+    "admin": {
+      "open": "打开 Hercules",
+      "email_description": "Hercules 可通过你自己的实例向你和用户发送邮件，无需连接互联网。",
+      "manage": "管理你的 Hercules 实例",
+      "setup": "设置你的 Hercules 实例",
+      "setup_description": "设置完成后，你可以在此管理这个实例。",
+      "provider_details": "{provider} 为 Hercules 提供的信息",
+      "hercules_details": "Hercules 为 {provider} 提供的信息",
+      "setup_done": "实例设置已完成。欢迎使用 Hercules 管理后台。请先创建你的第一个工作区。",
+      "email_codes": "通过电子邮件发送的验证码登录或注册 Hercules。使用此方式需要先配置 SMTP。",
+      "google": "允许成员使用 Google 账号登录或注册 Hercules。",
+      "github": "允许成员使用 GitHub 账号登录或注册 Hercules。",
+      "gitlab": "允许成员使用 GitLab 账号登录或注册 Hercules。",
+      "gitea": "允许成员使用 Gitea 账号登录或注册 Hercules。"
+    }
   }
 }

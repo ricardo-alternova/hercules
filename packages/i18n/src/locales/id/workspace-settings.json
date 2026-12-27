@@ -2,7 +2,7 @@
   "workspace_settings": {
     "page_label": "{workspace} - Pengaturan Umum",
     "key_created": "Kunci dibuat",
-    "copy_key": "Salin dan simpan kunci rahasia ini di Halaman Plane. Anda tidak dapat melihat kunci ini setelah Anda menekan Tutup. File CSV yang berisi kunci telah diunduh.",
+    "copy_key": "Salin dan simpan kunci rahasia ini di tempat yang aman. Anda tidak dapat melihatnya lagi setelah menekan Tutup. File CSV yang berisi kunci telah diunduh.",
     "token_copied": "Token disalin ke clipboard.",
     "settings": {
       "general": {
@@ -131,7 +131,7 @@
         "generating": "Menghasilkan",
         "delete": {
           "title": "Hapus token API",
-          "description": "Setiap aplikasi yang menggunakan token ini tidak akan memiliki akses ke data Plane. Tindakan ini tidak dapat dibatalkan.",
+          "description": "Setiap aplikasi yang menggunakan token ini tidak akan memiliki akses ke data Hercules. Tindakan ini tidak dapat dibatalkan.",
           "success": {
             "title": "Sukses!",
             "message": "Token API telah berhasil dihapus"

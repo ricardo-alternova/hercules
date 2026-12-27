@@ -57,7 +57,7 @@ export const MonthChartView = observer(function MonthChartView(_props: any) {
                     {monthBlock?.title}
                     {monthBlock.today && (
                       <span
-                        className={cn("ml-2 rounded-sm bg-accent-primary px-1 text-caption-2xs-medium text-on-color")}
+                        className={cn("ml-2 rounded-sm bg-accent-primary px-1 text-caption-2xs-medium text-inverse")}
                       >
                         Current
                       </span>
@@ -82,7 +82,7 @@ export const MonthChartView = observer(function MonthChartView(_props: any) {
                   <div className="space-x-1 text-caption-sm-medium text-placeholder">
                     <span
                       className={cn({
-                        "rounded-sm bg-accent-primary px-1 text-on-color": weekBlock.today,
+                        "rounded-sm bg-accent-primary px-1 text-inverse": weekBlock.today,
                       })}
                     >
                       {weekBlock.startDate.getDate()}-{weekBlock.endDate.getDate()}

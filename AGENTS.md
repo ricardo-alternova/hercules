@@ -12,6 +12,8 @@
 
 ## Code Style
 
+A bounded poll loop takes its interval as a parameter (see `hercules/fixture/seed.py` and `pause(seconds)`). Semgrep’s `arbitrary-sleep` rule fires on a literal sleep.
+
 - **Imports**: Use `workspace:*` for internal packages, `catalog:` for external deps
 - **TypeScript**: Strict mode enabled, all files must be typed
 - **Formatting**: oxfmt, run `pnpm fix:format`
@@ -20,7 +22,7 @@
 - **Error Handling**: Use try-catch with proper error types, log errors appropriately
 - **State Management**: MobX stores live in each app's `store/` folder (`apps/web/store`, `apps/admin/store`); stores shared across apps go in `packages/shared-state`
 - **Testing**: All features require unit tests, use existing test framework per package
-- **Components**: Primitives come from the published `@makeplane/propel` npm package (`@makeplane/propel/components/*`, `elements/*`, `icons`); composite/Plane-specific components live in `@plane/blocks` (`packages/blocks`, subpath imports only, e.g. `@plane/blocks/toast`)
+- **Components**: Primitives come from the published `@makeplane/propel` npm package (`@makeplane/propel/components/*`, `elements/*`, `icons`); composite/app-specific components live in `@plane/blocks` (`packages/blocks`, subpath imports only, e.g. `@plane/blocks/toast`)
 
 ## Backend dependencies (uv)
 
@@ -35,10 +37,12 @@
 ## Migrations
 
 - Generate migrations with `uv run python manage.py makemigrations <app> -n <name>`. The command also rewrites `apps/api/migrations_lockfile.txt`; commit it with the migration and never edit it by hand
-- A merge conflict in the lockfile means another PR added a migration to the same app first: merge `preview`, delete your migration, and run `makemigrations` again
-- `migration-check.yml` fails a PR that touches migrations when the lockfile does not match the migration graph
+- A merge conflict in the lockfile means another PR added a migration to the same app first: rebase on `main`, delete your migration, and run `makemigrations` again
+- Hercules adds no migrations (replacement mode, ruling 36). The gate’s `migrations` check fails any model change that would need one.
 
 ## Backend tests (Docker)
+
+Run standalone unit suites (`pnpm turbo run test`) away from image builds. The `@plane/blocks` tests time out under build load (flake HERC-UNIT-001).
 
 The Django/pytest suite for `apps/api` runs in an isolated stack defined by `docker-compose-test.yml` at the repo root.
 
@@ -64,4 +68,4 @@ Strings live in `packages/i18n/src/locales/<lang>/<namespace>.json`; `en` is the
 
 ## Pull requests
 
-Open PRs against `preview`. New `.py`, `.ts` and `.tsx` files need the `COPYRIGHT.txt` header (checked in CI, see `COPYRIGHT_CHECK.md`).
+Open PRs against `main`. New `.py`, `.ts` and `.tsx` files need the `COPYRIGHT.txt` header (checked by the gate’s `headers` lane).

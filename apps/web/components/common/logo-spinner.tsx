@@ -4,19 +4,14 @@
  * See the LICENSE file for details.
  */
 
-import { useTheme } from "next-themes";
-// assets
-import LogoSpinnerDark from "@/app/assets/images/logo-spinner-dark.gif?url";
-import LogoSpinnerLight from "@/app/assets/images/logo-spinner-light.gif?url";
+import { HerculesMark } from "@plane/blocks/icons";
+import { useTranslation } from "@plane/i18n";
 
 export function LogoSpinner() {
-  const { resolvedTheme } = useTheme();
-
-  const logoSrc = resolvedTheme === "dark" ? LogoSpinnerDark : LogoSpinnerLight;
-
+  const { t } = useTranslation();
   return (
-    <div className="flex items-center justify-center">
-      <img src={logoSrc} alt="logo" className="h-6 w-auto object-contain sm:h-11" />
+    <div className="flex items-center justify-center" role="status" aria-label={t("brand.web.loading")}>
+      <HerculesMark className="size-10 motion-safe:animate-pulse" />
     </div>
   );
 }

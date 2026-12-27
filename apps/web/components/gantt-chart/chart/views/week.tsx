@@ -65,7 +65,7 @@ export const WeekChartView = observer(function WeekChartView(_props: any) {
                     <div className="space-x-1 text-caption-sm-medium">
                       <span
                         className={cn({
-                          "rounded-sm bg-accent-primary px-1 text-on-color": weekDay.today,
+                          "rounded-sm bg-accent-primary px-1 text-inverse": weekDay.today,
                         })}
                       >
                         {weekDay.date.getDate()}

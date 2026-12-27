@@ -131,12 +131,12 @@
       "description": "Configurez des actions automatisées pour fluidifier votre flux de gestion de projet et réduire les tâches manuelles.",
       "auto-archive": {
         "title": "Archiver automatiquement les éléments de travail fermés",
-        "description": "Plane archivera automatiquement les éléments de travail qui ont été complétés ou annulés.",
+        "description": "Hercules archivera automatiquement les éléments de travail qui ont été complétés ou annulés.",
         "duration": "Archiver automatiquement les éléments de travail fermés depuis"
       },
       "auto-close": {
         "title": "Fermer automatiquement les éléments de travail",
-        "description": "Plane fermera automatiquement les éléments de travail qui n’ont pas été complétés ou annulés.",
+        "description": "Hercules fermera automatiquement les éléments de travail qui n’ont pas été complétés ou annulés.",
         "duration": "Fermer automatiquement les éléments de travail inactifs depuis",
         "auto_close_status": "Statut de fermeture automatique"
       }

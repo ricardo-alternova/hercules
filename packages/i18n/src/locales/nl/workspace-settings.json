@@ -2,7 +2,7 @@
   "workspace_settings": {
     "page_label": "{workspace} - Algemene instellingen",
     "key_created": "Sleutel aangemaakt",
-    "copy_key": "Kopieer en bewaar deze geheime sleutel in Plane Pages. Je kunt deze sleutel niet meer zien nadat je op Sluiten klikt. Er is een CSV-bestand met de sleutel gedownload.",
+    "copy_key": "Kopieer deze geheime sleutel en bewaar hem op een veilige plek. Na een klik op Sluiten kun je hem niet meer zien. Er is een CSV-bestand met de sleutel gedownload.",
     "token_copied": "Token gekopieerd naar klembord.",
     "settings": {
       "general": {
@@ -131,7 +131,7 @@
         "generating": "Genereren",
         "delete": {
           "title": "Toegangstoken verwijderen",
-          "description": "Elke applicatie die dit token gebruikt, heeft geen toegang meer tot Plane-gegevens. Deze actie kan niet ongedaan worden gemaakt.",
+          "description": "Elke applicatie die dit token gebruikt, heeft geen toegang meer tot Hercules-gegevens. Deze actie kan niet ongedaan worden gemaakt.",
           "success": {
             "title": "Gelukt!",
             "message": "Het token is succesvol verwijderd"

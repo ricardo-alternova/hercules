@@ -240,7 +240,7 @@ ul[data-type="taskList"] li[data-checked="true"] {
 
 /* code block, inline code */
 .ProseMirror pre {
-  font-family: JetBrainsMono, monospace;
+  font-family: "IBM Plex Mono", monospace;
   tab-size: 2;
 }
 

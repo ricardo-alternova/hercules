@@ -2,7 +2,7 @@
   "workspace_settings": {
     "page_label": "{workspace} - Paramètres généraux",
     "key_created": "Clé créée",
-    "copy_key": "Copiez et sauvegardez cette clé secrète dans Plane Pages. Vous ne pourrez plus voir cette clé après avoir cliqué sur Fermer. Un fichier CSV contenant la clé a été téléchargé.",
+    "copy_key": "Copiez et conservez cette clé secrète en lieu sûr. Après avoir cliqué sur Fermer, vous ne pourrez plus la consulter. Un fichier CSV contenant la clé a été téléchargé.",
     "token_copied": "Jeton copié dans le presse-papiers.",
     "settings": {
       "general": {
@@ -131,7 +131,7 @@
         "generating": "Génération",
         "delete": {
           "title": "Supprimer le jeton API",
-          "description": "Toute application utilisant ce jeton n’aura plus accès aux données de Plane. Cette action ne peut pas être annulée.",
+          "description": "Toute application utilisant ce jeton n’aura plus accès aux données de Hercules. Cette action ne peut pas être annulée.",
           "success": {
             "title": "Succès !",
             "message": "Le jeton API a été supprimé avec succès"

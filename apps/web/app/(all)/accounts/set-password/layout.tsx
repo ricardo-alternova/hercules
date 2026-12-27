@@ -11,4 +11,5 @@ export default function SetPasswordLayout() {
   return <Outlet />;
 }
 
-export const meta: Route.MetaFunction = () => [{ title: "Set Password - Plane" }];
+// i18n-ignore: route meta runs outside the translation provider
+export const meta: Route.MetaFunction = () => [{ title: "Set Password - Hercules" }];

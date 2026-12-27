@@ -1,7 +1,7 @@
 {
   "workspace_creation": {
     "heading": "Create your workspace",
-    "subheading": "To start using Plane, you need to create or join a workspace.",
+    "subheading": "To start using Hercules, you need to create or join a workspace.",
     "form": {
       "name": {
         "label": "Name your workspace",

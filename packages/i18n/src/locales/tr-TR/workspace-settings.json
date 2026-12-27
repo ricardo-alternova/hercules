@@ -2,7 +2,7 @@
   "workspace_settings": {
     "page_label": "{workspace} - Genel ayarlar",
     "key_created": "Anahtar oluşturuldu",
-    "copy_key": "Bu gizli anahtarı Plane Pages'e kopyalayıp kaydedin. Kapat düğmesine bastıktan sonra bu anahtarı göremezsiniz. Anahtar içeren bir CSV dosyası indirildi.",
+    "copy_key": "Bu gizli anahtarı kopyalayıp güvenli bir yerde saklayın. Kapat düğmesine bastıktan sonra anahtarı göremezsiniz. Anahtarı içeren bir CSV dosyası indirildi.",
     "token_copied": "Token panoya kopyalandı.",
     "settings": {
       "general": {
@@ -131,7 +131,7 @@
         "generating": "Oluşturuluyor",
         "delete": {
           "title": "API Token'ını sil",
-          "description": "Bu token'ı kullanan uygulamalar artık Plane verilerine erişemeyecek. Bu işlem geri alınamaz.",
+          "description": "Bu token'ı kullanan uygulamalar artık Hercules verilerine erişemeyecek. Bu işlem geri alınamaz.",
           "success": {
             "title": "Başarılı!",
             "message": "API token'ı başarıyla silindi"

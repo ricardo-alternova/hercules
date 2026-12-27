@@ -2,7 +2,7 @@
   "workspace_settings": {
     "page_label": "{workspace} - 일반 설정",
     "key_created": "키 생성됨",
-    "copy_key": "이 비밀 키를 Plane Pages에 복사하고 저장하세요. 닫기 버튼을 누른 후에는 이 키를 볼 수 없습니다. 키가 포함된 CSV 파일이 다운로드되었습니다.",
+    "copy_key": "이 비밀 키를 복사하여 안전한 곳에 보관하세요. 닫기를 누른 후에는 키를 다시 볼 수 없습니다. 키가 포함된 CSV 파일이 다운로드되었습니다.",
     "token_copied": "토큰이 클립보드에 복사되었습니다.",
     "settings": {
       "general": {
@@ -131,7 +131,7 @@
         "generating": "생성 중",
         "delete": {
           "title": "API 토큰 삭제",
-          "description": "이 토큰을 사용하는 애플리케이션은 더 이상 Plane 데이터에 접근할 수 없습니다. 이 작업은 되돌릴 수 없습니다.",
+          "description": "이 토큰을 사용하는 애플리케이션은 더 이상 Hercules 데이터에 접근할 수 없습니다. 이 작업은 되돌릴 수 없습니다.",
           "success": {
             "title": "성공!",
             "message": "API 토큰이 성공적으로 삭제되었습니다"

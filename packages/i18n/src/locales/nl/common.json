@@ -656,5 +656,41 @@
     "properties": {
       "subscriber": "Abonnee"
     }
+  },
+  "brand": {
+    "web": {
+      "welcome_back": "Welkom terug bij Hercules.",
+      "create_account": "Maak je Hercules-account aan.",
+      "welcome": "Welkom bij Hercules",
+      "startup_error": "Hercules is niet goed gestart.",
+      "startup_error_details": "Sommige services zijn mogelijk niet gestart. Controleer de containerlogboeken om het probleem te vinden en op te lossen.",
+      "workspace_description": "In je werkruimte maak je projecten aan, werk je samen aan werkitems en organiseer je verschillende werkstromen.",
+      "invite_team": "Samen werkt het beter. Nodig je team uit voor Hercules.",
+      "profile_description": "Zo word je weergegeven in Hercules.",
+      "setup_role": "Laten we Hercules instellen op jouw manier van werken.",
+      "setup_usecase": "Wat brengt je bij Hercules?",
+      "work_item_description": "Het werkitem is de bouwsteen van Hercules. De meeste andere concepten gaan over werkitems en hun eigenschappen.",
+      "tour_welcome": "Welkom bij Hercules, {name}",
+      "tour_intro": "Bedankt dat je Hercules probeert. Je kunt nu eenvoudig je projecten beheren. Maak een project aan om te beginnen.",
+      "tour_sidebar": "Haal meer uit Hercules.",
+      "error_title": "Er is iets misgegaan",
+      "error_description": "Probeer de pagina opnieuw te laden. Als het probleem aanhoudt, vraag je beheerder dan om de serverlogboeken te bekijken.",
+      "loading": "Laden"
+    },
+    "admin": {
+      "open": "Hercules openen",
+      "email_description": "Hercules kan jou en je gebruikers vanuit je eigen instantie e-mail sturen zonder verbinding met internet.",
+      "manage": "Beheer je Hercules-instantie",
+      "setup": "Stel je Hercules-instantie in",
+      "setup_description": "Na de installatie kun je deze instantie hier beheren.",
+      "provider_details": "Gegevens van {provider} voor Hercules",
+      "hercules_details": "Gegevens van Hercules voor {provider}",
+      "setup_done": "De instantie is ingesteld. Welkom bij het beheer van Hercules. Maak om te beginnen je eerste werkruimte aan.",
+      "email_codes": "Meld je aan of registreer je bij Hercules met codes die per e-mail worden verstuurd. Hiervoor moet SMTP zijn ingesteld.",
+      "google": "Sta leden toe zich met hun Google-account bij Hercules aan te melden of te registreren.",
+      "github": "Sta leden toe zich met hun GitHub-account bij Hercules aan te melden of te registreren.",
+      "gitlab": "Sta leden toe zich met hun GitLab-account bij Hercules aan te melden of te registreren.",
+      "gitea": "Sta leden toe zich met hun Gitea-account bij Hercules aan te melden of te registreren."
+    }
   }
 }

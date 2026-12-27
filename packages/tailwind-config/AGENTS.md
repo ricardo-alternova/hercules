@@ -4,7 +4,7 @@
 
 This guide explains the semantic design system philosophy for building consistent, maintainable UIs. The system is built on three core concepts: **Canvas**, **Surface**, and **Layer**.
 
-The tokens behind these classes come from the published `@makeplane/propel` package: `packages/tailwind-config/index.css` imports `@makeplane/propel/styles`, which defines the colors. This package only wires them into Tailwind.
+The tokens behind these classes come from the published `@makeplane/propel` package: `packages/tailwind-config/index.css` imports `@makeplane/propel/styles`, which defines the colors. Hercules overrides propel's brand ramp, the dark danger fill and the control-border tokens at the end of `index.css`. Those rules are unlayered on purpose so they outrank propel's `@layer base`. Keep every text pair at 4.5:1 and every control border and focus ring at 3:1 in all four themes. Recheck with the W5.1 contrast probe.
 
 ## Core Concepts
 

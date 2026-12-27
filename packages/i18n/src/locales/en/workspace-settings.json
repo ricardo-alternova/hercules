@@ -2,7 +2,7 @@
   "workspace_settings": {
     "page_label": "{workspace} - General settings",
     "key_created": "Key created",
-    "copy_key": "Copy and save this secret key in Plane Pages. You can't see this key after you hit Close. A CSV file containing the key has been downloaded.",
+    "copy_key": "Copy and save this secret key somewhere safe. You can't see this key after you hit Close. A CSV file containing the key has been downloaded.",
     "token_copied": "Token copied to clipboard.",
     "settings": {
       "general": {
@@ -131,7 +131,7 @@
         "generating": "Generating",
         "delete": {
           "title": "Delete access token",
-          "description": "Any application using this token will no longer have the access to Plane data. This action cannot be undone.",
+          "description": "Any application using this token will no longer have the access to Hercules data. This action cannot be undone.",
           "success": {
             "title": "Success!",
             "message": "The token has been successfully deleted"

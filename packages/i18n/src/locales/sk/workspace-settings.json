@@ -2,7 +2,7 @@
   "workspace_settings": {
     "page_label": "{workspace} - Všeobecné nastavenia",
     "key_created": "Kľúč vytvorený",
-    "copy_key": "Skopírujte a uložte tento kľúč do Plane Pages. Po zatvorení ho neuvidíte. CSV súbor s kľúčom bol stiahnutý.",
+    "copy_key": "Skopírujte tento tajný kľúč a uložte ho na bezpečné miesto. Po kliknutí na Zavrieť ho už neuvidíte. Stiahol sa súbor CSV s týmto kľúčom.",
     "token_copied": "Token skopírovaný do schránky.",
     "settings": {
       "general": {

@@ -1,7 +1,7 @@
 {
   "workspace_creation": {
     "heading": "Erstellen Sie einen Arbeitsbereich",
-    "subheading": "Um Plane verwenden zu können, müssen Sie einen Arbeitsbereich erstellen oder beitreten.",
+    "subheading": "Um Hercules verwenden zu können, müssen Sie einen Arbeitsbereich erstellen oder beitreten.",
     "form": {
       "name": {
         "label": "Geben Sie Ihrem Arbeitsbereich einen Namen",

@@ -2,7 +2,7 @@
   "workspace_settings": {
     "page_label": "{workspace} - Configuración general",
     "key_created": "Clave creada",
-    "copy_key": "Copia y guarda esta clave secreta en Plane Pages. No podrás ver esta clave después de hacer clic en Cerrar. Se ha descargado un archivo CSV que contiene la clave.",
+    "copy_key": "Copia y guarda esta clave secreta en un lugar seguro. Ya no podrás verla al pulsar Cerrar. Se ha descargado un archivo CSV con la clave.",
     "token_copied": "Token copiado al portapapeles.",
     "settings": {
       "general": {
@@ -131,7 +131,7 @@
         "generating": "Generando",
         "delete": {
           "title": "Eliminar token de API",
-          "description": "Cualquier aplicación que use este token ya no tendrá acceso a los datos de Plane. Esta acción no se puede deshacer.",
+          "description": "Cualquier aplicación que use este token ya no tendrá acceso a los datos de Hercules. Esta acción no se puede deshacer.",
           "success": {
             "title": "¡Éxito!",
             "message": "El token de API se ha eliminado exitosamente"

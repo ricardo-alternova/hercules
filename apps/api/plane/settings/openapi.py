@@ -12,8 +12,8 @@ SPECTACULAR_SETTINGS = {
     # ========================================================================
     # Basic API Information
     # ========================================================================
-    "TITLE": "The Plane REST API",
-    "DESCRIPTION": "The Plane REST API",
+    "TITLE": "Hercules REST API",
+    "DESCRIPTION": "Hercules REST API",
     "VERSION": "0.0.1",
     "LICENSE": {"name": "AGPL-3.0-only"},
     # ========================================================================

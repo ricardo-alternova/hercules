@@ -656,5 +656,41 @@
     "properties": {
       "subscriber": "Odberateľ"
     }
+  },
+  "brand": {
+    "web": {
+      "welcome_back": "Vitajte späť v Hercules.",
+      "create_account": "Vytvorte si účet v Hercules.",
+      "welcome": "Vitajte v Hercules",
+      "startup_error": "Hercules sa nespustil správne.",
+      "startup_error_details": "Niektoré služby sa možno nespustili. Skontrolujte denníky kontajnerov, nájdite problém a vyriešte ho.",
+      "workspace_description": "V pracovnom priestore vytvárate projekty, spolupracujete na pracovných položkách a organizujete rôzne pracovné postupy.",
+      "invite_team": "V tíme ide práca lepšie. Pozvite svoj tím do Hercules.",
+      "profile_description": "Takto sa budete zobrazovať v Hercules.",
+      "setup_role": "Nastavme Hercules podľa toho, ako pracujete.",
+      "setup_usecase": "Čo vás privádza do Hercules?",
+      "work_item_description": "Pracovná položka je základnou jednotkou Hercules. Väčšina ďalších pojmov súvisí s pracovnými položkami a ich vlastnosťami.",
+      "tour_welcome": "Vitajte v Hercules, {name}",
+      "tour_intro": "Ďakujeme, že skúšate Hercules. Teraz môžete jednoducho spravovať svoje projekty. Začnite vytvorením projektu.",
+      "tour_sidebar": "Využite Hercules naplno.",
+      "error_title": "Niečo sa pokazilo",
+      "error_description": "Skúste stránku načítať znova. Ak problém pretrváva, požiadajte správcu o kontrolu denníkov servera.",
+      "loading": "Načítavanie"
+    },
+    "admin": {
+      "open": "Otvoriť Hercules",
+      "email_description": "Hercules môže vám aj vašim používateľom posielať e-maily z vašej vlastnej inštancie bez prístupu na internet.",
+      "manage": "Spravujte svoju inštanciu Hercules",
+      "setup": "Nastavte svoju inštanciu Hercules",
+      "setup_description": "Po nastavení môžete túto inštanciu spravovať tu.",
+      "provider_details": "Údaje od poskytovateľa {provider} pre Hercules",
+      "hercules_details": "Údaje z Hercules pre poskytovateľa {provider}",
+      "setup_done": "Inštancia je nastavená. Vitajte v správe Hercules. Začnite vytvorením prvého pracovného priestoru.",
+      "email_codes": "Prihláste sa alebo sa zaregistrujte v Hercules pomocou kódov zaslaných e-mailom. Pre túto metódu musíte nastaviť SMTP.",
+      "google": "Umožnite členom prihlásiť sa alebo zaregistrovať v Hercules pomocou účtu Google.",
+      "github": "Umožnite členom prihlásiť sa alebo zaregistrovať v Hercules pomocou účtu GitHub.",
+      "gitlab": "Umožnite členom prihlásiť sa alebo zaregistrovať v Hercules pomocou účtu GitLab.",
+      "gitea": "Umožnite členom prihlásiť sa alebo zaregistrovať v Hercules pomocou účtu Gitea."
+    }
   }
 }

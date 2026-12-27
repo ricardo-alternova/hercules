@@ -131,12 +131,12 @@
       "description": "Konfigurasikan aksi otomatis untuk menyederhanakan alur kerja manajemen proyek Anda dan mengurangi tugas manual.",
       "auto-archive": {
         "title": "Arsip otomatis item kerja yang ditutup",
-        "description": "Plane akan mengarsipkan secara otomatis item kerja yang telah selesai atau dibatalkan.",
+        "description": "Hercules akan mengarsipkan secara otomatis item kerja yang telah selesai atau dibatalkan.",
         "duration": "Arsip otomatis item kerja yang ditutup selama"
       },
       "auto-close": {
         "title": "Tutup otomatis item kerja",
-        "description": "Plane akan menutup secara otomatis item kerja yang belum selesai atau dibatalkan.",
+        "description": "Hercules akan menutup secara otomatis item kerja yang belum selesai atau dibatalkan.",
         "duration": "Tutup otomatis item kerja yang tidak aktif selama",
         "auto_close_status": "Status penutupan otomatis"
       }

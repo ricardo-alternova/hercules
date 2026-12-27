@@ -656,5 +656,41 @@
     "properties": {
       "subscriber": "Abone"
     }
+  },
+  "brand": {
+    "web": {
+      "welcome_back": "Hercules’a tekrar hoş geldiniz.",
+      "create_account": "Hercules hesabınızı oluşturun.",
+      "welcome": "Hercules’a hoş geldiniz",
+      "startup_error": "Hercules düzgün başlatılamadı.",
+      "startup_error_details": "Bazı hizmetler başlatılamamış olabilir. Sorunu bulup çözmek için konteyner günlüklerini kontrol edin.",
+      "workspace_description": "Çalışma alanınızda projeler oluşturabilir, iş öğeleri üzerinde birlikte çalışabilir ve farklı iş akışlarını düzenleyebilirsiniz.",
+      "invite_team": "Ekibinizle çalışmak daha verimli. Ekibinizi Hercules’a davet edin.",
+      "profile_description": "Hercules’ta böyle görüneceksiniz.",
+      "setup_role": "Hercules’u çalışma şeklinize göre ayarlayalım.",
+      "setup_usecase": "Sizi Hercules’a getiren nedir?",
+      "work_item_description": "İş öğesi Hercules’un temel birimidir. Diğer kavramların çoğu iş öğeleri ve onların özellikleriyle ilgilidir.",
+      "tour_welcome": "Hercules’a hoş geldiniz, {name}",
+      "tour_intro": "Hercules’u denediğiniz için teşekkürler. Artık projelerinizi kolayca yönetebilirsiniz. Bir proje oluşturarak başlayın.",
+      "tour_sidebar": "Hercules’tan daha fazla yararlanın.",
+      "error_title": "Bir sorun oluştu",
+      "error_description": "Sayfayı yeniden yüklemeyi deneyin. Sorun devam ederse yöneticinizden sunucu günlüklerini incelemesini isteyin.",
+      "loading": "Yükleniyor"
+    },
+    "admin": {
+      "open": "Hercules’u aç",
+      "email_description": "Hercules internete bağlanmadan kendi kurulumunuz üzerinden size ve kullanıcılarınıza e-posta gönderebilir.",
+      "manage": "Hercules kurulumunuzu yönetin",
+      "setup": "Hercules kurulumunuzu yapılandırın",
+      "setup_description": "Kurulumdan sonra bu örneği buradan yönetebilirsiniz.",
+      "provider_details": "{provider} tarafından Hercules için sağlanan bilgiler",
+      "hercules_details": "Hercules tarafından {provider} için sağlanan bilgiler",
+      "setup_done": "Kurulum tamamlandı. Hercules yönetim paneline hoş geldiniz. İlk çalışma alanınızı oluşturarak başlayın.",
+      "email_codes": "E-postayla gönderilen kodlarla Hercules’a giriş yapın veya kaydolun. Bu yöntemi kullanmak için SMTP’yi yapılandırmanız gerekir.",
+      "google": "Üyelerin Google hesaplarıyla Hercules’a giriş yapmasına veya kaydolmasına izin verin.",
+      "github": "Üyelerin GitHub hesaplarıyla Hercules’a giriş yapmasına veya kaydolmasına izin verin.",
+      "gitlab": "Üyelerin GitLab hesaplarıyla Hercules’a giriş yapmasına veya kaydolmasına izin verin.",
+      "gitea": "Üyelerin Gitea hesaplarıyla Hercules’a giriş yapmasına veya kaydolmasına izin verin."
+    }
   }
 }

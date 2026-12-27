@@ -2,7 +2,7 @@
   "workspace_settings": {
     "page_label": "{workspace} - Ustawienia ogólne",
     "key_created": "Klucz utworzony",
-    "copy_key": "Skopiuj i zapisz ten klucz w Plane Pages. Po zamknięciu nie będzie widoczny ponownie. Plik CSV z kluczem został pobrany.",
+    "copy_key": "Skopiuj ten tajny klucz i zapisz go w bezpiecznym miejscu. Po wybraniu opcji Zamknij nie będzie już widoczny. Pobrano plik CSV zawierający klucz.",
     "token_copied": "Token skopiowano do schowka.",
     "settings": {
       "general": {

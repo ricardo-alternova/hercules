@@ -42,9 +42,7 @@ export const QuarterChartView = observer(function QuarterChartView(_props: any) 
                 >
                   {quarterBlock?.title}
                   {quarterBlock.today && (
-                    <span
-                      className={cn("ml-2 rounded-sm bg-accent-primary px-1 text-caption-2xs-medium text-on-color")}
-                    >
+                    <span className={cn("ml-2 rounded-sm bg-accent-primary px-1 text-caption-2xs-medium text-inverse")}>
                       Current
                     </span>
                   )}
@@ -69,7 +67,7 @@ export const QuarterChartView = observer(function QuarterChartView(_props: any) 
                     <div className="flex h-full items-center justify-center space-x-1 text-caption-sm-medium">
                       <span
                         className={cn({
-                          "rounded-lg bg-accent-primary px-2 text-on-color": monthBlock.today,
+                          "rounded-lg bg-accent-primary px-2 text-inverse": monthBlock.today,
                         })}
                       >
                         {monthBlock.monthData.shortTitle}

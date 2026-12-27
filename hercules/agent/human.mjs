@@ -26,6 +26,88 @@ const note = (url) => {
 };
 const browser = await chromium.launch({ args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"] });
 let context;
+async function guardedContext() {
+  const guarded = await browser.newContext({ serviceWorkers: "block" });
+  guarded.setDefaultTimeout(30000);
+  guarded.on("request", (request) => note(request.url()));
+  guarded.on("page", (page) => page.on("websocket", (socket) => note(socket.url())));
+  await guarded.route((url) => !loopback(url.href), (route) => route.abort("blockedbyclient"));
+  return guarded;
+}
+
+async function checkBrand(page) {
+  const { title, text } = await page.evaluate(() => ({
+    title: document.title,
+    text: document.body.innerText,
+  }));
+  if (!title.includes("Hercules") || /\bPlane\b/.test(text)) {
+    throw new Error(`EXIT FAIL product: unexpected brand on ${page.url()} (title: ${title})`);
+  }
+}
+
+function measureContrast(theme) {
+  document.documentElement.dataset.theme = theme;
+  const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const sample = document.createElement("div");
+  document.body.appendChild(sample);
+
+  const rgb = (css) => {
+    canvas.clearRect(0, 0, 1, 1);
+    canvas.fillStyle = css;
+    canvas.fillRect(0, 0, 1, 1);
+    const [red, green, blue, alpha] = canvas.getImageData(0, 0, 1, 1).data;
+    return [red, green, blue, alpha / 255];
+  };
+  const linear = (channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = ([r, g, b]) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  const color = (token) => {
+    if (!getComputedStyle(sample).getPropertyValue(token).trim()) {
+      throw new Error(`EXIT FAIL product: missing contrast token ${theme} ${token}`);
+    }
+    sample.style.color = `var(${token})`;
+    return rgb(getComputedStyle(sample).color);
+  };
+  const on = (foreground, background) => {
+    const bg = color(background);
+    const fg = color(foreground);
+    const composed = bg.slice(0, 3).map((channel, index) => fg[index] * fg[3] + channel * (1 - fg[3]));
+    const [lighter, darker] = [luminance(composed), luminance(bg)].sort((a, b) => b - a);
+    return (lighter + 0.05) / (darker + 0.05);
+  };
+  const surfaces = ["--bg-canvas", "--bg-surface-1", "--bg-surface-2", "--bg-layer-1", "--bg-layer-2"];
+  const minOver = (foreground) => Math.min(...surfaces.map((background) => on(foreground, background)));
+  const res = {};
+  for (const token of [
+    "--txt-primary",
+    "--txt-secondary",
+    "--txt-tertiary",
+    "--txt-placeholder",
+    "--txt-accent-primary",
+    "--txt-link-primary",
+    "--txt-danger-primary",
+    "--txt-success-primary",
+    "--txt-warning-primary",
+  ]) {
+    res[token] = minOver(token);
+  }
+  res["primary button: --txt-inverse on --bg-accent-primary"] = on("--txt-inverse", "--bg-accent-primary");
+  res["primary hover: --txt-inverse on --bg-accent-primary-hover"] = on("--txt-inverse", "--bg-accent-primary-hover");
+  res["primary active: --txt-inverse on --bg-accent-primary-active"] = on("--txt-inverse", "--bg-accent-primary-active");
+  res["--txt-accent-primary on --bg-accent-subtle"] = on("--txt-accent-primary", "--bg-accent-subtle");
+  res["--txt-accent-primary on --bg-accent-subtle-hover"] = on("--txt-accent-primary", "--bg-accent-subtle-hover");
+  res["--txt-accent-primary on --bg-accent-subtle-active"] = on("--txt-accent-primary", "--bg-accent-subtle-active");
+  res["danger hover: --txt-on-color on --bg-danger-primary-hover"] = on("--txt-on-color", "--bg-danger-primary-hover");
+  res["--txt-on-color on --bg-danger-primary"] = on("--txt-on-color", "--bg-danger-primary");
+  const boundaries = ["--border-subtle-1", "--border-strong", "--border-accent-strong", "--txt-icon-accent-primary"];
+  if (theme.endsWith("-contrast")) boundaries.push("--border-subtle");
+  for (const token of boundaries) res[token + " (non-text)"] = minOver(token);
+  sample.remove();
+  return res;
+}
+
 // context.request does not pass through the browser, so follow its redirects one checked hop at a time.
 async function get(url) {
   for (let hop = 0; hop < 5; hop += 1) {
@@ -38,11 +120,7 @@ async function get(url) {
   throw new Error(`more than 5 redirects, last ${url}`);
 }
 try {
-  context = await browser.newContext();
-  context.setDefaultTimeout(30000);
-  context.on("request", (request) => note(request.url()));
-  context.on("page", (page) => page.on("websocket", (socket) => note(socket.url())));
-  await context.route((url) => !loopback(url.href), (route) => route.abort("blockedbyclient"));
+  context = await guardedContext();
   const csrf = await get(`${base}/auth/get-csrf-token/`);
   const { csrf_token } = await csrf.json();
   if (!note(`${base}/auth/sign-in/`)) throw new Error(`refused non-loopback request ${base}/auth/sign-in/`);
@@ -62,7 +140,6 @@ try {
   const digest = createHash("sha256").update(await download.body()).digest("hex");
   if (digest !== pdfSha256) throw new Error(`PDF download sha256 ${digest} differs from ${pdfSha256}`);
   await item.getByText("W34 agent description").first().waitFor();
-  await item.close();
 
   const page = await context.newPage();
   await page.goto(pageURL, { waitUntil: "domcontentloaded" });
@@ -79,6 +156,26 @@ try {
   await page.keyboard.press("End");
   await page.keyboard.type(" and human words");
   await page.waitForTimeout(13000); // The live editor debounces saves by 10 seconds.
+  const admin = await context.newPage();
+  await admin.goto(`${base}/god-mode/`, { waitUntil: "domcontentloaded" });
+  await admin.getByText("Manage your Hercules instance", { exact: true }).waitFor();
+  await checkBrand(admin);
+
+  const signedOut = await guardedContext();
+  const signIn = await signedOut.newPage();
+  await signIn.goto(`${base}/`, { waitUntil: "domcontentloaded" });
+  await signIn.getByText("Welcome back to Hercules.", { exact: true }).waitFor();
+  await checkBrand(signIn);
+
+  for (const theme of ["light", "dark", "light-contrast", "dark-contrast"]) {
+    const pairs = await item.evaluate(measureContrast, theme);
+    for (const [pair, ratio] of Object.entries(pairs)) {
+      if (ratio < (pair.endsWith(" (non-text)") ? 3 : 4.5)) {
+        throw new Error(`EXIT FAIL product: contrast ${theme} ${pair} ${ratio.toFixed(2)}`);
+      }
+    }
+    console.error(`CONTRAST ${theme} ${JSON.stringify(pairs)}`);
+  }
   if (outside.size) throw new Error("the browser requested a non-loopback URL");
   console.log("EDITED");
   const input = createInterface({ input: process.stdin });

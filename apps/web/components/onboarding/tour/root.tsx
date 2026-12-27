@@ -4,11 +4,12 @@
  * See the LICENSE file for details.
  */
 
+import { useTranslation } from "@plane/i18n";
 import { useState } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { Button } from "@makeplane/propel/components/button";
-import { PlaneLockup } from "@plane/blocks/icons";
+import { HerculesLockup } from "@plane/blocks/icons";
 import { CloseOutline } from "@makeplane/propel/icons";
 // assets
 import CyclesTour from "@/app/assets/onboarding/cycles.webp?url";
@@ -31,7 +32,7 @@ export type TTourSteps = "welcome" | "work-items" | "cycles" | "modules" | "view
 const TOUR_STEPS: {
   key: TTourSteps;
   title: string;
-  description: string;
+  description?: string;
   image: string;
   prevStep?: TTourSteps;
   nextStep?: TTourSteps;
@@ -39,8 +40,6 @@ const TOUR_STEPS: {
   {
     key: "work-items",
     title: "Plan with work items",
-    description:
-      "The work item is the building block of the Plane. Most concepts in Plane are either associated with work items and their properties.",
     image: IssuesTour,
     nextStep: "cycles",
   },
@@ -80,6 +79,7 @@ const TOUR_STEPS: {
 ];
 
 export const TourRoot = observer(function TourRoot(props: TOnboardingTourProps) {
+  const { t } = useTranslation();
   const { onComplete } = props;
   // states
   const [step, setStep] = useState<TTourSteps>("welcome");
@@ -96,16 +96,15 @@ export const TourRoot = observer(function TourRoot(props: TOnboardingTourProps) 
         <div className="w-4/5 overflow-hidden rounded-[10px] bg-surface-1 md:w-1/2 lg:w-2/5">
           <div className="h-full overflow-hidden">
             <div className="grid h-64 place-items-center bg-accent-primary">
-              <PlaneLockup className="h-10 w-auto text-on-color" />
+              <HerculesLockup className="text-on-color" />
             </div>
             <div className="flex flex-col overflow-y-auto p-6">
               <h3 className="font-semibold sm:text-h5-regular">
-                Welcome to Plane, {currentUser?.first_name} {currentUser?.last_name}
+                {t("brand.web.tour_welcome", {
+                  name: [currentUser?.first_name, currentUser?.last_name].filter(Boolean).join(" "),
+                })}
               </h3>
-              <p className="mt-3 text-body-xs-regular text-secondary">
-                We{"'"}re glad that you decided to try out Plane. You can now manage your projects with ease. Get
-                started by creating a project.
-              </p>
+              <p className="mt-3 text-body-xs-regular text-secondary">{t("brand.web.tour_intro")}</p>
               <div className="flex h-full items-end">
                 <div className="mt-12 flex items-center gap-6">
                   <Button
@@ -151,7 +150,9 @@ export const TourRoot = observer(function TourRoot(props: TOnboardingTourProps) 
             </div>
             <div className="flex h-1/2 flex-col overflow-y-auto p-4 sm:h-2/5">
               <h3 className="font-semibold sm:text-h5-regular">{currentStep?.title}</h3>
-              <p className="mt-3 text-body-xs-regular text-secondary">{currentStep?.description}</p>
+              <p className="mt-3 text-body-xs-regular text-secondary">
+                {currentStep?.key === "work-items" ? t("brand.web.work_item_description") : currentStep?.description}
+              </p>
               <div className="mt-3 flex h-full items-end justify-between gap-4">
                 <div className="flex items-center gap-4">
                   {currentStep?.prevStep && (

@@ -1,19 +1,10 @@
-# Contributing to Plane
+# Contributing to Hercules
 
-Thank you for showing an interest in contributing to Plane! All kinds of contributions are valuable to us. In this guide, we will cover how you can quickly onboard and make your first contribution.
+Thank you for showing an interest in contributing to Hercules! All kinds of contributions are valuable to us. In this guide, we will cover how you can quickly onboard and make your first contribution.
 
 ## Submitting an issue
 
-Before submitting a new issue, please search the [issues](https://github.com/makeplane/plane/issues) tab. Maybe an issue or a [Forum](https://forum.plane.so) thread already exists and might inform you of workarounds. Otherwise, you can give new information.
-
-While we want to fix all the [issues](https://github.com/makeplane/plane/issues), before fixing a bug we need to be able to reproduce and confirm it. Please provide us with a minimal reproduction scenario using a repository or [Gist](https://gist.github.com/). Having a live, reproducible scenario gives us the information without asking questions back & forth with additional questions like:
-
-- 3rd-party libraries being used and their versions
-- a use-case that fails
-
-Without said minimal reproduction, we won't be able to investigate all [issues](https://github.com/makeplane/plane/issues), and the issue might not be resolved.
-
-You can open a new issue with this [issue form](https://github.com/makeplane/plane/issues/new).
+Check the [issue tracker](https://github.com/ricardo-alternova/hercules/issues) for existing reports. Include steps and a minimal reproduction when reporting a bug.
 
 ### Naming conventions for issues
 
@@ -49,7 +40,7 @@ The backend is a django project which is kept inside apps/api
 1. Clone the repo
 
 ```bash
-git clone https://github.com/makeplane/plane.git [folder-name]
+git clone https://github.com/ricardo-alternova/hercules.git [folder-name]
 cd [folder-name]
 chmod +x setup.sh
 ```
@@ -100,7 +91,7 @@ That’s it! You’re all set to begin coding. Remember to refresh your browser 
 
 ## Missing a Feature?
 
-If a feature is missing, you can directly _request_ a new one [here](https://github.com/makeplane/plane/issues/new?template=--feature-request.yaml). You also can do the same by choosing "Feature request" when raising a [New Issue](https://github.com/makeplane/plane/issues/new/choose) on our GitHub Repository.
+If a feature is missing, you can directly _request_ a new one [here](https://github.com/ricardo-alternova/hercules/issues/new?template=--feature-request.yaml). You also can do the same by choosing "Feature request" when raising a [New Issue](https://github.com/ricardo-alternova/hercules/issues/new/choose) on our GitHub Repository.
 If you would like to _implement_ it, an issue with your proposal must be submitted first, to be sure that we can use it. Please consider the guidelines given below.
 
 ## Coding guidelines
@@ -109,28 +100,27 @@ To ensure consistency throughout the source code, please keep these rules in min
 
 - All features or bug fixes must be tested by one or more specs (unit-tests).
 - We lint with [OxLint](https://oxc.rs/docs/guide/usage/linter) using the shared `.oxlintrc.json` and format with [oxfmt](https://oxc.rs/docs/guide/usage/formatter) using `.oxfmtrc.json` (see [docs/linting.md](./docs/linting.md)). The backend in `apps/api` is linted with [Ruff](https://docs.astral.sh/ruff/) using `apps/api/ruff.toml`.
-- User-facing strings go through `t()`. CI fails a pull request that adds a hardcoded one (see [Hardcoded strings](#hardcoded-strings)).
+- User-facing strings go through `t()`. The local gate fails on a new hardcoded string (see [Hardcoded strings](#hardcoded-strings)).
 - See [AGENTS.md](./AGENTS.md) for the full command reference, code style, backend dependency (uv), migration and backend test workflows.
 
 ## Submitting a pull request
 
-1. Branch off `preview` and open your pull request against `preview`.
-2. Before pushing, run `pnpm check` (format, lint and types). For backend changes, also run `uv run ruff check .` in `apps/api` and the backend tests (`docker compose -f docker-compose-test.yml up --build --abort-on-container-exit --exit-code-from api-tests`, see [apps/api/tests/RUNNING_TESTS.md](./apps/api/tests/RUNNING_TESTS.md)).
-3. If you add a Django migration, generate it with `makemigrations` and commit the updated `apps/api/migrations_lockfile.txt` with it (see [AGENTS.md](./AGENTS.md#migrations)).
+1. Branch off `main` and open your pull request against `main`.
+2. Before pushing, run `bash hercules/checks/check.sh WORK SHA BASE` with a scratch directory, the candidate commit, and the current remote head.
+3. Hercules adds no migrations in replacement mode.
 4. New source files need the copyright header from `COPYRIGHT.txt` (see [COPYRIGHT_CHECK.md](./COPYRIGHT_CHECK.md)).
 5. Fill in the pull request template: description, type of change, screenshots for UI changes, and the test scenarios you ran.
 
 ## Ways to contribute
 
-- Try Plane Cloud and the self hosting platform and give feedback
 - Add new integrations
 - Add or update translations
-- Help with open [issues](https://github.com/makeplane/plane/issues) or [create your own](https://github.com/makeplane/plane/issues/new/choose)
+- Help with open [issues](https://github.com/ricardo-alternova/hercules/issues) or [create your own](https://github.com/ricardo-alternova/hercules/issues/new/choose)
 - Share your thoughts and suggestions with us
 - Help create tutorials and blog posts
 - Request a feature by submitting a proposal
 - Report a bug
-- **Improve documentation** - fix incomplete or missing [docs](https://docs.plane.so/), bad wording, examples or explanations.
+- **Improve documentation** - fix incomplete or missing documentation, bad wording, examples or explanations.
 
 ## Contributing to language support
 
@@ -210,7 +200,7 @@ We use [i18next](https://www.i18next.com/) with ICU message format ([i18next-icu
 
 3. If the new key requires dynamic content (e.g., variables or pluralization), ensure the ICU format is applied uniformly across all languages.
 
-4. Run the sync check. It reports keys missing from a language, keys duplicated across namespaces, and keys that are both a value and a parent of other keys. CI runs it in `--ci` mode on every pull request that touches `packages/i18n`.
+4. Run the sync check. It reports keys missing from a language, keys duplicated across namespaces, and keys that are both a value and a parent of other keys. The local gate runs it in `--ci` mode.
 
 ```bash
 pnpm --filter=@plane/i18n sync:check
@@ -220,7 +210,7 @@ The TypeScript key types (`packages/i18n/src/types/keys.generated.ts`) are gener
 
 ### Hardcoded strings
 
-User-facing text in `apps/web`, `apps/admin` and `packages/*` must go through `t()`. This covers JSX text, attributes such as `placeholder`, `title` or `aria-label`, and object props such as `title`, `message` or `description`. CI fails a pull request that adds a new hardcoded string. Existing strings, and strings that only moved, do not fail it. Run the same check locally before pushing (it compares your branch with `origin/preview`):
+User-facing text in `apps/web`, `apps/admin` and `packages/*` must go through `t()`. This covers JSX text, attributes such as `placeholder`, `title` or `aria-label`, and object props such as `title`, `message` or `description`. The local gate fails on a new hardcoded string. Existing strings, and strings that only moved, do not fail it. Run the same check locally before pushing (it compares your branch with `origin/main`):
 
 ```bash
 pnpm --filter=@plane/i18n check:hardcoded
@@ -231,7 +221,7 @@ To fix a failure, add the string to `locales/en/` (see [Adding new translation k
 If a string must not be translated (a standalone product name such as `Wiki`, a code sample), mark it with `i18n-ignore` and a reason:
 
 ```tsx
-const app = { title: "Plane" }; // i18n-ignore: product name
+const app = { title: "Hercules" }; // i18n-ignore: product name
 
 <nav>
   {/* i18n-ignore: product name */}
@@ -244,7 +234,6 @@ const app = { title: "Plane" }; // i18n-ignore: product name
 - Inside JSX, use `{/* i18n-ignore: <reason> */}`. A bare `//` there is text that shows on screen, and the check ignores it.
 - A marker covers one string. On a line with several strings it covers none, so put the string on its own line.
 
-If copy is not final, or a hotfix cannot wait for translations, a maintainer can add the `i18n-hardcoded-ok` label. The check then lists the new strings as a warning and passes.
 
 ### Adding new languages
 
@@ -298,6 +287,6 @@ Before submitting your contribution, please ensure the following:
 
 Happy translating! 🌍✨
 
-## Need help? Questions and suggestions
+## Need help?
 
-Questions, suggestions, and thoughts are most welcome. We can also be reached in our [Forum](https://forum.plane.so).
+Use the [issue tracker](https://github.com/ricardo-alternova/hercules/issues) for questions about contributing.

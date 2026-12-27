@@ -656,5 +656,41 @@
     "properties": {
       "subscriber": "Suscriptor"
     }
+  },
+  "brand": {
+    "web": {
+      "welcome_back": "Te damos la bienvenida de nuevo a Hercules.",
+      "create_account": "Crea tu cuenta de Hercules.",
+      "welcome": "Te damos la bienvenida a Hercules",
+      "startup_error": "Hercules no se inició correctamente.",
+      "startup_error_details": "Es posible que algunos servicios no se hayan iniciado. Revisa los registros de los contenedores para encontrar y solucionar el problema.",
+      "workspace_description": "En tu espacio de trabajo puedes crear proyectos, colaborar en elementos de trabajo y organizar distintos flujos de trabajo.",
+      "invite_team": "El trabajo va mejor en equipo. Invita a tu equipo a Hercules.",
+      "profile_description": "Así aparecerás en Hercules.",
+      "setup_role": "Configuremos Hercules según tu forma de trabajar.",
+      "setup_usecase": "¿Qué te trae a Hercules?",
+      "work_item_description": "El elemento de trabajo es la base de Hercules. La mayoría de los demás conceptos giran en torno a los elementos de trabajo y sus propiedades.",
+      "tour_welcome": "Te damos la bienvenida a Hercules, {name}",
+      "tour_intro": "Gracias por probar Hercules. Ya puedes gestionar tus proyectos fácilmente. Para empezar, crea un proyecto.",
+      "tour_sidebar": "Saca más partido de Hercules.",
+      "error_title": "Algo salió mal",
+      "error_description": "Intenta recargar la página. Si el problema persiste, pide al administrador que revise los registros del servidor.",
+      "loading": "Cargando"
+    },
+    "admin": {
+      "open": "Abrir Hercules",
+      "email_description": "Hercules puede enviaros correos a ti y a tus usuarios desde tu propia instancia sin conectarse a Internet.",
+      "manage": "Gestiona tu instancia de Hercules",
+      "setup": "Configura tu instancia de Hercules",
+      "setup_description": "Una vez configurada, podrás gestionar esta instancia aquí.",
+      "provider_details": "Datos que proporciona {provider} para Hercules",
+      "hercules_details": "Datos que proporciona Hercules para {provider}",
+      "setup_done": "La instancia ya está configurada. Te damos la bienvenida a la administración de Hercules. Empieza por crear tu primer espacio de trabajo.",
+      "email_codes": "Inicia sesión o regístrate en Hercules con códigos enviados por correo electrónico. Necesitas configurar SMTP para usar este método.",
+      "google": "Permite a los miembros iniciar sesión o registrarse en Hercules con sus cuentas de Google.",
+      "github": "Permite a los miembros iniciar sesión o registrarse en Hercules con sus cuentas de GitHub.",
+      "gitlab": "Permite a los miembros iniciar sesión o registrarse en Hercules con sus cuentas de GitLab.",
+      "gitea": "Permite a los miembros iniciar sesión o registrarse en Hercules con sus cuentas de Gitea."
+    }
   }
 }

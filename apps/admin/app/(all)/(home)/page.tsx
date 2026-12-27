@@ -45,6 +45,8 @@ function HomePage() {
 export default observer(HomePage);
 
 export const meta: Route.MetaFunction = () => [
-  { title: "Admin – Instance Setup & Sign-In" },
-  { name: "description", content: "Configure your Plane instance or sign in to the admin portal." },
+  // i18n-ignore: route meta runs outside the translation provider
+  { title: "Hercules Admin" },
+  // i18n-ignore: route meta runs outside the translation provider
+  { name: "description", content: "Configure your Hercules instance or sign in to the admin portal." },
 ];

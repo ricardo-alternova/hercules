@@ -2091,7 +2091,18 @@ browser_guard_test() (
     cat > "$dir/node_modules/playwright-core/index.mjs" <<'JS_STUB'
 const stored = "https://images.unsplash.com/photo-1691230995681-480d86cbc135?auto=format&fit=crop&q=80&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&w=870&q=80";
 const listeners = [];
-const response = (status, headers = {}, body = {}) => ({ status: () => status, headers: () => headers, json: async () => body });
+const noop = async () => {};
+const locator = { first: () => locator, locator: () => locator, filter: () => locator,
+  waitFor: noop, click: noop, elementHandle: noop };
+const page = {
+  goto: noop, getByText: () => locator, locator: () => locator,
+  waitForFunction: noop, waitForTimeout: noop,
+  keyboard: { press: noop, type: noop },
+  evaluate: async (_fn, theme) => theme
+    ? { "--border-subtle-1 (non-text)": process.env.GUARD_CASE === "low-contrast" ? 2.9 : 3.1 }
+    : { title: "Hercules", text: "Synthetic" },
+};
+const response = (status, headers = {}, body = {}) => ({ status: () => status, headers: () => headers, json: async () => body, body: async () => Buffer.alloc(0) });
 const fetched = (url) => {
   if (!url.startsWith("http://127.0.0.1:1/")) console.log(`FETCHED ${url}`);
 };
@@ -2118,12 +2129,13 @@ const context = {
   async newPage() {
     const url = { page: "https://outside.example/beacon", stored }[process.env.GUARD_CASE];
     if (url) for (const callback of listeners) callback({ url: () => url });
+    if (["contrast", "low-contrast"].includes(process.env.GUARD_CASE)) return page;
     throw new Error("stub browser stops here");
   },
 };
 export const chromium = { launch: async () => ({ newContext: async () => context, close: async () => {} }) };
 JS_STUB
-    (cd "$dir" && GUARD_CASE=$1 node human.mjs http://127.0.0.1:1 http://127.0.0.1:1/i http://127.0.0.1:1/p a.pdf /a 0 2>&1)
+    (cd "$dir" && GUARD_CASE=$1 node human.mjs http://127.0.0.1:1 http://127.0.0.1:1/i http://127.0.0.1:1/p a.pdf /a e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 < /dev/null 2>&1)
 )
 for guard_case in page redirect; do
     url=https://outside.example/beacon
@@ -2142,6 +2154,18 @@ else
     fail "exit test browser tolerates stored fixture content listed in stored-urls.txt"
 fi
 
+
+if output=$(browser_guard_test contrast) && [[ $output == *'CONTRAST dark-contrast'* && $output == *EDITED* ]]; then
+    pass "exit browser accepts passing contrast in four themes"
+else
+    fail "exit browser accepts passing contrast in four themes"
+    printf '%s\n' "$output"
+fi
+if output=$(browser_guard_test low-contrast) || [[ $output != *'EXIT FAIL product: contrast light --border-subtle-1 (non-text) 2.9'* ]]; then
+    fail "exit browser rejects insufficient control border contrast"
+else
+    pass "exit browser rejects insufficient control border contrast"
+fi
 
 # Ruling 140 (6): the collector marks only compat's own payload as planted; a real telemetry request is planted=no.
 if output=$(python3 -I - "$root/hercules/existing/collector.py" <<'PY'
@@ -2261,6 +2285,86 @@ if git -C "$vendor_fixture" init -q &&
     pass "vendor host guard detects the committed fixture"
 else
     fail "vendor host guard detects the committed fixture"
+fi
+
+visible_copy() {
+    python3 - "$1" <<'PY_COPY'
+import json
+from pathlib import Path
+import re
+import sys
+
+def values(node, path=()):
+    if isinstance(node, dict):
+        for key, child in node.items():
+            yield from values(child, (*path, key))
+    elif isinstance(node, list):
+        for index, child in enumerate(node):
+            yield from values(child, (*path, str(index)))
+    elif isinstance(node, str):
+        yield path, node
+
+root = Path(sys.argv[1])
+bad = False
+files = sorted(root.glob("*/*.json"))
+if not files:
+    sys.exit("No translation files found")
+for file in files:
+    for key, value in values(json.loads(file.read_text())):
+        if file.stem == "notification" and key == ("notification", "intake", "not_included"):
+            continue
+        if re.search(r"\bPlane\b", value):
+            print(f"{file.relative_to(root)}: {'.'.join(key)}")
+            bad = True
+sys.exit(bad)
+PY_COPY
+}
+
+if output=$(visible_copy "$root/packages/i18n/src/locales"); then
+    pass "visible copy says Hercules"
+else
+    fail "visible copy says Hercules"
+    printf '%s\n' "$output"
+fi
+
+mkdir -p "$tmp/visible-copy/en"
+printf '%s\n' '{"brand":{"greeting":"Welcome to Plane"}}' > "$tmp/visible-copy/en/common.json"
+if output=$(visible_copy "$tmp/visible-copy") || [[ $output != 'en/common.json: brand.greeting' ]]; then
+    fail "visible copy guard detects the planted translation"
+else
+    pass "visible copy guard detects the planted translation"
+fi
+
+if python3 - "$root" <<'PY_ICONS'
+import json
+from pathlib import Path
+import struct
+import sys
+
+root = Path(sys.argv[1])
+for app, name in (("web", "Hercules"), ("admin", "Hercules Admin")):
+    public = root / "apps" / app / "public"
+    manifest = json.loads((public / "site.webmanifest.json").read_text())
+    assert manifest["name"] == manifest["short_name"] == name, app
+    variants = set()
+    for icon in manifest["icons"]:
+        src = icon["src"]
+        assert ":" not in src and not src.startswith("//") and ".." not in Path(src).parts, src
+        with (public / src.lstrip("/")).open("rb") as file:
+            header = file.read(24)
+        assert header[:16] == b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR", src
+        width, height = struct.unpack(">II", header[16:])
+        assert icon["sizes"] == f"{width}x{height}", src
+        variants.add((icon.get("purpose", "any"), width))
+    expected = {("any", 192), ("any", 512)}
+    if app == "web":
+        expected |= {("maskable", 192), ("maskable", 512), ("monochrome", 512)}
+    assert variants == expected and len(manifest["icons"]) == len(expected), app
+PY_ICONS
+then
+    pass "manifest icons have their declared sizes and purposes"
+else
+    fail "manifest icons have their declared sizes and purposes"
 fi
 
 exit $result

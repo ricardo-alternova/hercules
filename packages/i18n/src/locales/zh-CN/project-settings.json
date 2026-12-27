@@ -131,12 +131,12 @@
       "description": "配置自动化操作以简化项目管理工作流并减少手动任务。",
       "auto-archive": {
         "title": "自动归档已关闭的工作项",
-        "description": "Plane 将自动归档已完成或已取消的工作项。",
+        "description": "Hercules 将自动归档已完成或已取消的工作项。",
         "duration": "自动归档已关闭"
       },
       "auto-close": {
         "title": "自动关闭工作项",
-        "description": "Plane 将自动关闭尚未完成或取消的工作项。",
+        "description": "Hercules 将自动关闭尚未完成或取消的工作项。",
         "duration": "自动关闭不活跃",
         "auto_close_status": "自动关闭状态"
       }

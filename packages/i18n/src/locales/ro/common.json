@@ -656,5 +656,41 @@
     "properties": {
       "subscriber": "Abonat"
     }
+  },
+  "brand": {
+    "web": {
+      "welcome_back": "Bine ai revenit în Hercules.",
+      "create_account": "Creează-ți contul Hercules.",
+      "welcome": "Bun venit în Hercules",
+      "startup_error": "Hercules nu a pornit corect.",
+      "startup_error_details": "Este posibil ca unele servicii să nu fi pornit. Verifică jurnalele containerelor pentru a identifica și remedia problema.",
+      "workspace_description": "În spațiul de lucru creezi proiecte, colaborezi la elementele de lucru și organizezi diferite fluxuri de lucru.",
+      "invite_team": "Munca merge mai bine în echipă. Invită-ți echipa în Hercules.",
+      "profile_description": "Așa vei apărea în Hercules.",
+      "setup_role": "Hai să configurăm Hercules pentru felul în care lucrezi.",
+      "setup_usecase": "Ce te aduce în Hercules?",
+      "work_item_description": "Elementul de lucru este unitatea de bază în Hercules. Majoritatea celorlalte concepte privesc elementele de lucru și proprietățile lor.",
+      "tour_welcome": "Bun venit în Hercules, {name}",
+      "tour_intro": "Îți mulțumim că încerci Hercules. Acum îți poți gestiona proiectele cu ușurință. Începe prin a crea un proiect.",
+      "tour_sidebar": "Profită mai mult de Hercules.",
+      "error_title": "A apărut o eroare",
+      "error_description": "Încearcă să reîncarci pagina. Dacă problema persistă, cere administratorului să verifice jurnalele serverului.",
+      "loading": "Se încarcă"
+    },
+    "admin": {
+      "open": "Deschide Hercules",
+      "email_description": "Hercules îți poate trimite e-mailuri ție și utilizatorilor tăi din propria instanță, fără a accesa internetul.",
+      "manage": "Gestionează instanța ta Hercules",
+      "setup": "Configurează instanța ta Hercules",
+      "setup_description": "După configurare, vei putea gestiona această instanță aici.",
+      "provider_details": "Detalii furnizate de {provider} pentru Hercules",
+      "hercules_details": "Detalii furnizate de Hercules pentru {provider}",
+      "setup_done": "Instanța a fost configurată. Bun venit în portalul de administrare Hercules. Începe prin a crea primul tău spațiu de lucru.",
+      "email_codes": "Conectează-te sau înregistrează-te în Hercules cu coduri trimise prin e-mail. Pentru această metodă trebuie să configurezi SMTP.",
+      "google": "Permite membrilor să se conecteze sau să se înregistreze în Hercules cu contul Google.",
+      "github": "Permite membrilor să se conecteze sau să se înregistreze în Hercules cu contul GitHub.",
+      "gitlab": "Permite membrilor să se conecteze sau să se înregistreze în Hercules cu contul GitLab.",
+      "gitea": "Permite membrilor să se conecteze sau să se înregistreze în Hercules cu contul Gitea."
+    }
   }
 }

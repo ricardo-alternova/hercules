@@ -29,7 +29,10 @@ export const User = observer(function User(props: TUser) {
   return (
     <>
       {customUserName || actorDetail?.display_name?.includes("-intake") ? (
-        <span className="font-medium text-primary">{customUserName || "Plane"}</span>
+        <>
+          {/* i18n-ignore: product name */}
+          <span className="font-medium text-primary">{customUserName || "Hercules"}</span>
+        </>
       ) : (
         <Link
           href={`/${workspaceDetail?.slug}/profile/${actorDetail?.id}`}

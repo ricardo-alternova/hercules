@@ -656,5 +656,41 @@
     "properties": {
       "subscriber": "Abonnent"
     }
+  },
+  "brand": {
+    "web": {
+      "welcome_back": "Willkommen zurück bei Hercules.",
+      "create_account": "Erstelle dein Hercules-Konto.",
+      "welcome": "Willkommen bei Hercules",
+      "startup_error": "Hercules wurde nicht richtig gestartet.",
+      "startup_error_details": "Einige Dienste konnten möglicherweise nicht gestartet werden. Prüfe die Container-Protokolle, um das Problem zu finden und zu beheben.",
+      "workspace_description": "In deinem Arbeitsbereich erstellst du Projekte, bearbeitest gemeinsam Arbeitselemente und organisierst verschiedene Arbeitsabläufe.",
+      "invite_team": "Im Team geht die Arbeit leichter. Lade dein Team zu Hercules ein.",
+      "profile_description": "So wirst du in Hercules angezeigt.",
+      "setup_role": "Richte Hercules für deine Arbeitsweise ein.",
+      "setup_usecase": "Was führt dich zu Hercules?",
+      "work_item_description": "Arbeitselemente bilden die Grundlage von Hercules. Die meisten anderen Konzepte beziehen sich auf Arbeitselemente und ihre Eigenschaften.",
+      "tour_welcome": "Willkommen bei Hercules, {name}",
+      "tour_intro": "Danke, dass du Hercules ausprobierst. Jetzt kannst du deine Projekte bequem verwalten. Erstelle zunächst ein Projekt.",
+      "tour_sidebar": "Hole mehr aus Hercules heraus.",
+      "error_title": "Ein Fehler ist aufgetreten",
+      "error_description": "Lade die Seite neu. Falls das Problem erneut auftritt, bitte die Administration, die Serverprotokolle zu prüfen.",
+      "loading": "Wird geladen"
+    },
+    "admin": {
+      "open": "Hercules öffnen",
+      "email_description": "Hercules kann aus deiner eigenen Instanz E-Mails an dich und deine Benutzer senden, ohne auf das Internet zuzugreifen.",
+      "manage": "Verwalte deine Hercules-Instanz",
+      "setup": "Richte deine Hercules-Instanz ein",
+      "setup_description": "Nach der Einrichtung kannst du diese Instanz hier verwalten.",
+      "provider_details": "Von {provider} bereitgestellte Daten für Hercules",
+      "hercules_details": "Von Hercules bereitgestellte Daten für {provider}",
+      "setup_done": "Die Instanz ist eingerichtet. Willkommen in der Hercules-Administration. Erstelle zuerst deinen ersten Arbeitsbereich.",
+      "email_codes": "Melde dich mit per E-Mail gesendeten Codes bei Hercules an oder registriere dich. Für diese Methode muss SMTP eingerichtet sein.",
+      "google": "Erlaube Mitgliedern die Anmeldung oder Registrierung bei Hercules mit ihrem Google-Konto.",
+      "github": "Erlaube Mitgliedern die Anmeldung oder Registrierung bei Hercules mit ihrem GitHub-Konto.",
+      "gitlab": "Erlaube Mitgliedern die Anmeldung oder Registrierung bei Hercules mit ihrem GitLab-Konto.",
+      "gitea": "Erlaube Mitgliedern die Anmeldung oder Registrierung bei Hercules mit ihrem Gitea-Konto."
+    }
   }
 }

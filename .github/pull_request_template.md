@@ -1,5 +1,5 @@
 ### Description
-<!-- Provide a detailed description of the changes in this PR -->
+<!-- Provide a detailed description of the changes to Hercules -->
 
 ### Type of Change
 <!-- Put an 'x' in the boxes that apply -->

@@ -41,9 +41,9 @@ export const AdminSidebarHelpSection = observer(function AdminSidebarHelpSection
           size="sm"
           stretch="auto"
           nativeButton={false}
-          render={<a href={redirectionLink} aria-label="Redirect to Plane" />}
+          render={<a href={redirectionLink} aria-label={t("brand.admin.open")} />}
           icon={<Icon icon={NewTabOutline} />}
-          label="Redirect to Plane"
+          label={t("brand.admin.open")}
         />
       )}
       <div className={cn("flex items-center gap-1", { "ml-auto": !isSidebarCollapsed })}>

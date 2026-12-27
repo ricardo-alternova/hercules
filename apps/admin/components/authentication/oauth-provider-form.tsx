@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { useTranslation } from "@plane/i18n";
 import { useState } from "react";
 import type { BaseSyntheticEvent } from "react";
 import Link from "next/link";
@@ -33,6 +34,7 @@ type Props<T extends FieldValues> = {
 };
 
 export function OAuthProviderForm<T extends FieldValues>(props: Props<T>) {
+  const { t } = useTranslation();
   const { providerName, control, formFields, switchField, onSave, serviceDetails, webServiceDetails } = props;
   // form state
   const { isDirty, isSubmitting } = useFormState({ control });
@@ -56,7 +58,9 @@ export function OAuthProviderForm<T extends FieldValues>(props: Props<T>) {
       <div className="flex flex-col gap-8">
         <div className="grid w-full grid-cols-2 gap-x-8 gap-y-8">
           <div className="col-span-2 flex flex-col gap-y-4 pt-1 md:col-span-1">
-            <div className="text-h6-medium text-primary">{providerName}-provided details for Plane</div>
+            <div className="text-h6-medium text-primary">
+              {t("brand.admin.provider_details", { provider: providerName })}
+            </div>
             {formFields.map((field) => (
               <ControllerInput
                 key={field.key}
@@ -94,7 +98,9 @@ export function OAuthProviderForm<T extends FieldValues>(props: Props<T>) {
             </div>
           </div>
           <div className="col-span-2 flex flex-col gap-y-6 md:col-span-1">
-            <div className="text-h6-medium text-primary">Plane-provided details for {providerName}</div>
+            <div className="text-h6-medium text-primary">
+              {t("brand.admin.hercules_details", { provider: providerName })}
+            </div>
             <div className="flex flex-col gap-y-4">
               <div className="flex flex-col gap-y-4 rounded-lg bg-layer-1 px-6 py-4">
                 {serviceDetails.map((field) => (

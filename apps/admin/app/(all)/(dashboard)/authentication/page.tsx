@@ -175,6 +175,7 @@ const InstanceAuthenticationPage = observer(function InstanceAuthenticationPage(
   );
 });
 
-export const meta: Route.MetaFunction = () => [{ title: "Authentication Settings - Plane Web" }];
+// i18n-ignore: route meta runs outside the translation provider
+export const meta: Route.MetaFunction = () => [{ title: "Authentication settings - Hercules Admin" }];
 
 export default InstanceAuthenticationPage;

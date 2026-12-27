@@ -656,5 +656,41 @@
     "properties": {
       "subscriber": "購読者"
     }
+  },
+  "brand": {
+    "web": {
+      "welcome_back": "Hercules へおかえりなさい。",
+      "create_account": "Hercules のアカウントを作成しましょう。",
+      "welcome": "Hercules へようこそ",
+      "startup_error": "Hercules が正常に起動しませんでした。",
+      "startup_error_details": "一部のサービスの起動に失敗した可能性があります。コンテナのログを確認して、原因を調べて修正してください。",
+      "workspace_description": "ワークスペースでは、プロジェクトの作成や作業項目の共同作業、複数の作業の流れの整理ができます。",
+      "invite_team": "チームで進めると仕事がはかどります。メンバーを Hercules に招待しましょう。",
+      "profile_description": "Hercules ではこのように表示されます。",
+      "setup_role": "仕事の進め方に合わせて Hercules を設定しましょう。",
+      "setup_usecase": "Hercules を利用する目的は何ですか？",
+      "work_item_description": "作業項目は Hercules の基本単位です。他の概念の多くは作業項目やそのプロパティに関係します。",
+      "tour_welcome": "Hercules へようこそ、{name} さん",
+      "tour_intro": "Hercules をお試しいただきありがとうございます。プロジェクトを簡単に管理できます。まずはプロジェクトを作成しましょう。",
+      "tour_sidebar": "Hercules をもっと活用しましょう。",
+      "error_title": "問題が発生しました",
+      "error_description": "ページを再読み込みしてください。問題が続く場合は、管理者にサーバーログの確認を依頼してください。",
+      "loading": "読み込み中"
+    },
+    "admin": {
+      "open": "Hercules を開く",
+      "email_description": "Hercules はインターネットに接続せずに、ご自身のインスタンスからあなたとユーザーにメールを送信できます。",
+      "manage": "Hercules インスタンスを管理",
+      "setup": "Hercules インスタンスを設定",
+      "setup_description": "設定後はここでこのインスタンスを管理できます。",
+      "provider_details": "{provider} が Hercules に提供する情報",
+      "hercules_details": "Hercules が {provider} に提供する情報",
+      "setup_done": "インスタンスの設定が完了しました。Hercules の管理画面へようこそ。まずは最初のワークスペースを作成してください。",
+      "email_codes": "メールで送信されたコードで Hercules にログインまたは登録できます。この方法を使うには SMTP の設定が必要です。",
+      "google": "メンバーが Google アカウントで Hercules にログインまたは登録できるようにします。",
+      "github": "メンバーが GitHub アカウントで Hercules にログインまたは登録できるようにします。",
+      "gitlab": "メンバーが GitLab アカウントで Hercules にログインまたは登録できるようにします。",
+      "gitea": "メンバーが Gitea アカウントで Hercules にログインまたは登録できるようにします。"
+    }
   }
 }

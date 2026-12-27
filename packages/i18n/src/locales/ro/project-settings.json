@@ -131,12 +131,12 @@
       "description": "Configurează acțiuni automate pentru a-ți eficientiza fluxul de lucru al proiectului și a reduce sarcinile manuale.",
       "auto-archive": {
         "title": "Auto-arhivează activitățile finalizate",
-        "description": "Plane va arhiva automat activitățile care au fost finalizate sau anulate.",
+        "description": "Hercules va arhiva automat activitățile care au fost finalizate sau anulate.",
         "duration": "Auto-arhivează activitățile finalizate de"
       },
       "auto-close": {
         "title": "Închide automat activitățile",
-        "description": "Plane va închide automat activitățile care nu au fost finalizate sau anulate.",
+        "description": "Hercules va închide automat activitățile care nu au fost finalizate sau anulate.",
         "duration": "Închide automat activitățile inactive de",
         "auto_close_status": "Stare închidere automată"
       }

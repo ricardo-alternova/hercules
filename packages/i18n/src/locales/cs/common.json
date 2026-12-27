@@ -656,5 +656,41 @@
     "properties": {
       "subscriber": "Odběratel"
     }
+  },
+  "brand": {
+    "web": {
+      "welcome_back": "Vítejte zpět v Hercules.",
+      "create_account": "Vytvořte si účet v Hercules.",
+      "welcome": "Vítejte v Hercules",
+      "startup_error": "Hercules se nespustil správně.",
+      "startup_error_details": "Některé služby se možná nespustily. Zkontrolujte protokoly kontejnerů, najděte problém a vyřešte ho.",
+      "workspace_description": "V pracovním prostoru vytváříte projekty, spolupracujete na pracovních položkách a organizujete různé pracovní postupy.",
+      "invite_team": "V týmu jde práce lépe. Pozvěte svůj tým do Hercules.",
+      "profile_description": "Takto se budete zobrazovat v Hercules.",
+      "setup_role": "Nastavme Hercules podle toho, jak pracujete.",
+      "setup_usecase": "Co vás přivádí do Hercules?",
+      "work_item_description": "Pracovní položka je základní jednotkou Hercules. Většina ostatních pojmů se týká pracovních položek a jejich vlastností.",
+      "tour_welcome": "Vítejte v Hercules, {name}",
+      "tour_intro": "Děkujeme, že zkoušíte Hercules. Nyní můžete snadno spravovat své projekty. Začněte vytvořením projektu.",
+      "tour_sidebar": "Využijte Hercules naplno.",
+      "error_title": "Něco se pokazilo",
+      "error_description": "Zkuste stránku načíst znovu. Pokud problém přetrvává, požádejte správce o kontrolu protokolů serveru.",
+      "loading": "Načítání"
+    },
+    "admin": {
+      "open": "Otevřít Hercules",
+      "email_description": "Hercules může vám i vašim uživatelům posílat e-maily z vaší vlastní instance bez přístupu k internetu.",
+      "manage": "Spravujte svou instanci Hercules",
+      "setup": "Nastavte svou instanci Hercules",
+      "setup_description": "Po nastavení můžete tuto instanci spravovat zde.",
+      "provider_details": "Údaje od poskytovatele {provider} pro Hercules",
+      "hercules_details": "Údaje z Hercules pro poskytovatele {provider}",
+      "setup_done": "Instance je nastavena. Vítejte ve správě Hercules. Začněte vytvořením prvního pracovního prostoru.",
+      "email_codes": "Přihlaste se nebo zaregistrujte v Hercules pomocí kódů zaslaných e-mailem. Pro tuto metodu musíte nastavit SMTP.",
+      "google": "Umožněte členům přihlášení nebo registraci v Hercules pomocí účtu Google.",
+      "github": "Umožněte členům přihlášení nebo registraci v Hercules pomocí účtu GitHub.",
+      "gitlab": "Umožněte členům přihlášení nebo registraci v Hercules pomocí účtu GitLab.",
+      "gitea": "Umožněte členům přihlášení nebo registraci v Hercules pomocí účtu Gitea."
+    }
   }
 }

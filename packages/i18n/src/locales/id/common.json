@@ -656,5 +656,41 @@
     "properties": {
       "subscriber": "Pelanggan"
     }
+  },
+  "brand": {
+    "web": {
+      "welcome_back": "Selamat datang kembali di Hercules.",
+      "create_account": "Buat akun Hercules Anda.",
+      "welcome": "Selamat datang di Hercules",
+      "startup_error": "Hercules tidak dapat dimulai dengan benar.",
+      "startup_error_details": "Beberapa layanan mungkin gagal dimulai. Periksa log kontainer untuk menemukan dan memperbaiki masalahnya.",
+      "workspace_description": "Di ruang kerja, Anda membuat proyek, mengerjakan item pekerjaan bersama, dan mengatur berbagai alur kerja.",
+      "invite_team": "Pekerjaan lebih lancar bersama tim. Undang tim Anda ke Hercules.",
+      "profile_description": "Ini adalah tampilan profil Anda di Hercules.",
+      "setup_role": "Mari atur Hercules sesuai cara Anda bekerja.",
+      "setup_usecase": "Apa yang membawa Anda ke Hercules?",
+      "work_item_description": "Item pekerjaan adalah unit dasar Hercules. Sebagian besar konsep lain berkaitan dengan item pekerjaan dan propertinya.",
+      "tour_welcome": "Selamat datang di Hercules, {name}",
+      "tour_intro": "Terima kasih telah mencoba Hercules. Kini Anda dapat mengelola proyek dengan mudah. Mulailah dengan membuat proyek.",
+      "tour_sidebar": "Manfaatkan Hercules sebaik-baiknya.",
+      "error_title": "Terjadi kesalahan",
+      "error_description": "Coba muat ulang halaman. Jika masalah berlanjut, minta administrator memeriksa log server.",
+      "loading": "Memuat"
+    },
+    "admin": {
+      "open": "Buka Hercules",
+      "email_description": "Hercules dapat mengirim email kepada Anda dan pengguna dari instans Anda sendiri tanpa terhubung ke internet.",
+      "manage": "Kelola instans Hercules Anda",
+      "setup": "Siapkan instans Hercules Anda",
+      "setup_description": "Setelah penyiapan, Anda dapat mengelola instans ini di sini.",
+      "provider_details": "Detail dari {provider} untuk Hercules",
+      "hercules_details": "Detail dari Hercules untuk {provider}",
+      "setup_done": "Penyiapan instans selesai. Selamat datang di admin Hercules. Mulailah dengan membuat ruang kerja pertama Anda.",
+      "email_codes": "Masuk atau daftar ke Hercules dengan kode yang dikirim melalui email. Anda harus menyiapkan SMTP untuk menggunakan metode ini.",
+      "google": "Izinkan anggota masuk atau daftar ke Hercules dengan akun Google mereka.",
+      "github": "Izinkan anggota masuk atau daftar ke Hercules dengan akun GitHub mereka.",
+      "gitlab": "Izinkan anggota masuk atau daftar ke Hercules dengan akun GitLab mereka.",
+      "gitea": "Izinkan anggota masuk atau daftar ke Hercules dengan akun Gitea mereka."
+    }
   }
 }

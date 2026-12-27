@@ -2,7 +2,7 @@
   "workspace_settings": {
     "page_label": "{workspace} - Cài đặt chung",
     "key_created": "Đã tạo khóa",
-    "copy_key": "Sao chép và lưu khóa này trong Plane Pages. Bạn sẽ không thể thấy khóa này sau khi đóng. Tệp CSV chứa khóa đã được tải xuống.",
+    "copy_key": "Sao chép và lưu khóa bí mật này ở nơi an toàn. Bạn sẽ không xem được khóa sau khi nhấn Đóng. Tệp CSV chứa khóa đã được tải xuống.",
     "token_copied": "Đã sao chép token vào bảng tạm.",
     "settings": {
       "general": {
@@ -131,7 +131,7 @@
         "generating": "Đang tạo",
         "delete": {
           "title": "Xóa token API",
-          "description": "Bất kỳ ứng dụng nào sử dụng token này sẽ không thể truy cập dữ liệu Plane nữa. Hành động này không thể hoàn tác.",
+          "description": "Bất kỳ ứng dụng nào sử dụng token này sẽ không thể truy cập dữ liệu Hercules nữa. Hành động này không thể hoàn tác.",
           "success": {
             "title": "Thành công!",
             "message": "Đã xóa token API thành công"
