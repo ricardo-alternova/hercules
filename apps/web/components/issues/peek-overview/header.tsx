@@ -14,6 +14,7 @@ import {
   FullScreenPeekOutline,
   LinkOutline,
   ModalPeekOutline,
+  ShareOutline,
   SidePeekOutline,
 } from "@makeplane/propel/icons";
 // plane imports
@@ -25,6 +26,7 @@ import { EIssuesStoreType } from "@plane/types";
 import { Select } from "@plane/blocks/select";
 import { copyUrlToClipboard, generateWorkItemLink } from "@plane/utils";
 // hooks
+import { canShareLink, shareLink } from "@/helpers/device.helper";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
@@ -126,9 +128,9 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
     isArchived,
   });
 
-  const handleCopyText = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    e.preventDefault();
+  const canShare = canShareLink();
+  const shareLabel = t(canShare ? "common.actions.share" : "common.actions.copy_link");
+  const handleCopyText = () =>
     copyUrlToClipboard(workItemLink).then(() => {
       return void setToast({
         type: "success",
@@ -136,6 +138,14 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
         message: t("common.link_copied_to_clipboard"),
       });
     });
+  const handleShare = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    e.preventDefault();
+    void shareLink(
+      `${projectIdentifier}-${issueDetails?.sequence_id} ${issueDetails?.name}`,
+      workItemLink,
+      handleCopyText
+    );
   };
 
   const handleDeleteIssue = async () => {
@@ -217,14 +227,14 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
           {currentUser && !isArchived && (
             <IssueSubscription workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} />
           )}
-          <Tooltip label={t("common.actions.copy_link")} disabled={isMobile}>
+          <Tooltip label={shareLabel} disabled={isMobile}>
             <IconButton
               variant="secondary"
               size="md"
               showTooltip={false}
-              onClick={handleCopyText}
-              icon={<Icon icon={LinkOutline} />}
-              aria-label={t("common.actions.copy_link")}
+              onClick={handleShare}
+              icon={<Icon icon={canShare ? ShareOutline : LinkOutline} />}
+              aria-label={shareLabel}
             />
           </Tooltip>
           {issueDetails && (

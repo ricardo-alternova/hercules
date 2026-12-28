@@ -5,6 +5,7 @@
  */
 
 import { observer } from "mobx-react";
+import { InstalledAppBackButton } from "@/components/common/installed-app-back-button";
 // plane imports
 import { Avatar } from "@makeplane/propel/components/avatar";
 import { getFileURL } from "@plane/utils";
@@ -17,6 +18,7 @@ export const ProfileSettingsSidebarHeader = observer(function ProfileSettingsSid
 
   return (
     <div className="flex shrink-0 items-center gap-2">
+      <InstalledAppBackButton />
       <div className="shrink-0">
         <Avatar
           alt={currentUser?.display_name}

@@ -5,6 +5,7 @@
  */
 
 import type { FC, ReactNode } from "react";
+import Link from "next/link";
 import {
   AlignLeftOutline,
   ArchiveOutline,
@@ -183,14 +184,12 @@ export const messages = (activity: TProjectActivity): { message: string | ReactN
               {verb} this project {verb === "removed" ? "from" : "to"} the cycle{" "}
             </span>
             {verb !== "removed" ? (
-              <a
+              <Link
                 href={`/${workspaceDetail?.slug}/projects/${activity.project}/cycles/${activity.new_identifier}`}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="inline-flex font-medium text-primary"
               >
                 {activity.new_value}
-              </a>
+              </Link>
             ) : (
               <span className="font-medium text-primary">{activity.old_value || "Unknown cycle"}</span>
             )}

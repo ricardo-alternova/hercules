@@ -76,7 +76,7 @@ export const IssueParentSelect = observer(function IssueParentSelect(props: TIss
         issueId={issueId}
         isOpen={isParentIssueModalOpen === issueId}
         handleClose={() => toggleParentIssueModal(null)}
-        onChange={(issue: any) => handleParentIssue(issue?.id)}
+        onChange={(selectedIssue: any) => handleParentIssue(selectedIssue?.id)}
       />
       <div
         className={cn(
@@ -95,8 +95,6 @@ export const IssueParentSelect = observer(function IssueParentSelect(props: TIss
               <Tooltip label={`Title: ${parentIssue.name}`} layout="stacked" disabled={isMobile}>
                 <Link
                   href={workItemLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   aria-label={
                     parentIssue.project_id && parentIssueProjectDetails
                       ? undefined

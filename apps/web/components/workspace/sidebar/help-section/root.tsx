@@ -13,6 +13,7 @@ import { Menu, MenuContent, MenuFooter, MenuItem, MenuTrigger } from "@makeplane
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { IconButton } from "@makeplane/propel/elements/icon-button";
 // hooks
+import { isInstalledApp } from "@/helpers/device.helper";
 import { useInstanceVersionLabel } from "@/hooks/use-instance-version";
 import { usePowerK } from "@/hooks/store/use-power-k";
 // local
@@ -25,7 +26,7 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
   const versionLabel = useInstanceVersionLabel();
   const [isInstallHelpOpen, setIsInstallHelpOpen] = useState(false);
   // Already running as an installed app: nothing to explain.
-  const isInstalled = window.matchMedia("(display-mode: standalone)").matches;
+  const isInstalled = isInstalledApp();
   return (
     <>
       <Menu>

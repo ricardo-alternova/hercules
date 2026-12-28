@@ -128,8 +128,6 @@ export const IssueRelationSelect = observer(function IssueRelationSelect(props: 
                           projectIdentifier: projectDetails?.identifier,
                           sequenceId: currentIssue?.sequence_id,
                         })}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         className="text-caption-sm-medium"
                         onClick={(e) => e.stopPropagation()}
                       >

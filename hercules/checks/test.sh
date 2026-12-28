@@ -2106,6 +2106,7 @@ const noop = async () => {};
 let inertEditors = 0;
 const count = (desc) => {
   const guard = process.env.GUARD_CASE;
+  if (desc === "role=button:Go back") return 0;
   if (desc.includes("[inert] :focus")) return Number(guard === "inert-focus");
   if (desc.includes("#drag-handle")) return Number(guard === "drag-handle");
   if (desc.includes("role=button:Restore") && desc.includes(":focus")) return Number(guard !== "restore-first");
@@ -2120,11 +2121,13 @@ const make = (desc) => {
   return locator;
 };
 const page = {
-  goto: noop, url: () => "http://127.0.0.1:1/p", getByText: (text) => make(`text=${text}`),
+  goto: noop, waitForURL: noop, url: () => "http://127.0.0.1:1/p", getByText: (text) => make(`text=${text}`),
   getByRole: (role, options) => make(`role=${role}:${options?.name}`), locator: (selector) => make(selector),
   waitForFunction: noop, waitForTimeout: noop, route: noop, unroute: noop, reload: noop,
   keyboard: { press: noop, type: noop, insertText: noop },
-  evaluate: async (_fn, theme) => typeof theme === "string" && theme.endsWith("_collapsed") ? null : typeof theme === "string" && theme.startsWith("custom")
+  evaluate: async (fn, theme) => fn.toString().includes("shareCalls") ? [
+    { title: "Handbook", url: "http://127.0.0.1:1/p" },
+  ] : typeof theme === "string" && theme.endsWith("_collapsed") ? null : typeof theme === "string" && theme.startsWith("custom")
     ? { "--txt-tertiary": process.env.GUARD_CASE === "low-custom" && theme === "custom-dark" ? 3.1 : 4.6 }
     : theme
     ? { "--border-subtle-1 (non-text)": process.env.GUARD_CASE === "low-contrast" ? 2.9 : 3.1 }
@@ -2668,6 +2671,46 @@ else
     fail "all-in-one proxy: a missing web file gets 404, not the app"
 fi
 
+# W6.2: standalone ergonomics. In an installed app a link with target="_blank" leaves the app (a browser view on a
+# phone), so app routes open in place. target="_blank" stays only on external or file URLs and on controls labelled
+# «Open in new tab». ControlLink's default only serves Ctrl/Cmd-click (a plain tap is routed in the app).
+links_guard() {
+    python3 - "$1" <<'PY_LINKS'
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1]) / "apps/web"
+# href expressions that hold someone's external link or a stored file, never an app route
+external = {"linkDetail.url", "link.url", "`${activity.new_value}`", "`${activity.old_value}`", "href", "rowData?.url",
+            "service?.url", "assetDownloadSrc"}
+bad = []
+for path in sorted(p for d in ("app", "components", "hooks", "layouts", "lib") for p in (root / d).rglob("*.tsx")):
+    text = path.read_text()
+    for m in re.finditer(r'target(=|: )(\{[^}\n]*)?"_blank"', text):
+        start = max(text.rfind("<", 0, m.start()), text.rfind("{ label", 0, m.start()))
+        end = text.find(">", m.end())
+        tag = text[start:end if end > 0 else m.end() + 400]
+        if "open_in_new_tab" in tag:
+            continue
+        href = re.search(r'href(?:=\{|: )(`[^`]*`|[^\s},]+)', tag)
+        expr = href.group(1) if href else None
+        if expr not in external:
+            bad.append(f"{path.relative_to(root.parent.parent)}:{text.count(chr(10), 0, m.start()) + 1} href={expr}")
+print("\n".join(bad))
+sys.exit(1 if bad else 0)
+PY_LINKS
+}
+if links_guard "$root" > "$tmp/links.out"; then
+    pass "internal links open in the app (no target=_blank on app routes)"
+else
+    fail "internal links open in the app (no target=_blank on app routes)"
+    head -5 "$tmp/links.out"
+fi
+mkdir -p "$tmp/links-plant/apps/web/components"
+printf '<a href={`/${workspaceSlug}/projects/`} target="_blank" rel="noopener noreferrer">x</a>\n' > "$tmp/links-plant/apps/web/components/plant.tsx"
+if links_guard "$tmp/links-plant" > /dev/null; then
+    fail "internal-link guard detects a planted target=_blank on an app route"
+else
+    pass "internal-link guard detects a planted target=_blank on an app route"
+fi
 # Safe areas and the keyboard: the shell and Propel's fixed overlays keep out of the notch and home indicator, Chrome
 # resizes the page above the keyboard, nothing inside the shell is sized to the whole screen, and no picker forces the camera.
 if python3 - "$root" <<'PY_STANDALONE'

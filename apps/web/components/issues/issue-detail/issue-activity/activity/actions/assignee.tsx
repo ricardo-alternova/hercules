@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import Link from "next/link";
 import { observer } from "mobx-react";
 // icons
 import { MembersOutline } from "@makeplane/propel/icons";
@@ -32,14 +33,12 @@ export const IssueAssigneeActivity = observer(function IssueAssigneeActivity(pro
     >
       <>
         {activity.old_value === "" ? `added a new assignee ` : `removed the assignee `}
-        <a
+        <Link
           href={`/${activity.workspace_detail?.slug}/profile/${activity.new_identifier ?? activity.old_identifier}`}
-          target="_blank"
-          rel="noopener noreferrer"
           className="inline-flex items-center font-medium text-primary capitalize hover:underline"
         >
           {activity.new_value && activity.new_value !== "" ? activity.new_value : activity.old_value}
-        </a>
+        </Link>
         {showIssue && (activity.old_value === "" ? ` to ` : ` from `)}
         {showIssue && <IssueLink activityId={activityId} />}.
       </>

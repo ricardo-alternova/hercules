@@ -7,12 +7,14 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { observer } from "mobx-react";
 
-import { LinkOutline, TickOutline } from "@makeplane/propel/icons";
+import { LinkOutline, ShareOutline, TickOutline } from "@makeplane/propel/icons";
+import { useTranslation } from "@plane/i18n";
 // plane imports
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { IconButton } from "@makeplane/propel/components/icon-button";
 import { Icon } from "@makeplane/propel/components/icon";
 // hooks
+import { canShareLink, shareLink } from "@/helpers/device.helper";
 import { usePageOperations } from "@/hooks/use-page-operations";
 // store
 import type { TPageInstance } from "@/store/pages/base-page";
@@ -55,6 +57,18 @@ export const PageCopyLinkControl = observer(function PageCopyLinkControl({ page 
       timerRef.current = null;
     }, 1000);
   }, [pageOperations]);
+
+  const { t } = useTranslation();
+  if (canShareLink())
+    return (
+      <IconButton
+        variant="ghost"
+        size="md"
+        icon={<Icon icon={ShareOutline} />}
+        onClick={() => void shareLink(page.name ?? "", page.getRedirectionLink(), handleCopy)}
+        aria-label={t("common.actions.share")}
+      />
+    );
 
   return (
     <Tooltip label={isCopied ? "Copied!" : "Copy link"} side="bottom">

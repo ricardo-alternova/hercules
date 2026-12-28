@@ -8,7 +8,7 @@ import { useRef } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
-import { LinkOutline } from "@makeplane/propel/icons";
+import { LinkOutline, ShareOutline } from "@makeplane/propel/icons";
 import { IconButton } from "@makeplane/propel/components/icon-button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { setToast } from "@plane/blocks/toast";
@@ -16,6 +16,7 @@ import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { EIssuesStoreType } from "@plane/types";
 import { generateWorkItemLink, copyTextToClipboard } from "@plane/utils";
 // hooks
+import { canShareLink, shareLink } from "@/helpers/device.helper";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
@@ -71,6 +72,9 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
     projectIdentifier,
     sequenceId: issue?.sequence_id,
   });
+
+  const canShare = canShareLink();
+  const shareLabel = t(canShare ? "common.actions.share" : "common.actions.copy_link");
 
   // handlers
   const handleCopyText = async () => {
@@ -148,13 +152,19 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
             <IssueSubscription workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} />
           )}
           <div className="flex flex-wrap items-center gap-2 text-tertiary">
-            <Tooltip label={t("common.actions.copy_link")} disabled={isMobile}>
+            <Tooltip label={shareLabel} disabled={isMobile}>
               <IconButton
                 variant="secondary"
                 size="md"
-                onClick={handleCopyText}
-                icon={<Icon icon={LinkOutline} />}
-                aria-label={t("common.actions.copy_link")}
+                onClick={() =>
+                  void shareLink(
+                    `${projectIdentifier}-${issue.sequence_id} ${issue.name}`,
+                    workItemLink,
+                    handleCopyText
+                  )
+                }
+                icon={<Icon icon={canShare ? ShareOutline : LinkOutline} />}
+                aria-label={shareLabel}
               />
             </Tooltip>
             <WorkItemDetailQuickActions

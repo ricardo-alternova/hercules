@@ -484,6 +484,8 @@
       "make_a_copy": "创建副本",
       "open_in_new_tab": "在新标签页中打开",
       "copy_link": "复制链接",
+      "go-back": "返回",
+      "share": "分享",
       "archive": "归档",
       "restore": "恢复",
       "delete": "删除",

@@ -102,13 +102,13 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
     else {
       if (currentUserProfile?.id && isUserOnboard) {
         const currentRedirectRoute = getWorkspaceRedirectionUrl();
-        router.push(currentRedirectRoute);
+        router.replace(currentRedirectRoute);
         return <></>;
       } else {
         // A new account still follows next_path: an invite link is a public
         // page, and accepting the invite there is what gives the user a
         // workspace before onboarding. Private pages send them on to /onboarding.
-        router.push(nextPath && isValidURL(nextPath) ? nextPath : "/onboarding");
+        router.replace(nextPath && isValidURL(nextPath) ? nextPath : "/onboarding");
         return <></>;
       }
     }
@@ -116,7 +116,7 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
 
   if (pageType === EPageTypes.ONBOARDING) {
     if (!currentUser?.id) {
-      router.push(`/${pathname ? `?next_path=${pathname}` : ``}`);
+      router.replace(`/${pathname ? `?next_path=${pathname}` : ``}`);
       return <></>;
     } else {
       if (currentUser && currentUserProfile?.id && isUserOnboard) {
@@ -129,12 +129,12 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
 
   if (pageType === EPageTypes.SET_PASSWORD) {
     if (!currentUser?.id) {
-      router.push(`/${pathname ? `?next_path=${pathname}` : ``}`);
+      router.replace(`/${pathname ? `?next_path=${pathname}` : ``}`);
       return <></>;
     } else {
       // a user who already has a password has nothing to set: the store skips the request, so the form would fake a success
       if (!currentUser.is_password_autoset) {
-        router.push(currentUserProfile?.id && isUserOnboard ? getWorkspaceRedirectionUrl() : "/onboarding");
+        router.replace(currentUserProfile?.id && isUserOnboard ? getWorkspaceRedirectionUrl() : "/onboarding");
         return <></>;
       } else return <>{children}</>;
     }
@@ -144,11 +144,11 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
     if (currentUser?.id) {
       if (currentUserProfile && currentUserProfile?.id && isUserOnboard) return <>{children}</>;
       else {
-        router.push(`/onboarding`);
+        router.replace(`/onboarding`);
         return <></>;
       }
     } else {
-      router.push(`/${pathname ? `?next_path=${pathname}` : ``}`);
+      router.replace(`/${pathname ? `?next_path=${pathname}` : ``}`);
       return <></>;
     }
   }

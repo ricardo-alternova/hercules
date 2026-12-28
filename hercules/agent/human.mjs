@@ -296,6 +296,7 @@ async function runExitWalk() {
   const row = page.locator(`a[href*="version=${versionURL.searchParams.get("version")}"]`);
   await page.goto(versionURL.href, { waitUntil: "domcontentloaded" });
   await panel.and(page.locator(":focus")).waitFor();
+  await row.waitFor({ state: "attached" });
   await page.keyboard.press("Escape");
   await row
     .and(page.locator(":focus"))
@@ -323,6 +324,13 @@ async function runExitWalk() {
     storageState: { cookies: await context.cookies(), origins: [] },
   });
   await mobile.addInitScript(() => {
+    const matchMedia = window.matchMedia.bind(window);
+    window.matchMedia = (query) => matchMedia(query === "(display-mode: standalone)" ? "(min-width: 0px)" : query);
+    const shareCalls = [];
+    window.shareCalls = shareCalls;
+    navigator.share = async (payload) => {
+      shareCalls.push(payload);
+    };
     const viewport = new EventTarget();
     let keyboardHeight = 0;
     Object.defineProperties(viewport, {
@@ -455,8 +463,32 @@ async function runExitWalk() {
   if ((await local("module_sidebar_collapsed")) !== null) {
     throw new Error("EXIT FAIL product: a phone visit to a module stored the Details choice");
   }
-  await mobile.close();
   console.error("PASS phone sidebar and version pane keyboard walk");
+
+  const pagesList = new URL("./", pageURL.replace(/\/$/, ""));
+  const back = phone.getByRole("button", { name: "Go back", exact: true });
+  await phone.goto(pagesList.href, { waitUntil: "domcontentloaded" });
+  const pageLink = phone.getByText("Handbook", { exact: true }).first();
+  await pageLink.waitFor();
+  if (await back.count()) throw new Error("EXIT FAIL product: Back appeared on the first installed-app screen");
+  await pageLink.tap();
+  await back.waitFor();
+  const sharedURL = phone.url();
+  await phone.getByRole("button", { name: "Share", exact: true }).first().tap();
+  const calls = await phone.evaluate(() => window.shareCalls);
+  if (
+    calls.length !== 1 ||
+    calls[0].title !== "Handbook" ||
+    calls[0].url.replace(/\/$/, "") !== sharedURL.replace(/\/$/, "")
+  ) {
+    throw new Error("EXIT FAIL product: the share sheet did not receive the page title and URL");
+  }
+  await back.tap();
+  await phone.waitForURL(pagesList.href);
+  await pageLink.waitFor();
+  await back.waitFor({ state: "hidden" });
+  await mobile.close();
+  console.error("PASS installed-app Back and Share walk");
   if (outside.size) throw new Error("the browser requested a non-loopback URL");
   console.log("EDITED");
   const input = createInterface({ input: process.stdin });

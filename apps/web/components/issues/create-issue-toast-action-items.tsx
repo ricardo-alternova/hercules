@@ -67,7 +67,7 @@ export function useCreateIssueToastActions() {
             void copyTextToClipboard(identifier);
           },
         },
-        { label: t("common.view"), href: workItemLink, target: "_blank", primary: true },
+        { label: t("common.view"), href: workItemLink, primary: true },
       ];
     },
     [t, getIssueById, getProjectIdentifierById]
