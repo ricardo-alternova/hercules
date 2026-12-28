@@ -9,6 +9,12 @@ import type { AxiosInstance, AxiosRequestConfig } from "axios";
 import { create } from "axios";
 import { normalizeAPIRequestURL } from "@plane/services";
 
+/** Strip the client-only key from the JSON body and send it as a request header. */
+export const withIdempotencyKey = <T extends object>(data: T & { idempotency_key?: string }) => {
+  const { idempotency_key, ...body } = data;
+  return [body, idempotency_key ? { headers: { "Idempotency-Key": idempotency_key } } : {}] as const;
+};
+
 export abstract class APIService {
   protected baseURL: string;
   private axiosInstance: AxiosInstance;

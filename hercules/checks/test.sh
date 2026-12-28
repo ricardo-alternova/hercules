@@ -2807,4 +2807,14 @@ else
     fail "workspace spinner appears only before the first permission answer"
 fi
 
+# The web views use the optional header adapter, with the MCP store unchanged.
+idem_path=apps/api/plane/mcp/idempotency.py
+if grep -Fq 'return idempotent_create(' "$root/apps/api/plane/app/views/issue/comment.py" &&
+   grep -Fq 'return idempotent_create(' "$root/apps/api/plane/app/views/issue/base.py" &&
+   git -C "$root" show "44c7e3c5c93107e118fbb644acedb786ec585744:$idem_path" | cmp -s - "$root/$idem_path"; then
+    pass "web creates use the unchanged MCP idempotency store"
+else
+    fail "web creates use the unchanged MCP idempotency store"
+fi
+
 exit $result

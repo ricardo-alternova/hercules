@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useForm, Controller } from "react-hook-form";
+import { v4 as uuidv4 } from "uuid";
 // plane imports
 import { CommentBox } from "@plane/blocks/comment-box";
 import type { EditorRefApi } from "@plane/editor";
@@ -60,9 +61,14 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
     },
   });
 
+  const idempotency = useRef<{ html: string | undefined; key: string }>(undefined);
+
   const onSubmit = async (formData: Partial<TIssueComment>) => {
     try {
-      const comment = await activityOperations.createComment(formData);
+      if (!idempotency.current || formData.comment_html !== idempotency.current.html) {
+        idempotency.current = { html: formData.comment_html, key: uuidv4() };
+      }
+      const comment = await activityOperations.createComment({ ...formData, idempotency_key: idempotency.current.key });
       // Not posted (the operation showed why): the text stays in the box for another try.
       if (!comment?.id) return;
       onSubmitCallback?.(comment.id);
@@ -78,6 +84,7 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
         }
         setUploadedAssetIds([]);
       }
+      idempotency.current = undefined;
       reset({
         comment_html: "<p></p>",
       });

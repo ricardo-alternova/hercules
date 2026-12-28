@@ -19,7 +19,7 @@ import type {
   TIssueSubIssues,
 } from "@plane/types";
 // services
-import { APIService } from "@/services/api.service";
+import { APIService, withIdempotencyKey } from "@/services/api.service";
 
 export class IssueService extends APIService {
   private serviceType: TIssueServiceType;
@@ -29,8 +29,13 @@ export class IssueService extends APIService {
     this.serviceType = serviceType;
   }
 
-  async createIssue(workspaceSlug: string, projectId: string, data: Partial<TIssue>): Promise<TIssue> {
-    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/${this.serviceType}/`, data)
+  async createIssue(
+    workspaceSlug: string,
+    projectId: string,
+    data: Partial<TIssue> & { idempotency_key?: string }
+  ): Promise<TIssue> {
+    const [body, config] = withIdempotencyKey(data);
+    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/${this.serviceType}/`, body, config)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

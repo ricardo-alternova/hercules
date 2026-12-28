@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 const expected = {
+  dup: { retainedAfterLostAnswer: true, onServerAfterFirst: 1, onServerAfterRetry: 1 },
+  api: { replay: true, conflict: true, noHeader: true },
+
   pagelive: {
     onServerAfterReconnect: true,
   },
@@ -131,6 +134,7 @@ await guard(observer);
 await signIn(observer, base, OWNER);
 const issuePath = `/api/workspaces/${WS}/projects/${P}/issues/${ISSUE}/`;
 const commentsPath = `/api/workspaces/${WS}/projects/${P}/issues/${ISSUE}/comments/`;
+const issuesPath = `/api/workspaces/${WS}/projects/${P}/issues/`;
 const pagePath = `/api/workspaces/${WS}/projects/${P}/pages/${PAGE}/`;
 const count = async (path, m) => (await send(observer, base, "GET", path)).body.split(m).length - 1;
 // Comments carrying the marker, by id (the body repeats the text in comment_html and comment_stripped).
@@ -289,6 +293,33 @@ if (cases.includes("comment")) {
   };
   await c.close();
 }
+// Q3 row 5: the comment is stored but the response is lost; the user retries.
+if (cases.includes("dup")) {
+  const M = "COMMENTLOST" + stamp,
+    c = await ctx(OWNER),
+    p = await openIssue(c);
+  let lose = true;
+  await p.route(/\/comments\/$/, async (r) => {
+    if (r.request().method() !== "POST" || !lose) return r.continue();
+    lose = false;
+    await r.fetch();
+    await r.abort("connectionreset");
+  });
+  await typeComment(p, M);
+  await clickComment(p);
+  await sleep(2500);
+  const kept = (await comment(p).innerText()).includes(M);
+  const first = await comments(M);
+  if (kept) await clickComment(p);
+  await sleep(2500);
+  R.dup = {
+    retainedAfterLostAnswer: kept,
+    onServerAfterFirst: first,
+    onServerAfterRetry: await comments(M),
+  };
+  await c.close();
+}
+
 // Q3 row 7: upload cut at /uploads, then retry; and the upload succeeds but the confirmation is lost.
 async function attachmentRows() {
   return +sql(
@@ -407,6 +438,53 @@ if (cases.includes("draftresume")) {
       .catch(() => false),
   };
   await c.close();
+}
+
+// Idempotency through the API (route contract): with and without the header.
+if (cases.includes("api")) {
+  const post = async (path, data, key) => {
+    const csrf = (await observer.cookies(base)).find((k) => k.name.includes("csrf"));
+    const r = await observer.request.post(base + path, {
+      data,
+      headers: {
+        Origin: base,
+        Referer: base + "/",
+        "X-CSRFToken": csrf?.value || "",
+        ...(key ? { "Idempotency-Key": key } : {}),
+      },
+    });
+    const body = await r.json().catch(() => ({}));
+    return {
+      status: r.status(),
+      id: body.id,
+      replayed: r.headers()["idempotent-replayed"] ?? null,
+      code: body.code ?? null,
+      keys: Object.keys(body).length,
+    };
+  };
+  const C = { comment_html: "<p>Synthetic idempotency comment</p>" },
+    W = { name: `APIKEY${stamp}` };
+  const checkCreate = async (path, original, changed) => {
+    const key = `retry-${stamp}`;
+    const first = await post(path, original, key);
+    const replay = await post(path, original, key);
+    const conflict = await post(path, changed, key);
+    const withoutHeader = await post(path, original);
+    const alsoWithoutHeader = await post(path, original);
+    assert.equal(first.status, 201);
+    assert.equal(replay.status, 201);
+    assert.equal(replay.replayed, "true");
+    assert.equal(replay.id, first.id);
+    assert.equal(replay.keys, first.keys);
+    assert.equal(conflict.status, 409);
+    assert.equal(conflict.code, "idempotency_key_reused");
+    assert.equal(withoutHeader.status, 201);
+    assert.equal(alsoWithoutHeader.status, 201);
+    assert.notEqual(withoutHeader.id, alsoWithoutHeader.id);
+  };
+  await checkCreate(commentsPath, C, { comment_html: "<p>Changed</p>" });
+  await checkCreate(issuesPath, W, { name: "Changed" });
+  R.api = { replay: true, conflict: true, noHeader: true };
 }
 
 console.log(JSON.stringify(R, null, 2));

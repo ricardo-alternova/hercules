@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { isEqual, xor } from "lodash-es";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
+import { v4 as uuidv4 } from "uuid";
 // Plane imports
 import { Dialog, DialogContent } from "@makeplane/propel/components/dialog";
 import { useTranslation } from "@plane/i18n";
@@ -60,6 +61,8 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
   }
   // ref
   const issueTitleRef = useRef<HTMLInputElement>(null);
+  // One key per work item being created: resending after a lost answer returns the first one.
+  const idempotencyKey = useRef(uuidv4());
   // states
   const [changesMade, setChangesMade] = useState<Partial<TIssue> | null>(null);
   const [createMore, setCreateMore] = useState(false);
@@ -164,6 +167,7 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
     payload: Partial<TIssue>,
     is_draft_issue: boolean = false
   ): Promise<TIssue | undefined> => {
+    if (!is_draft_issue) payload = { ...payload, idempotency_key: idempotencyKey.current } as Partial<TIssue>;
     if (!workspaceSlug || !payload.project_id) return;
 
     try {
@@ -199,6 +203,7 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
       }
 
       if (!response) throw new Error();
+      idempotencyKey.current = uuidv4();
 
       // check if we should add issue to cycle/module
       if (!is_draft_issue) {
@@ -251,6 +256,10 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
       setChangesMade(null);
       return response;
     } catch (error: any) {
+      // Keep the key until the outcome is known. A definite rejection allows a corrected request.
+      if (error !== undefined && !["request_in_progress", "idempotency_unavailable"].includes(error?.code)) {
+        idempotencyKey.current = uuidv4();
+      }
       setToast({
         type: "error",
         title: t("error"),

@@ -77,6 +77,7 @@ from plane.utils.paginator import GroupedOffsetPaginator, SubGroupedOffsetPagina
 from plane.utils.timezone_converter import user_timezone_converter
 
 from .. import BaseAPIView, BaseViewSet
+from ..idempotency import idempotent_create
 
 
 class IssueListEndpoint(BaseAPIView):
@@ -405,6 +406,56 @@ class IssueViewSet(BaseViewSet):
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def create(self, request, slug, project_id):
+        return idempotent_create(
+            request,
+            "web_create_work_item",
+            lambda: self._create(request, slug, project_id),
+            lambda pk: self._created_issue(request, pk),
+        )
+
+    def _created_issue(self, request, pk):
+        queryset = self.get_queryset()
+        queryset = self.apply_annotations(queryset)
+        issue = (
+            issue_queryset_grouper(
+                queryset=queryset.filter(pk=pk),
+                group_by=None,
+                sub_group_by=None,
+            )
+            .values(
+                "id",
+                "name",
+                "state_id",
+                "sort_order",
+                "completed_at",
+                "estimate_point",
+                "priority",
+                "start_date",
+                "target_date",
+                "sequence_id",
+                "project_id",
+                "parent_id",
+                "cycle_id",
+                "module_ids",
+                "label_ids",
+                "assignee_ids",
+                "sub_issues_count",
+                "created_at",
+                "updated_at",
+                "created_by",
+                "updated_by",
+                "attachment_count",
+                "link_count",
+                "is_draft",
+                "archived_at",
+                "deleted_at",
+            )
+            .first()
+        )
+        datetime_fields = ["created_at", "updated_at"]
+        return user_timezone_converter(issue, datetime_fields, request.user.user_timezone)
+
+    def _create(self, request, slug, project_id):
         project = Project.objects.get(pk=project_id)
 
         serializer = IssueCreateSerializer(
@@ -431,46 +482,7 @@ class IssueViewSet(BaseViewSet):
                 notification=True,
                 origin=base_host(request=request, is_app=True),
             )
-            queryset = self.get_queryset()
-            queryset = self.apply_annotations(queryset)
-            issue = (
-                issue_queryset_grouper(
-                    queryset=queryset.filter(pk=serializer.data["id"]),
-                    group_by=None,
-                    sub_group_by=None,
-                )
-                .values(
-                    "id",
-                    "name",
-                    "state_id",
-                    "sort_order",
-                    "completed_at",
-                    "estimate_point",
-                    "priority",
-                    "start_date",
-                    "target_date",
-                    "sequence_id",
-                    "project_id",
-                    "parent_id",
-                    "cycle_id",
-                    "module_ids",
-                    "label_ids",
-                    "assignee_ids",
-                    "sub_issues_count",
-                    "created_at",
-                    "updated_at",
-                    "created_by",
-                    "updated_by",
-                    "attachment_count",
-                    "link_count",
-                    "is_draft",
-                    "archived_at",
-                    "deleted_at",
-                )
-                .first()
-            )
-            datetime_fields = ["created_at", "updated_at"]
-            issue = user_timezone_converter(issue, datetime_fields, request.user.user_timezone)
+            issue = self._created_issue(request, serializer.data["id"])
             # Send the model activity
             model_activity.delay(
                 model_name="issue",

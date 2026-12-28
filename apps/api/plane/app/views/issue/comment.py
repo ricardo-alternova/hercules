@@ -17,6 +17,7 @@ from rest_framework import status
 
 # Module imports
 from .. import BaseViewSet
+from ..idempotency import idempotent_create
 from plane.app.serializers import IssueCommentSerializer, CommentReactionSerializer
 from plane.app.permissions import allow_permission, issue_hidden_from_guest, ROLE
 from plane.db.models import IssueComment, ProjectMember, CommentReaction, Project, Issue
@@ -92,6 +93,14 @@ class IssueCommentViewSet(BaseViewSet):
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
     def create(self, request, slug, project_id, issue_id):
+        return idempotent_create(
+            request,
+            "web_create_comment",
+            lambda: self._create(request, slug, project_id, issue_id),
+            lambda pk: IssueCommentSerializer(IssueComment.objects.get(pk=pk, issue_id=issue_id)).data,
+        )
+
+    def _create(self, request, slug, project_id, issue_id):
         project = Project.objects.get(pk=project_id)
         # SECURITY: bind the issue to the URL workspace + project. `allow_permission` only
         # checks that the caller is a member of `project_id`, never that `issue_id` lives in

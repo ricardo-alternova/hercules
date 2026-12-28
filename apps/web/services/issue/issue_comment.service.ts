@@ -9,7 +9,7 @@ import { API_BASE_URL } from "@plane/constants";
 import type { TIssueComment, TIssueServiceType } from "@plane/types";
 import { EIssueServiceType } from "@plane/types";
 // services
-import { APIService } from "@/services/api.service";
+import { APIService, withIdempotencyKey } from "@/services/api.service";
 import { FileUploadService } from "@/services/file-upload.service";
 
 export class IssueCommentService extends APIService {
@@ -49,11 +49,13 @@ export class IssueCommentService extends APIService {
     workspaceSlug: string,
     projectId: string,
     issueId: string,
-    data: Partial<TIssueComment>
+    data: Partial<TIssueComment> & { idempotency_key?: string }
   ): Promise<TIssueComment> {
+    const [body, config] = withIdempotencyKey(data);
     return this.post(
       `/api/workspaces/${workspaceSlug}/projects/${projectId}/${this.serviceType}/${issueId}/comments/`,
-      data
+      body,
+      config
     )
       .then((response) => response?.data)
       .catch((error) => {

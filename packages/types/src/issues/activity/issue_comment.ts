@@ -49,7 +49,9 @@ export type TIssueComment = {
 
 export type TCommentsOperations = {
   copyCommentLink: (commentId: string) => void;
-  createComment: (data: Partial<TIssueComment>) => Promise<Partial<TIssueComment> | undefined>;
+  createComment: (
+    data: Partial<TIssueComment> & { idempotency_key?: string }
+  ) => Promise<Partial<TIssueComment> | undefined>;
   updateComment: (commentId: string, data: Partial<TIssueComment>) => Promise<void>;
   removeComment: (commentId: string) => Promise<void>;
   uploadCommentAsset: (blockId: string, file: File, commentId?: string) => Promise<TFileSignedURLResponse>;
