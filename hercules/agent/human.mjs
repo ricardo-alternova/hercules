@@ -345,6 +345,7 @@ async function runExitWalk() {
       keyboardHeight = height;
       viewport.dispatchEvent(new Event("resize"));
     };
+    window.scrollViewport = () => viewport.dispatchEvent(new Event("scroll"));
   });
   const phone = await mobile.newPage();
   const cdp = await mobile.newCDPSession(phone);
@@ -380,9 +381,27 @@ async function runExitWalk() {
     },
     await comment.elementHandle()
   );
+  // Safari scrolls the visual viewport while the keyboard is open; once it closes nothing stays scrolled and the header
+  // sits at the shell's top padding again (ruling 187 (3)).
+  await phone.evaluate(() => window.scrollViewport());
   await composer.locator(".ProseMirror").press("ControlOrMeta+a");
   await phone.keyboard.press("Backspace");
   await phone.evaluate(() => window.resizeForKeyboard(0));
+  await phone.waitForFunction(() => {
+    const shell = document.querySelector("[data-app-shell]");
+    const main = shell.querySelector("main");
+    const hidden = [];
+    for (let box = document.querySelector("[data-keyboard-anchor]").parentElement; box; box = box.parentElement)
+      if (getComputedStyle(box).overflowY === "hidden") hidden.push(box.scrollTop);
+    return (
+      !document.documentElement.style.getPropertyValue("--app-height") &&
+      window.scrollY === 0 &&
+      shell.scrollTop === 0 &&
+      main.scrollTop === 0 &&
+      hidden.every((top) => top === 0) &&
+      main.getBoundingClientRect().top === parseFloat(getComputedStyle(shell).paddingTop)
+    );
+  });
   console.error("PASS installed-app safe areas and keyboard walk");
   const sidebarToggle = phone.locator("[data-sidebar-toggle]:not([inert] *):visible").first();
   // Below md only the person's own toggle stores the desktop sidebar choice (rulings 167 and 170).

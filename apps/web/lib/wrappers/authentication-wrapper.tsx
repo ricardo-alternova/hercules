@@ -39,6 +39,19 @@ type TAuthenticationWrapper = {
 // to use.
 const isValidURL = isValidNextPath;
 
+// Signing in is a full page load, so the sign-in screen stays in the window's history. Arriving on it again by Back or
+// Forward while signed in (a new page load on the window's first app entry) steps back once more, instead of a redirect
+// that would make that Back look like it did nothing. Once per page load.
+let steppedBackFromSignIn = false;
+const stepBackFromSignIn = (): boolean => {
+  const entry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+  if (steppedBackFromSignIn || entry?.type !== "back_forward" || idx > 0) return false;
+  steppedBackFromSignIn = true;
+  window.history.back();
+  return true;
+};
+
 export const AuthenticationWrapper = observer(function AuthenticationWrapper(props: TAuthenticationWrapper) {
   const pathname = usePathname();
   const router = useAppRouter();
@@ -100,6 +113,7 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
   if (pageType === EPageTypes.NON_AUTHENTICATED) {
     if (!currentUser?.id) return <>{children}</>;
     else {
+      if (stepBackFromSignIn()) return <></>;
       if (currentUserProfile?.id && isUserOnboard) {
         const currentRedirectRoute = getWorkspaceRedirectionUrl();
         router.replace(currentRedirectRoute);

@@ -18,6 +18,7 @@ import { LiteTextEditor } from "@/components/editor/lite-text";
 import { IssueCommentToolbar } from "@/components/editor/lite-text/toolbar";
 // hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
+import useReloadConfirmations from "@/hooks/use-reload-confirmation";
 // services
 import { FileService } from "@/services/file.service";
 
@@ -86,6 +87,8 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
 
   const commentHTML = watch("comment_html");
   const isEmpty = isCommentEmpty(commentHTML ?? undefined);
+  // An unsent comment asks before an in-place link, Back or a reload takes the page away.
+  useReloadConfirmations(!isEmpty, t("common.confirm.discard-comment-and-leave"), true);
   const canSubmit = !isEmpty && isEditorReady && !!editorRef.current?.isEditorReadyToDiscard();
 
   return (

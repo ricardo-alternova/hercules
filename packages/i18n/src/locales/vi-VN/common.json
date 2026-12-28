@@ -531,6 +531,16 @@
     "locked": "Đã khóa",
     "emoji": {
       "load_failed": "Không thể tải biểu tượng cảm xúc. Hãy tải lại trang để thử lại."
+    },
+    "copy-link": {
+      "copied": "Đã sao chép liên kết",
+      "failed": "Không thể sao chép vào bảng tạm"
+    },
+    "share": {
+      "failed": "Không thể mở chia sẻ"
+    },
+    "confirm": {
+      "discard-comment-and-leave": "Hủy bình luận và rời đi?"
     }
   },
   "form": {

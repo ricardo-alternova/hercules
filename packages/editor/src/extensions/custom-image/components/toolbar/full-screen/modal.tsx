@@ -22,6 +22,16 @@ const MAX_ZOOM = 2;
 const ZOOM_SPEED = 0.05;
 const ZOOM_STEPS = [0.5, 1, 1.5, 2];
 
+// The dialog's padding keeps the image and its controls out of the notch and the home indicator (viewport-fit=cover).
+// The image is fitted to the box inside that padding, and can be dragged only when it is larger than that box.
+const insetBox = (dialog: HTMLElement) => {
+  const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle(dialog);
+  return {
+    width: dialog.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight),
+    height: dialog.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom),
+  };
+};
+
 type Props = {
   openerRef?: RefObject<HTMLButtonElement | null>;
   aspectRatio: number;
@@ -66,8 +76,11 @@ function ImageFullScreenModalWithoutPortal(props: Props) {
 
       imgRef.current = node;
 
-      const viewportWidth = window.innerWidth * 0.9;
-      const viewportHeight = window.innerHeight * 0.75;
+      const box = node.parentElement
+        ? insetBox(node.parentElement)
+        : { width: window.innerWidth, height: window.innerHeight };
+      const viewportWidth = box.width * 0.9;
+      const viewportHeight = box.height * 0.75;
       const imageWidth = widthInNumber;
       const imageHeight = imageWidth / aspectRatio;
 
@@ -130,10 +143,11 @@ function ImageFullScreenModalWithoutPortal(props: Props) {
 
     const imgWidth = imgRef.current.offsetWidth * magnification;
     const imgHeight = imgRef.current.offsetHeight * magnification;
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
+    const box = modalRef.current
+      ? insetBox(modalRef.current)
+      : { width: window.innerWidth, height: window.innerHeight };
 
-    if (imgWidth > viewportWidth || imgHeight > viewportHeight) {
+    if (imgWidth > box.width || imgHeight > box.height) {
       e.preventDefault();
       e.stopPropagation();
       setIsDragging(true);
@@ -247,9 +261,9 @@ function ImageFullScreenModalWithoutPortal(props: Props) {
             e.preventDefault();
             handleClose();
           }}
-          className="relative grid size-full place-items-center overflow-hidden"
+          className="relative grid size-full place-items-center overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
         >
-          <div className="absolute top-10 right-10 z-10">
+          <div className="absolute top-[calc(2.5rem+env(safe-area-inset-top))] right-[calc(2.5rem+env(safe-area-inset-right))] z-10">
             <IconButton
               ref={closeButtonRef}
               type="button"
@@ -278,7 +292,7 @@ function ImageFullScreenModalWithoutPortal(props: Props) {
             }}
             onMouseDown={handleMouseDown}
           />
-          <div className="fixed bottom-10 left-1/2 z-10 -translate-x-1/2">
+          <div className="fixed bottom-[calc(2.5rem+env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2">
             <Toolbar size="md" elevation="raised" role="group" aria-label="Image viewer controls">
               <ToolbarGroup role="group" aria-label="Image zoom">
                 <ToolbarButton

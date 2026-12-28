@@ -32,6 +32,6 @@ The unmodified source is commit `940e27cb8a31c153d9a96cc17934235c0149c9c8` of ht
 - 2026-12-28: The web app no longer keeps opened pages in the browser's IndexedDB; it deletes what earlier versions stored there, and signing out clears the site's browser storage, which resets layout choices such as sidebar width and activity filters. Pages load from the live server; text typed offline is kept only while the tab stays open.
 - 2026-12-28: Removed the unused Plane service worker and its Workbox files; a browser that still has Plane's old service worker removes it and its caches. The app manifests gain an id and scope, the browser bars follow the light or dark theme, and the help menu explains how to install Hercules in each browser.
 - 2026-12-28: Installed on a phone, the app keeps its content clear of the notch and home indicator, and the keyboard no longer covers the text being typed or the comment box.
-- 2026-12-28: In the installed app, a Back button appears in headers when there is an earlier screen, links to other parts of the app open in place, and phones share work items and pages through the system share sheet.
+- 2026-12-28: Links to other parts of the app open in the same tab or window, and sign-in redirects no longer add a step to the back history. Phones and tablets share work items and pages through the system share sheet. In the installed app, headers show a Back button when there is an earlier screen.
 
 Each later change is listed here with its date; the commit history has the details.

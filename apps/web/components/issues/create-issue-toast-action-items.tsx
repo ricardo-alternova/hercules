@@ -10,6 +10,7 @@ import type { ToastActionItem } from "@plane/blocks/toast";
 import { copyTextToClipboard, copyUrlToClipboard, generateWorkItemLink } from "@plane/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
+import { useAppRouter } from "@/hooks/use-app-router";
 import { useProject } from "@/hooks/store/use-project";
 
 type TCreateIssueToastActionArgs = {
@@ -30,6 +31,7 @@ export function useCreateIssueToastActions() {
     issue: { getIssueById },
   } = useIssueDetail();
   const { getProjectIdentifierById } = useProject();
+  const router = useAppRouter();
 
   return useCallback(
     ({ workspaceSlug, issueId, isEpic = false }: TCreateIssueToastActionArgs): ToastActionItem[] => {
@@ -67,9 +69,20 @@ export function useCreateIssueToastActions() {
             void copyTextToClipboard(identifier);
           },
         },
-        { label: t("common.view"), href: workItemLink, primary: true },
+        {
+          label: t("common.view"),
+          href: workItemLink,
+          primary: true,
+          // Propel renders href as a plain link, a full page load; a plain click opens the work item in place instead,
+          // keeping the installed app's Back. Modifier clicks keep the browser's new tab or window.
+          onClick: (event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            router.push(workItemLink);
+          },
+        },
       ];
     },
-    [t, getIssueById, getProjectIdentifierById]
+    [t, getIssueById, getProjectIdentifierById, router]
   );
 }

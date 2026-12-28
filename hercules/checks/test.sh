@@ -2726,7 +2726,7 @@ assert '[data-base-ui-portal] > [role="region"][aria-live]' in css, "toast inset
 assert "data-app-shell" in (web / "app/layout.tsx").read_text(), "shell marker"
 full = [f"{p.relative_to(web)}:{n}" for d in ("app", "components", "layouts", "lib") for p in (web / d).rglob("*.tsx")
         for n, line in enumerate(p.read_text().splitlines(), 1)
-        if re.search(r'(?<![:\w-])(h-screen|w-screen)\b', line) and p.name != "root.tsx"]
+        if re.search(r'(?<![:\w-])(h-screen|w-screen)\b', line)]
 assert not full, f"full-screen size inside the shell: {full}"
 capture = [str(p) for d in ("apps/web", "packages/editor/src") for p in (pathlib.Path(sys.argv[1]) / d).rglob("*.tsx") if re.search(r'\bcapture[=:]', p.read_text())]
 assert not capture, f"forced camera capture: {capture}"
@@ -2735,6 +2735,65 @@ then
     pass "standalone: viewport cover and resizes-content, safe-area shell and overlays, no full-screen boxes, no forced capture"
 else
     fail "standalone: viewport cover and resizes-content, safe-area shell and overlays, no full-screen boxes, no forced capture"
+fi
+
+# Ruling 187 (1): the states React renders instead of the app shell (the prerendered loading screen, the root error page,
+# and the instance loading, maintenance and not-ready screens) take the shell's size and safe-area padding through the
+# same data-app-shell rule, instead of a full-screen class or a height that collapses under an unsized body.
+outside_shell_guard() {
+    python3 - "$1" <<'PY_OUTSIDE_SHELL'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1]) / "apps/web"
+root_tsx = (web / "app/root.tsx").read_text()
+wrapper = (web / "lib/wrappers/instance-wrapper.tsx").read_text()
+missing = [name for name in ("HydrateFallback", "ErrorBoundary")
+           if "data-app-shell" not in root_tsx.split(f"export function {name}(")[1].split("\nexport ")[0]]
+missing += [name for name in ("LogoSpinner", "MaintenanceView", "InstanceNotReady")
+            if not re.search(r"<div data-app-shell[^>]*>\s*<" + name + r"\b", wrapper)]
+print(" ".join(missing))
+sys.exit(1 if missing else 0)
+PY_OUTSIDE_SHELL
+}
+if outside_shell_guard "$root" > "$tmp/outside-shell.out"; then
+    pass "states shown instead of the shell take its size and safe-area padding"
+else
+    fail "states shown instead of the shell take its size and safe-area padding: $(<"$tmp/outside-shell.out")"
+fi
+mkdir -p "$tmp/outside-shell-plant/apps/web/app" "$tmp/outside-shell-plant/apps/web/lib/wrappers"
+cp -- "$root/apps/web/app/root.tsx" "$tmp/outside-shell-plant/apps/web/app/"
+sed 's|<div data-app-shell>|<div>|' "$root/apps/web/lib/wrappers/instance-wrapper.tsx" \
+    > "$tmp/outside-shell-plant/apps/web/lib/wrappers/instance-wrapper.tsx"
+if outside_shell_guard "$tmp/outside-shell-plant" > /dev/null; then
+    fail "outside-shell guard detects a planted maintenance screen without the shell sizing"
+else
+    pass "outside-shell guard detects a planted maintenance screen without the shell sizing"
+fi
+
+# Ruling 188: compat.sh gives the disposable copy's web service an explicit static-asset budget in copy.yml (so every
+# start, switch and restart keeps it), right after prepare_copy writes copy.yml and before any service starts; it fails
+# when copy.yml has no web line to change; the product default in the Caddyfile stays 3000.
+compat_budget_test() (
+    local dir=$tmp/compat-budget file=$root/hercules/compat/compat.sh block prepare budget up
+    mkdir -p "$dir"
+    block=$(sed -n '/^compat_asset_budget=/,/die "could not set/p' "$file")
+    prepare=$(grep -n '^prepare_copy$' "$file" | cut -d: -f1)
+    budget=$(grep -n '^compat_asset_budget=' "$file" | cut -d: -f1)
+    up=$(grep -n '^dc plane up ' "$file" | head -1 | cut -d: -f1)
+    [[ $prepare =~ ^[0-9]+$ && $budget =~ ^[0-9]+$ && $up =~ ^[0-9]+$ ]] && ((prepare < budget && budget < up)) || return 1
+    grep -Fxq '  web: *hosts' "$root/hercules/existing/copy.sh" || return 1
+    grep -Fq 'events {$WEB_ASSET_RATE_LIMIT:3000}' "$root/apps/web/caddy/Caddyfile" || return 1
+    state=$dir
+    die() { printf 'error: %s\n' "$*" >&2; return 1; }
+    printf 'services:\n  web: *hosts\n  admin: *hosts\n' > "$dir/copy.yml"
+    eval "$block" || return 1
+    [[ $(<"$dir/copy.yml") == $'services:\n  web: {<<: *hosts, environment: {WEB_ASSET_RATE_LIMIT: "20000"}}\n  admin: *hosts' ]] || return 1
+    printf 'services:\n  admin: *hosts\n' > "$dir/copy.yml"
+    ! eval "$block" 2>/dev/null
+)
+if compat_budget_test; then
+    pass "compat sets the copy's web asset budget before any service starts; the product default stays 3000"
+else
+    fail "compat sets the copy's web asset budget before any service starts; the product default stays 3000"
 fi
 
 exit $result

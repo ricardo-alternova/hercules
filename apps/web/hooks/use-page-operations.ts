@@ -8,6 +8,7 @@ import { useMemo } from "react";
 // plane imports
 import { IS_FAVORITE_MENU_OPEN } from "@plane/constants";
 import { setToast } from "@plane/blocks/toast";
+import { useTranslation } from "@plane/i18n";
 import { EPageAccess } from "@plane/types";
 import { copyUrlToClipboard } from "@plane/utils";
 // hooks
@@ -48,6 +49,7 @@ export const usePageOperations = (
     getRedirectionLink,
     removePageFromFavorites,
   } = page;
+  const { t } = useTranslation();
   // collaborative actions
   const { executeCollaborativeAction } = useCollaborativePageActions(props);
   // local storage
@@ -61,12 +63,12 @@ export const usePageOperations = (
 
     return {
       copyLink: async () => {
-        await copyUrlToClipboard(pageLink);
-        setToast({
-          type: "success",
-          title: "Link Copied!",
-          message: "Page link copied to clipboard.",
-        });
+        try {
+          await copyUrlToClipboard(pageLink);
+          setToast({ type: "success", title: t("common.copy-link.copied") });
+        } catch {
+          setToast({ type: "error", title: t("common.copy-link.failed") });
+        }
       },
       duplicate: async () => {
         try {
@@ -217,6 +219,7 @@ export const usePageOperations = (
     is_locked,
     isFavoriteMenuOpen,
     removePageFromFavorites,
+    t,
     toggleFavoriteMenu,
   ]);
   return {

@@ -531,6 +531,16 @@
     "locked": "잠김",
     "emoji": {
       "load_failed": "이모지를 불러오지 못했습니다. 페이지를 새로 고쳐 다시 시도하세요."
+    },
+    "copy-link": {
+      "copied": "링크 복사됨",
+      "failed": "클립보드에 복사하지 못했습니다"
+    },
+    "share": {
+      "failed": "공유를 열 수 없습니다"
+    },
+    "confirm": {
+      "discard-comment-and-leave": "댓글을 삭제하고 나가시겠습니까?"
     }
   },
   "form": {

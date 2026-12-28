@@ -131,20 +131,18 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
   const canShare = canShareLink();
   const shareLabel = t(canShare ? "common.actions.share" : "common.actions.copy_link");
   const handleCopyText = () =>
-    copyUrlToClipboard(workItemLink).then(() => {
-      return void setToast({
-        type: "success",
-        title: t("common.link_copied"),
-        message: t("common.link_copied_to_clipboard"),
-      });
-    });
+    copyUrlToClipboard(workItemLink).then(
+      () => setToast({ type: "success", title: t("common.copy-link.copied") }),
+      () => setToast({ type: "error", title: t("common.copy-link.failed") })
+    );
   const handleShare = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     e.preventDefault();
     void shareLink(
       `${projectIdentifier}-${issueDetails?.sequence_id} ${issueDetails?.name}`,
       workItemLink,
-      handleCopyText
+      handleCopyText,
+      t
     );
   };
 

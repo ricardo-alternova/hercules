@@ -295,7 +295,10 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
       <div key={`${project.id}_${URLProjectId}`}>
         <div
           id={`sidebar-${projectId}-${projectListType}`}
-          className={cn("relative", {
+          // The active project is scrolled to the middle of the sidebar (scrollIntoView below, which reads the scroll
+          // margin, not the list's scroll padding). The margin is the New work item button's height, so in a short phone
+          // landscape sidebar the row above the list (Favorites) is not left half under that button.
+          className={cn("relative scroll-mt-8", {
             "bg-layer-1 opacity-60": isDragging,
           })}
           ref={projectRef}

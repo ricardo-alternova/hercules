@@ -531,6 +531,16 @@
     "locked": "Uzamknuté",
     "emoji": {
       "load_failed": "Emoji sa nepodarilo načítať. Obnovte stránku a skúste to znova."
+    },
+    "copy-link": {
+      "copied": "Odkaz skopírovaný",
+      "failed": "Kopírovanie do schránky zlyhalo"
+    },
+    "share": {
+      "failed": "Zdieľanie sa nepodarilo otvoriť"
+    },
+    "confirm": {
+      "discard-comment-and-leave": "Zahodiť komentár a odísť?"
     }
   },
   "form": {

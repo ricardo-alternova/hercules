@@ -531,6 +531,16 @@
     "locked": "Kilitli",
     "emoji": {
       "load_failed": "Emojiler yüklenemedi. Tekrar denemek için sayfayı yenileyin."
+    },
+    "copy-link": {
+      "copied": "Bağlantı kopyalandı",
+      "failed": "Panoya kopyalanamadı"
+    },
+    "share": {
+      "failed": "Paylaşım açılamadı"
+    },
+    "confirm": {
+      "discard-comment-and-leave": "Yorumunuz silinsin ve sayfadan çıkılsın mı?"
     }
   },
   "form": {

@@ -17,6 +17,8 @@ import { isCommentEmpty } from "@plane/utils";
 // components
 import { LiteTextEditor } from "@/components/editor/lite-text";
 import { IssueCommentToolbar } from "@/components/editor/lite-text/toolbar";
+// hooks
+import useReloadConfirmations from "@/hooks/use-reload-confirmation";
 
 type Props = {
   activityOperations: TCommentsOperations;
@@ -58,6 +60,12 @@ export const CommentCardEditForm = observer(function CommentCardEditForm(props: 
   const commentHTML = watch("comment_html");
 
   const isEmpty = isCommentEmpty(commentHTML);
+  // An unsaved edit asks before an in-place link, Back or a reload takes the page away.
+  useReloadConfirmations(
+    isEditing && commentHTML !== comment.comment_html,
+    t("common.confirm.discard-comment-and-leave"),
+    true
+  );
   const isEditorReadyToDiscard = editorRef.current?.isEditorReadyToDiscard();
   const canSubmit = !isEmpty && isEditorReady && !!isEditorReadyToDiscard;
 

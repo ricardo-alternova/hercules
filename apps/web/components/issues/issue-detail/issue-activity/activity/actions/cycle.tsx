@@ -20,7 +20,10 @@ export const IssueCycleActivity = observer(function IssueCycleActivity(props: TI
   // hooks
   const {
     activity: { getActivityById },
+    setPeekIssue,
   } = useIssueDetail();
+  // The link opens in place: clear a peek first, as the peek's own full-screen link does, so it does not cover the page.
+  const clearPeek = () => setPeekIssue(undefined);
 
   const activity = getActivityById(activityId);
 
@@ -36,6 +39,7 @@ export const IssueCycleActivity = observer(function IssueCycleActivity(props: TI
           <>
             <span>added this work item to the cycle </span>
             <Link
+              onClick={clearPeek}
               href={`/${activity.workspace_detail?.slug}/projects/${activity.project}/cycles/${activity.new_identifier}`}
               className="inline-flex items-center gap-1 truncate font-medium text-primary hover:underline"
             >
@@ -46,6 +50,7 @@ export const IssueCycleActivity = observer(function IssueCycleActivity(props: TI
           <>
             <span>set the cycle to </span>
             <Link
+              onClick={clearPeek}
               href={`/${activity.workspace_detail?.slug}/projects/${activity.project}/cycles/${activity.new_identifier}`}
               className="inline-flex items-center gap-1 truncate font-medium text-primary hover:underline"
             >
@@ -56,6 +61,7 @@ export const IssueCycleActivity = observer(function IssueCycleActivity(props: TI
           <>
             <span>removed the work item from the cycle </span>
             <Link
+              onClick={clearPeek}
               href={`/${activity.workspace_detail?.slug}/projects/${activity.project}/cycles/${activity.old_identifier}`}
               className="inline-flex items-center gap-1 truncate font-medium text-primary hover:underline"
             >

@@ -531,6 +531,16 @@
     "locked": "ロック中",
     "emoji": {
       "load_failed": "絵文字を読み込めませんでした。ページを再読み込みしてもう一度お試しください。"
+    },
+    "copy-link": {
+      "copied": "リンクがコピーされました",
+      "failed": "クリップボードにコピーできませんでした"
+    },
+    "share": {
+      "failed": "共有を開けませんでした"
+    },
+    "confirm": {
+      "discard-comment-and-leave": "コメントを破棄して移動しますか？"
     }
   },
   "form": {

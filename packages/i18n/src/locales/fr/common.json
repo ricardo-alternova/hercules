@@ -531,6 +531,16 @@
     "locked": "Verrouillé",
     "emoji": {
       "load_failed": "Impossible de charger les emojis. Rechargez la page pour réessayer."
+    },
+    "copy-link": {
+      "copied": "Lien copié",
+      "failed": "Impossible de copier dans le presse-papiers"
+    },
+    "share": {
+      "failed": "Impossible d'ouvrir le partage"
+    },
+    "confirm": {
+      "discard-comment-and-leave": "Abandonner votre commentaire et quitter ?"
     }
   },
   "form": {

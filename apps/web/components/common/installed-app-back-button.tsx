@@ -13,6 +13,14 @@ import { isInstalledApp } from "@/helpers/device.helper";
  * app: React Router numbers the window's history entries (idx, 0 for the screen the window opened on; a redirect keeps
  * the number). On the first screen the breadcrumb and the sidebar lead up instead.
  */
+const focusMain = () => {
+  const main = document.querySelector<HTMLElement>("[data-app-shell] main");
+  if (!main) return;
+  main.tabIndex = -1;
+  main.addEventListener("blur", () => main.removeAttribute("tabindex"), { once: true });
+  main.focus({ preventScroll: true });
+};
+
 export function InstalledAppBackButton() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -25,7 +33,12 @@ export function InstalledAppBackButton() {
       variant="ghost"
       icon={<Icon icon={ChevronLeftOutline} />}
       aria-label={t("common.actions.go-back")}
-      onClick={() => void navigate(-1)}
+      data-leaves-page=""
+      onClick={() => {
+        // Focus moves to the earlier screen's main content (the shell's main stays mounted), not to the page body.
+        window.addEventListener("popstate", () => requestAnimationFrame(focusMain), { once: true });
+        void navigate(-1);
+      }}
     />
   );
 }

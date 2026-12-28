@@ -57,7 +57,7 @@ export const CyclePeekOverview = observer(function CyclePeekOverview(props: Prop
         // The drawer portals into this column so the peek still pushes the list instead of covering it.
         <div
           ref={setDrawerContainer}
-          className="fixed right-0 z-[9] h-full w-full max-w-[358px] flex-shrink-0 md:relative"
+          className="fixed right-[env(safe-area-inset-right)] z-[9] h-full w-full max-w-[358px] flex-shrink-0 md:relative md:right-0"
         >
           {drawerContainer && (
             <Drawer

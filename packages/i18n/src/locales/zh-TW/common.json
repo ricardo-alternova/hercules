@@ -531,6 +531,16 @@
     "locked": "已鎖定",
     "emoji": {
       "load_failed": "表情符號無法載入。請重新整理頁面再試一次。"
+    },
+    "copy-link": {
+      "copied": "連結已複製",
+      "failed": "無法複製到剪貼簿"
+    },
+    "share": {
+      "failed": "無法開啟分享"
+    },
+    "confirm": {
+      "discard-comment-and-leave": "捨棄留言並離開？"
     }
   },
   "form": {

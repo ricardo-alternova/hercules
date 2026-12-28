@@ -27,31 +27,59 @@ export const clientMiddleware: Route.ClientMiddlewareFunction[] = [trailingSlash
 // it. While the keyboard is open (the visible area is much shorter than the window at normal zoom), the shell takes the
 // visible height and the page stays at the top, so the caret, the comment box and the editor toolbar stay above it.
 // In every browser, when the keyboard comes up, a field marked data-keyboard-anchor (the comment box) scrolls fully
-// into view, buttons included; the browser itself only keeps the caret visible.
+// into view, buttons included, or with its end (the caret's line) in view when it is taller than the visible area; the
+// browser itself only keeps the caret visible. That scrolling can move boxes the user cannot scroll (overflow hidden),
+// so when the visible area grows again (the keyboard closes, or the phone turns upright) the window and every such box
+// around the comment box go back to 0, and a comment box that still has focus is scrolled into view again. While typing
+// makes the comment box grow past the bottom of the visible area, it scrolls into view again, so its Comment button
+// stays above the keyboard.
 function useKeyboardAwareShell() {
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
     const style = document.documentElement.style;
     let lastHeight = viewport.height;
+    let wasOpen = false;
+    let anchor: Element | null = null;
+    const showAnchor = () =>
+      requestAnimationFrame(() => {
+        const focused = document.activeElement?.closest("[data-keyboard-anchor]");
+        if (!focused) return;
+        anchor = focused;
+        focused.scrollIntoView({ block: focused.getBoundingClientRect().height > viewport.height ? "end" : "nearest" });
+      });
+    const resetScroll = () => {
+      window.scrollTo(0, 0);
+      const start = anchor?.isConnected ? anchor.parentElement : document.querySelector("[data-app-shell] main");
+      for (let box = start; box; box = box.parentElement)
+        if (getComputedStyle(box).overflowY === "hidden") box.scrollTop = 0;
+    };
     const update = () => {
       const keyboardOpen = Math.abs(viewport.scale - 1) < 0.01 && window.innerHeight - viewport.height > 120;
       if (keyboardOpen) {
         style.setProperty("--app-height", `${viewport.height}px`);
         window.scrollTo(0, 0);
       } else style.removeProperty("--app-height");
-      if (viewport.height < lastHeight - 120)
-        requestAnimationFrame(() =>
-          document.activeElement?.closest("[data-keyboard-anchor]")?.scrollIntoView({ block: "nearest" })
-        );
+      if (viewport.height < lastHeight - 120) showAnchor();
+      else if (viewport.height > lastHeight + 120 || (wasOpen && !keyboardOpen)) {
+        resetScroll();
+        showAnchor();
+      }
+      wasOpen = keyboardOpen;
       lastHeight = viewport.height;
+    };
+    const onInput = (event: Event) => {
+      const grown = event.target instanceof Element && event.target.closest("[data-keyboard-anchor]");
+      if (grown && grown.getBoundingClientRect().bottom > viewport.height) showAnchor();
     };
     update();
     viewport.addEventListener("resize", update);
     viewport.addEventListener("scroll", update);
+    document.addEventListener("input", onInput, true);
     return () => {
       viewport.removeEventListener("resize", update);
       viewport.removeEventListener("scroll", update);
+      document.removeEventListener("input", onInput, true);
     };
   }, []);
 }
@@ -67,7 +95,7 @@ export default function AppShellLayout() {
         data-app-shell
         className={cn("relative flex w-full flex-col overflow-hidden bg-canvas", "desktop-app-container")}
       >
-        <main className="relative h-full w-full overflow-hidden">
+        <main className="relative h-full w-full overflow-hidden focus:outline-none">
           <Outlet />
         </main>
       </div>

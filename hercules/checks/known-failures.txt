@@ -1113,9 +1113,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/issue-detail/issue-detail-quick-actions.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/issue-detail/issue-detail-quick-actions.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/issue-detail/issue-detail-quick-actions.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/issue-detail/issue-detail-quick-actions.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/issue-detail/issue-detail-quick-actions.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/issue-detail/issue-detail-quick-actions.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/issue-detail/label/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/issue-detail/label/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/issue-detail/label/root.tsx
@@ -1328,8 +1325,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/layout-quick-actions.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/parent-select-root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/peek-overview/error.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/peek-overview/header.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/peek-overview/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/peek-overview/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/peek-overview/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/peek-overview/header.tsx

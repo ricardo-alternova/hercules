@@ -531,6 +531,16 @@
     "locked": "Terkunci",
     "emoji": {
       "load_failed": "Emoji gagal dimuat. Muat ulang halaman untuk mencoba lagi."
+    },
+    "copy-link": {
+      "copied": "Tautan disalin",
+      "failed": "Gagal menyalin ke clipboard"
+    },
+    "share": {
+      "failed": "Tidak dapat membuka berbagi"
+    },
+    "confirm": {
+      "discard-comment-and-leave": "Buang komentar Anda dan keluar?"
     }
   },
   "form": {

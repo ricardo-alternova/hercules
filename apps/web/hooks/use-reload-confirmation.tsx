@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 //TODO: remove temp flag isActive later and use showAlert as the source of truth
 const useReloadConfirmations = (isActive = true, message?: string, defaultShowAlert = false, onLeave?: () => void) => {
@@ -21,6 +21,12 @@ const useReloadConfirmations = (isActive = true, message?: string, defaultShowAl
     [isActive, showAlert]
   );
 
+  // the element that had focus before the click, so «Stay» returns focus there (a clicked link takes it on mousedown)
+  const focusBefore = useRef<Element | null>(null);
+  const handleMouseDown = useCallback(() => {
+    focusBefore.current = document.activeElement;
+  }, []);
+
   const handleAnchorClick = useCallback(
     (event: MouseEvent) => {
       if (!isActive || !showAlert) return;
@@ -28,38 +34,43 @@ const useReloadConfirmations = (isActive = true, message?: string, defaultShowAl
       if (!event.target || event.defaultPrevented) return;
       // Skip control/command/option/alt+click
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      // check if the event target is an anchor or a child of an anchor tag
+      // check if the event target is an anchor, or a control that leaves the page in place (data-leaves-page, the
+      // installed app's Back), or a child of one
       const eventTarget = event.target as HTMLElement;
-      if (!eventTarget.closest("a")) return; // This is intentionally not type safe
+      if (!eventTarget.closest("a, [data-leaves-page]")) return; // This is intentionally not type safe
       // check if anchor target is _blank
-      const anchorElement = eventTarget.closest("a") as HTMLAnchorElement;
+      const anchorElement = eventTarget.closest("a, [data-leaves-page]") as HTMLAnchorElement;
       const isAnchorTargetBlank = anchorElement.getAttribute("target") === "_blank";
       if (isAnchorTargetBlank) return;
       // show confirm dialog
       const isLeaving = confirm(alertMessage);
       if (isLeaving) {
-        onLeave && onLeave();
+        onLeave?.();
       } else {
         event.preventDefault();
         event.stopPropagation();
+        if (focusBefore.current instanceof HTMLElement && focusBefore.current !== anchorElement)
+          focusBefore.current.focus();
       }
     },
-    [isActive, showAlert]
+    [isActive, showAlert, alertMessage, onLeave]
   );
 
   useEffect(() => {
     // handle browser refresh
     window.addEventListener("beforeunload", handleBeforeUnload, true);
     // handle anchor tag click
+    window.addEventListener("mousedown", handleMouseDown, true);
     window.addEventListener("click", handleAnchorClick, true);
     // TODO: handle back / forward button click
 
     return () => {
       // cleanup
       window.removeEventListener("beforeunload", handleBeforeUnload, true);
+      window.removeEventListener("mousedown", handleMouseDown, true);
       window.removeEventListener("click", handleAnchorClick, true);
     };
-  }, [handleAnchorClick, handleBeforeUnload]);
+  }, [handleAnchorClick, handleBeforeUnload, handleMouseDown]);
 
   return { setShowAlert };
 };

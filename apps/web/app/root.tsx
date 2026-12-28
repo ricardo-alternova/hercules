@@ -121,7 +121,7 @@ export default function Root() {
 // Prerendered into index.html, so it shows while the client waits for locales before hydrating.
 export function HydrateFallback() {
   return (
-    <div className="relative flex h-screen w-full items-center justify-center bg-canvas">
+    <div data-app-shell className="relative flex w-full items-center justify-center bg-canvas">
       {/* i18n-ignore: renders before locales load */}
       <LogoSpinner label="Loading" />
     </div>
@@ -134,5 +134,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   // the same way entry.client.tsx does instead of just showing the error page.
   if (import.meta.env.PROD && isStaleAssetError(error)) recoverFromStaleAsset();
 
-  return <CustomErrorComponent error={error} />;
+  // Rendered instead of the app shell (app/layout.tsx), so it takes the shell's size and safe-area padding itself.
+  return (
+    <div data-app-shell>
+      <CustomErrorComponent error={error} />
+    </div>
+  );
 }

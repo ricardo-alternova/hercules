@@ -20,7 +20,10 @@ export const IssueModuleActivity = observer(function IssueModuleActivity(props: 
   // hooks
   const {
     activity: { getActivityById },
+    setPeekIssue,
   } = useIssueDetail();
+  // The link opens in place: clear a peek first, as the peek's own full-screen link does, so it does not cover the page.
+  const clearPeek = () => setPeekIssue(undefined);
 
   const activity = getActivityById(activityId);
 
@@ -36,6 +39,7 @@ export const IssueModuleActivity = observer(function IssueModuleActivity(props: 
           <>
             <span>added this work item to the module </span>
             <Link
+              onClick={clearPeek}
               href={`/${activity.workspace_detail?.slug}/projects/${activity.project}/modules/${activity.new_identifier}`}
               className="inline-flex items-center gap-1 truncate font-medium text-primary hover:underline"
             >
@@ -46,6 +50,7 @@ export const IssueModuleActivity = observer(function IssueModuleActivity(props: 
           <>
             <span>set the module to </span>
             <Link
+              onClick={clearPeek}
               href={`/${activity.workspace_detail?.slug}/projects/${activity.project}/modules/${activity.new_identifier}`}
               className="inline-flex items-center gap-1 truncate font-medium text-primary hover:underline"
             >
@@ -56,6 +61,7 @@ export const IssueModuleActivity = observer(function IssueModuleActivity(props: 
           <>
             <span>removed the work item from the module </span>
             <Link
+              onClick={clearPeek}
               href={`/${activity.workspace_detail?.slug}/projects/${activity.project}/modules/${activity.old_identifier}`}
               className="inline-flex items-center gap-1 truncate font-medium text-primary hover:underline"
             >

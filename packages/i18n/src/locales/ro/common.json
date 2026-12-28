@@ -531,6 +531,16 @@
     "locked": "Blocat",
     "emoji": {
       "load_failed": "Emoji-urile nu s-au putut încărca. Reîncarcă pagina pentru a încerca din nou."
+    },
+    "copy-link": {
+      "copied": "Link copiat",
+      "failed": "Nu s-a putut copia în clipboard"
+    },
+    "share": {
+      "failed": "Partajarea nu a putut fi deschisă"
+    },
+    "confirm": {
+      "discard-comment-and-leave": "Renunțați la comentariu și părăsiți pagina?"
     }
   },
   "form": {

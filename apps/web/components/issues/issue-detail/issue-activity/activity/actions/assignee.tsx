@@ -20,7 +20,10 @@ export const IssueAssigneeActivity = observer(function IssueAssigneeActivity(pro
   // hooks
   const {
     activity: { getActivityById },
+    setPeekIssue,
   } = useIssueDetail();
+  // The link opens in place: clear a peek first, as the peek's own full-screen link does, so it does not cover the page.
+  const clearPeek = () => setPeekIssue(undefined);
 
   const activity = getActivityById(activityId);
 
@@ -34,6 +37,7 @@ export const IssueAssigneeActivity = observer(function IssueAssigneeActivity(pro
       <>
         {activity.old_value === "" ? `added a new assignee ` : `removed the assignee `}
         <Link
+          onClick={clearPeek}
           href={`/${activity.workspace_detail?.slug}/profile/${activity.new_identifier ?? activity.old_identifier}`}
           className="inline-flex items-center font-medium text-primary capitalize hover:underline"
         >

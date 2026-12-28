@@ -28,21 +28,32 @@ const InstanceWrapper = observer(function InstanceWrapper(props: TInstanceWrappe
     { revalidateOnFocus: false }
   );
 
-  // loading state
+  // loading state. This state, maintenance and not-ready replace the app shell (app/layout.tsx), so they take its size
+  // and safe-area padding themselves.
   if ((isLoading || isInstanceSWRLoading) && !instance)
     return (
-      <div className="relative flex h-full w-full items-center justify-center">
+      <div data-app-shell className="relative flex w-full items-center justify-center">
         <LogoSpinner />
       </div>
     );
 
-  if (instanceSWRError) return <MaintenanceView />;
+  if (instanceSWRError)
+    return (
+      <div data-app-shell>
+        <MaintenanceView />
+      </div>
+    );
 
   // something went wrong while in the request
   if (error && error?.status === "error") return <>{children}</>;
 
   // instance is not ready and setup is not done
-  if (instance?.is_setup_done === false) return <InstanceNotReady />;
+  if (instance?.is_setup_done === false)
+    return (
+      <div data-app-shell>
+        <InstanceNotReady />
+      </div>
+    );
 
   return <>{children}</>;
 });

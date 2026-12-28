@@ -127,6 +127,13 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 prepare_copy
+# The walks load the web app faster than a person does, and the web service limits static-asset requests per client
+# (WEB_ASSET_RATE_LIMIT, 3000 by default in apps/web/caddy/Caddyfile; HTTP 429 above it). The disposable copy gets its own
+# budget in copy.yml, so every start, switch and restart of its web service keeps it; the product default is unchanged.
+compat_asset_budget=20000
+sed -i "s|^  web: \*hosts\$|  web: {<<: *hosts, environment: {WEB_ASSET_RATE_LIMIT: \"$compat_asset_budget\"}}|" "$state/copy.yml"
+grep -Fxq "  web: {<<: *hosts, environment: {WEB_ASSET_RATE_LIMIT: \"$compat_asset_budget\"}}" "$state/copy.yml" ||
+    die "could not set the copy's web asset budget in $state/copy.yml (expected the line '  web: *hosts' from copy.sh)"
 pin=$existing/../baseline/pin.yml
 matrix_hash=$(sha256sum "$compat/matrix.py" | awk '{print $1}')
 if $source_project_is_fixture; then

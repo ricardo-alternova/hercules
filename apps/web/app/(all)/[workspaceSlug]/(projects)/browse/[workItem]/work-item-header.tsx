@@ -40,7 +40,8 @@ export const WorkItemDetailsHeader = observer(function WorkItemDetailsHeader() {
   return (
     <Header>
       <Header.LeftItem>
-        <Breadcrumbs isLoading={loader === "init-loader"}>
+        {/* On a phone the work item's ID keeps its full width; the other crumbs give way. */}
+        <Breadcrumbs isLoading={loader === "init-loader"} className="max-sm:[&_li:last-child]:shrink-0">
           <CommonProjectBreadcrumbs
             workspaceSlug={workspaceSlug?.toString()}
             projectId={projectId?.toString()}

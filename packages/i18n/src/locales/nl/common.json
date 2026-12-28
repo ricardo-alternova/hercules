@@ -531,6 +531,16 @@
     "locked": "Vergrendeld",
     "emoji": {
       "load_failed": "Emoji's konden niet worden geladen. Laad de pagina opnieuw om het nog eens te proberen."
+    },
+    "copy-link": {
+      "copied": "Koppeling gekopieerd",
+      "failed": "Kopiëren naar klembord mislukt"
+    },
+    "share": {
+      "failed": "Delen kon niet worden geopend"
+    },
+    "confirm": {
+      "discard-comment-and-leave": "Je opmerking verwijderen en weggaan?"
     }
   },
   "form": {

@@ -65,7 +65,7 @@ export const PageCopyLinkControl = observer(function PageCopyLinkControl({ page 
         variant="ghost"
         size="md"
         icon={<Icon icon={ShareOutline} />}
-        onClick={() => void shareLink(page.name ?? "", page.getRedirectionLink(), handleCopy)}
+        onClick={() => void shareLink(page.name ?? "", page.getRedirectionLink(), handleCopy, t)}
         aria-label={t("common.actions.share")}
       />
     );

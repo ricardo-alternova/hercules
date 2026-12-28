@@ -81,16 +81,9 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
     try {
       const originURL = typeof window !== "undefined" && window.location.origin ? window.location.origin : "";
       await copyTextToClipboard(`${originURL}${workItemLink}`);
-      setToast({
-        type: "success",
-        title: t("common.link_copied"),
-        message: t("common.copied_to_clipboard"),
-      });
+      setToast({ type: "success", title: t("common.copy-link.copied") });
     } catch (_error) {
-      setToast({
-        title: t("toast.error"),
-        type: "error",
-      });
+      setToast({ type: "error", title: t("common.copy-link.failed") });
     }
   };
 
@@ -160,7 +153,8 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
                   void shareLink(
                     `${projectIdentifier}-${issue.sequence_id} ${issue.name}`,
                     workItemLink,
-                    handleCopyText
+                    handleCopyText,
+                    t
                   )
                 }
                 icon={<Icon icon={canShare ? ShareOutline : LinkOutline} />}
