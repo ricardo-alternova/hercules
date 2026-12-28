@@ -987,7 +987,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/gantt-chart/chart/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/gantt-chart/chart/header.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/gantt-chart/sidebar/root.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/home/user-greetings.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/home/widgets/empty-states/links.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/home/widgets/links/action.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/home/widgets/links/create-update-link-modal.tsx
@@ -1912,7 +1911,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/sidebar/resizable-sidebar.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/sidebar/sidebar-wrapper.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/ui/loader/settings/api-token.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/user/user-greetings.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/views/applied-filters/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/views/applied-filters/root.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/views/delete-view-modal.tsx

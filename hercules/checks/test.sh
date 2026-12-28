@@ -2645,4 +2645,25 @@ else
     fail "install surfaces: manifests, unregistering service worker, one viewport, theme-color, missing files"
 fi
 
+# The all-in-one image serves the web app through apps/proxy/Caddyfile.aio.ce: a missing file gets 404 there too.
+if python3 - "$root" <<'PY_AIO'
+import sys
+from pathlib import Path
+
+caddy = (Path(sys.argv[1]) / "apps/proxy/Caddyfile.aio.ce").read_text()
+web = caddy[caddy.index("handle_path /* {"):]
+web = web[:web.index("\n    }\n")]
+assert "root * /app/web" in web, "web block"
+rule = web.index("@missing_file {")
+assert rule < web.index("try_files {path} {path}/ /index.html"), "missing-file rule after the SPA fallback"
+matcher = web[rule:web.index("}", rule)]
+assert "path *.json *.js *.map *.ico *.txt *.xml *.webmanifest" in matcher and "not file" in matcher, matcher
+assert "handle @missing_file {" in web and "respond 404" in web, "missing-file handler"
+PY_AIO
+then
+    pass "all-in-one proxy: a missing web file gets 404, not the app"
+else
+    fail "all-in-one proxy: a missing web file gets 404, not the app"
+fi
+
 exit $result

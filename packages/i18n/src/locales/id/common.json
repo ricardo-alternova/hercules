@@ -238,14 +238,21 @@
   "deleting": "Menghapus",
   "make_a_copy": "Buat salinan",
   "move_to_project": "Pindahkan ke proyek",
-  "good": "Bagus",
-  "morning": "pagi",
-  "afternoon": "siang",
-  "evening": "malam",
+  "greeting": {
+    "morning": "Selamat pagi",
+    "afternoon": "Selamat siang",
+    "evening": "Selamat malam"
+  },
   "show_all": "Tampilkan semua",
   "show_less": "Tampilkan lebih sedikit",
   "no_data_yet": "Belum ada data",
   "syncing": "Menyinkronkan",
+  "page_sync": {
+    "syncing": "Menyinkronkan…",
+    "syncing_tooltip": "Mengambil versi terbaru dari server.",
+    "offline": "Koneksi terputus",
+    "offline_tooltip": "Pengeditan langsung tidak tersedia. Perubahan disimpan setiap 30 detik. Biarkan tab ini terbuka sampai Anda online kembali."
+  },
   "create_work_item": "Buat item kerja",
   "attachments": "Lampiran",
   "work_items": "Item kerja",
@@ -684,20 +691,20 @@
       "oauth_sign_in": "Masuk dengan {provider}",
       "oauth_sign_up": "Daftar dengan {provider}",
       "install": {
-        "menu": "Instal aplikasi",
+        "menu": "Cara menginstal",
         "title": "Instal Hercules",
-        "description": "Buka Hercules di jendela tersendiri dari layar utama, Dock, atau daftar aplikasi. Aplikasi tetap memerlukan koneksi ke server Anda.",
+        "description": "Setelah diinstal, Hercules terbuka di jendela tersendiri dari layar utama, Dock, atau daftar aplikasi. Seperti versi browser, aplikasi hanya berfungsi saat Anda online.",
         "chrome_desktop_title": "Chrome atau Edge di komputer",
-        "chrome_desktop_steps": "Pilih Instal di kolom alamat atau di menu browser.",
+        "chrome_desktop_steps": "Pilih ikon instal di sebelah kanan kolom alamat, atau cari Instal di menu browser.",
         "android_title": "Chrome atau Edge di Android",
         "android_steps": "Buka menu browser dan pilih Tambahkan ke layar utama atau Instal aplikasi.",
-        "ios_title": "Safari di iPhone atau iPad",
+        "ios_title": "Safari, Chrome, atau Edge di iPhone atau iPad",
         "ios_steps": "Ketuk Bagikan, lalu Tambahkan ke Layar Utama.",
         "macos_title": "Safari di Mac",
         "macos_steps": "Pilih File, lalu Tambahkan ke Dock.",
         "firefox_android_title": "Firefox di Android",
         "firefox_android_steps": "Buka menu browser dan pilih Tambahkan ke layar utama.",
-        "other": "Browser lain, seperti Firefox di komputer, tidak dapat menginstal aplikasi. Anda tetap dapat menggunakan Hercules di tab."
+        "other": "Jika browser Anda tidak tercantum, Hercules berfungsi sama di tab."
       }
     },
     "admin": {

@@ -238,14 +238,21 @@
   "deleting": "Mazanie",
   "make_a_copy": "Vytvoriť kópiu",
   "move_to_project": "Presunúť do projektu",
-  "good": "Dobrý",
-  "morning": "ráno",
-  "afternoon": "popoludnie",
-  "evening": "večer",
+  "greeting": {
+    "morning": "Dobré ráno",
+    "afternoon": "Dobré popoludnie",
+    "evening": "Dobrý večer"
+  },
   "show_all": "Zobraziť všetko",
   "show_less": "Zobraziť menej",
   "no_data_yet": "Zatiaľ žiadne dáta",
   "syncing": "Synchronizácia",
+  "page_sync": {
+    "syncing": "Synchronizácia…",
+    "syncing_tooltip": "Načítava sa najnovšia verzia zo servera.",
+    "offline": "Spojenie sa prerušilo",
+    "offline_tooltip": "Úpravy v reálnom čase nie sú k dispozícii. Zmeny sa ukladajú každých 30 sekúnd. Nechajte túto kartu otvorenú, kým nebudete znova online."
+  },
   "create_work_item": "Vytvoriť pracovnú položku",
   "attachments": "Prílohy",
   "work_items": "Pracovné položky",
@@ -684,20 +691,20 @@
       "oauth_sign_in": "Prihlásiť sa cez {provider}",
       "oauth_sign_up": "Zaregistrovať sa cez {provider}",
       "install": {
-        "menu": "Nainštalovať aplikáciu",
+        "menu": "Ako nainštalovať",
         "title": "Nainštalovať Hercules",
-        "description": "Otvárajte Hercules v samostatnom okne z domovskej obrazovky, Docku alebo zoznamu aplikácií. Naďalej potrebujete pripojenie k serveru.",
+        "description": "Po inštalácii sa Hercules otvára v samostatnom okne z domovskej obrazovky, Docku alebo zoznamu aplikácií. Rovnako ako verzia v prehliadači funguje len vtedy, keď ste online.",
         "chrome_desktop_title": "Chrome alebo Edge v počítači",
-        "chrome_desktop_steps": "V paneli s adresou alebo v ponuke prehliadača vyberte Inštalovať.",
+        "chrome_desktop_steps": "Vyberte ikonu inštalácie vpravo v paneli s adresou alebo nájdite Inštalovať v ponuke prehliadača.",
         "android_title": "Chrome alebo Edge v Androide",
         "android_steps": "Otvorte ponuku prehliadača a vyberte Pridať na plochu alebo Nainštalovať aplikáciu.",
-        "ios_title": "Safari na iPhone alebo iPade",
+        "ios_title": "Safari, Chrome alebo Edge na iPhone alebo iPade",
         "ios_steps": "Ťuknite na Zdieľať a potom na Pridať na plochu.",
         "macos_title": "Safari na Macu",
         "macos_steps": "Vyberte Súbor a potom Pridať do Docku.",
         "firefox_android_title": "Firefox v Androide",
         "firefox_android_steps": "Otvorte ponuku prehliadača a vyberte Pridať na plochu.",
-        "other": "Iné prehliadače, napríklad Firefox v počítači, neumožňujú inštalovať aplikácie. Hercules môžete naďalej používať na karte."
+        "other": "Ak váš prehliadač nie je v zozname, Hercules funguje rovnako na karte."
       }
     },
     "admin": {

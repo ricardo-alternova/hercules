@@ -42,24 +42,25 @@ export function InstallHelpDialog({ isOpen, onClose }: Props) {
     };
     const observer = new ResizeObserver(syncTabStop);
     observer.observe(body);
-    const content = body.firstElementChild;
-    if (content) observer.observe(content);
+    for (const child of body.children) observer.observe(child);
     syncTabStop();
     return () => observer.disconnect();
   }, []);
   const closeLabel = t("close"); // nosemgrep: typescript.react.portability.i18next.i18next-key-format
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent size="sm" {...popupFocus}>
+      {/* data-install-help: on short screens (a phone in landscape) globals.css moves the dialog up. */}
+      <DialogContent size="sm" data-install-help {...popupFocus}>
         <DialogMain>
           <DialogHeader>
             <DialogHeading>
               <DialogTitle>{title}</DialogTitle>
-              <DialogDescription>{t("brand.web.install.description")}</DialogDescription>
             </DialogHeading>
           </DialogHeader>
           <DialogBody ref={setScrollport} role="region" aria-label={title}>
-            <dl className="divide-y divide-subtle rounded-md border border-subtle">
+            {/* The description scrolls with the steps, so a short screen still shows them. */}
+            <DialogDescription>{t("brand.web.install.description")}</DialogDescription>
+            <dl className="mt-3 divide-y divide-subtle rounded-md border border-subtle">
               {BROWSERS.map((browser) => (
                 <div key={browser} className="px-3 py-2.5">
                   <dt className="text-body-sm-medium text-primary">{t(`brand.web.install.${browser}_title`)}</dt>

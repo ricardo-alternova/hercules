@@ -238,14 +238,21 @@
   "deleting": "Verwijderen",
   "make_a_copy": "Een kopie maken",
   "move_to_project": "Verplaatsen naar project",
-  "good": "Goede",
-  "morning": "morgen",
-  "afternoon": "middag",
-  "evening": "avond",
+  "greeting": {
+    "morning": "Goedemorgen",
+    "afternoon": "Goedemiddag",
+    "evening": "Goedenavond"
+  },
   "show_all": "Alles tonen",
   "show_less": "Minder tonen",
   "no_data_yet": "Nog geen gegevens",
   "syncing": "Synchroniseren",
+  "page_sync": {
+    "syncing": "Synchroniseren…",
+    "syncing_tooltip": "De nieuwste versie wordt van de server opgehaald.",
+    "offline": "Verbinding verbroken",
+    "offline_tooltip": "Live bewerken is niet beschikbaar. Wijzigingen worden elke 30 seconden opgeslagen. Houd dit tabblad open tot je weer online bent."
+  },
   "create_work_item": "Werkitem aanmaken",
   "attachments": "Bijlagen",
   "work_items": "Werkitems",
@@ -684,20 +691,20 @@
       "oauth_sign_in": "Inloggen met {provider}",
       "oauth_sign_up": "Registreren met {provider}",
       "install": {
-        "menu": "App installeren",
+        "menu": "Hoe installeren",
         "title": "Hercules installeren",
-        "description": "Open Hercules in een eigen venster vanaf je startscherm, Dock of lijst met apps. Je hebt nog steeds verbinding met je server nodig.",
+        "description": "Geïnstalleerd opent Hercules in een eigen venster vanaf je startscherm, Dock of lijst met apps. Net als de browserversie werkt het alleen als je online bent.",
         "chrome_desktop_title": "Chrome of Edge op een computer",
-        "chrome_desktop_steps": "Kies Installeren in de adresbalk of in het browsermenu.",
+        "chrome_desktop_steps": "Kies het installatiepictogram rechts in de adresbalk, of zoek Installeren in het browsermenu.",
         "android_title": "Chrome of Edge op Android",
         "android_steps": "Open het browsermenu en kies Toevoegen aan startscherm of App installeren.",
-        "ios_title": "Safari op iPhone of iPad",
+        "ios_title": "Safari, Chrome of Edge op iPhone of iPad",
         "ios_steps": "Tik op Deel en daarna op Zet op beginscherm.",
         "macos_title": "Safari op een Mac",
         "macos_steps": "Kies Archief en daarna Voeg toe aan Dock.",
         "firefox_android_title": "Firefox op Android",
         "firefox_android_steps": "Open het browsermenu en kies Toevoegen aan startscherm.",
-        "other": "Andere browsers, zoals Firefox op een computer, kunnen geen apps installeren. Je kunt Hercules blijven gebruiken in een tabblad."
+        "other": "Staat je browser er niet bij? Hercules werkt net zo in een tabblad."
       }
     },
     "admin": {

@@ -27,7 +27,7 @@ A bounded poll loop takes its interval as a parameter (see `hercules/fixture/see
 ## Hercules rules
 
 - **Local tools**: set `TURBO_TELEMETRY_DISABLED=1`, `DO_NOT_TRACK=1`, `NEXT_TELEMETRY_DISABLED=1`, `NPM_CONFIG_UPDATE_NOTIFIER=false` and `pnpm_config_update_notifier=false` for every local tool and the gate. The image Dockerfiles keep Corepack's pnpm in a BuildKit cache (`COREPACK_HOME=/corepack`), so image builds after the first fetch nothing for it.
-- **Browser storage**: Hercules keeps no page content in the browser: no IndexedDB, no service-worker caches. The web app deletes every IndexedDB database at start and sign-out sends `Clear-Site-Data: "storage"` (SI-6).
+- **Browser storage**: do not use IndexedDB or service-worker caches; the web app deletes every IndexedDB database at start. localStorage is for UI preferences only, and sign-out clears it with `Clear-Site-Data: "storage"` (SI-6).
 - **Work-item embeds**: while Plane v1.5.3 is the restore fallback, embeds are rendered and kept but never created, because Plane's editors drop them. Validate embed attributes only through `isResolvableWorkItemEmbed` in `@plane/utils`.
 - **Responsive defaults and overlays**: a default that depends on the window width never writes a stored preference; only the person's own toggle does. An overlay that covers content makes that content inert, moves focus into the overlay and returns it to the opener, or to a fallback when the opener is gone.
 - **Known failures**: a commit that removes code retires the entries it resolves in `hercules/checks/known-failures.txt`, one per occurrence.

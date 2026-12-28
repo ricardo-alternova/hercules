@@ -238,14 +238,21 @@
   "deleting": "Eliminando",
   "make_a_copy": "Hacer una copia",
   "move_to_project": "Mover al proyecto",
-  "good": "Buenos",
-  "morning": "días",
-  "afternoon": "tardes",
-  "evening": "noches",
+  "greeting": {
+    "morning": "Buenos días",
+    "afternoon": "Buenas tardes",
+    "evening": "Buenas noches"
+  },
   "show_all": "Mostrar todo",
   "show_less": "Mostrar menos",
   "no_data_yet": "Aún no hay datos",
   "syncing": "Sincronizando",
+  "page_sync": {
+    "syncing": "Sincronizando…",
+    "syncing_tooltip": "Obteniendo la versión más reciente del servidor.",
+    "offline": "Conexión perdida",
+    "offline_tooltip": "La edición en directo no está disponible. Los cambios se guardan cada 30 segundos. Mantén esta pestaña abierta hasta que vuelvas a tener conexión."
+  },
   "create_work_item": "Crear elemento de trabajo",
   "attachments": "Archivos adjuntos",
   "work_items": "Elementos de trabajo",
@@ -684,20 +691,20 @@
       "oauth_sign_in": "Iniciar sesión con {provider}",
       "oauth_sign_up": "Registrarse con {provider}",
       "install": {
-        "menu": "Instalar aplicación",
+        "menu": "Cómo instalar",
         "title": "Instalar Hercules",
-        "description": "Abre Hercules en su propia ventana desde la pantalla de inicio, el dock o la lista de aplicaciones. Sigue haciendo falta una conexión con tu servidor.",
+        "description": "Una vez instalado, Hercules se abre en su propia ventana desde la pantalla de inicio, el dock o la lista de aplicaciones. Como la versión del navegador, solo funciona mientras tienes conexión.",
         "chrome_desktop_title": "Chrome o Edge en un ordenador",
-        "chrome_desktop_steps": "Selecciona Instalar en la barra de direcciones o en el menú del navegador.",
+        "chrome_desktop_steps": "Selecciona el icono de instalación a la derecha de la barra de direcciones o busca Instalar en el menú del navegador.",
         "android_title": "Chrome o Edge en Android",
         "android_steps": "Abre el menú del navegador y elige Añadir a pantalla de inicio o Instalar aplicación.",
-        "ios_title": "Safari en iPhone o iPad",
+        "ios_title": "Safari, Chrome o Edge en iPhone o iPad",
         "ios_steps": "Toca Compartir y luego Añadir a pantalla de inicio.",
         "macos_title": "Safari en Mac",
         "macos_steps": "Selecciona Archivo y luego Añadir al Dock.",
         "firefox_android_title": "Firefox en Android",
         "firefox_android_steps": "Abre el menú del navegador y elige Añadir a pantalla de inicio.",
-        "other": "Otros navegadores, como Firefox en un ordenador, no permiten instalar aplicaciones. Puedes seguir usando Hercules en una pestaña."
+        "other": "Si tu navegador no aparece en la lista, Hercules funciona igual en una pestaña."
       }
     },
     "admin": {

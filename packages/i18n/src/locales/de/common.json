@@ -238,14 +238,21 @@
   "deleting": "Wird gelöscht",
   "make_a_copy": "Kopie erstellen",
   "move_to_project": "In Projekt verschieben",
-  "good": "Guten",
-  "morning": "Morgen",
-  "afternoon": "Nachmittag",
-  "evening": "Abend",
+  "greeting": {
+    "morning": "Guten Morgen",
+    "afternoon": "Guten Tag",
+    "evening": "Guten Abend"
+  },
   "show_all": "Alle anzeigen",
   "show_less": "Weniger anzeigen",
   "no_data_yet": "Noch keine Daten",
   "syncing": "Wird synchronisiert",
+  "page_sync": {
+    "syncing": "Wird synchronisiert…",
+    "syncing_tooltip": "Die neueste Version wird vom Server geladen.",
+    "offline": "Verbindung unterbrochen",
+    "offline_tooltip": "Live-Bearbeitung ist nicht verfügbar. Änderungen werden alle 30 Sekunden gespeichert. Lass diesen Tab geöffnet, bis du wieder online bist."
+  },
   "create_work_item": "Arbeitselement erstellen",
   "attachments": "Anhänge",
   "work_items": "Arbeitselemente",
@@ -684,20 +691,20 @@
       "oauth_sign_in": "Mit {provider} anmelden",
       "oauth_sign_up": "Mit {provider} registrieren",
       "install": {
-        "menu": "App installieren",
+        "menu": "Installationsanleitung",
         "title": "Hercules installieren",
-        "description": "Öffne Hercules in einem eigenen Fenster über den Startbildschirm, das Dock oder die App-Liste. Die App benötigt weiterhin eine Verbindung zu deinem Server.",
+        "description": "Installiert öffnet sich Hercules in einem eigenen Fenster über den Startbildschirm, das Dock oder die App-Liste. Wie die Browserversion funktioniert die App nur, solange du online bist.",
         "chrome_desktop_title": "Chrome oder Edge auf dem Computer",
-        "chrome_desktop_steps": "Wähle in der Adressleiste oder im Browsermenü „Installieren“.",
+        "chrome_desktop_steps": "Wähle das Installationssymbol rechts in der Adressleiste oder suche „Installieren“ im Browsermenü.",
         "android_title": "Chrome oder Edge auf Android",
         "android_steps": "Öffne das Browsermenü und wähle „Zum Startbildschirm hinzufügen“ oder „App installieren“.",
-        "ios_title": "Safari auf dem iPhone oder iPad",
+        "ios_title": "Safari, Chrome oder Edge auf dem iPhone oder iPad",
         "ios_steps": "Tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.",
         "macos_title": "Safari auf dem Mac",
         "macos_steps": "Wähle „Ablage“ und dann „Zum Dock hinzufügen“.",
         "firefox_android_title": "Firefox auf Android",
         "firefox_android_steps": "Öffne das Browsermenü und wähle „Zum Startbildschirm hinzufügen“.",
-        "other": "Andere Browser, etwa Firefox auf dem Computer, unterstützen die Installation von Apps nicht. Du kannst Hercules weiterhin in einem Tab verwenden."
+        "other": "Wenn dein Browser nicht aufgeführt ist, funktioniert Hercules genauso in einem Tab."
       }
     },
     "admin": {

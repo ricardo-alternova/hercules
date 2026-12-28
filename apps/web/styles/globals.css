@@ -102,3 +102,11 @@
   max-height: calc(min(var(--available-height), 24rem) - 2px);
   overflow: hidden;
 }
+
+/* The install help dialog on a short screen (a phone in landscape): near the top, using the height for the steps. */
+@media (max-height: 480px) {
+  [data-install-help] {
+    margin-top: -4rem;
+    max-height: calc(100dvh - 2rem);
+  }
+}

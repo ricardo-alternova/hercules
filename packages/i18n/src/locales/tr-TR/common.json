@@ -238,14 +238,21 @@
   "deleting": "Siliniyor",
   "make_a_copy": "Kopyasını oluştur",
   "move_to_project": "Projeye taşı",
-  "good": "İyi",
-  "morning": "sabah",
-  "afternoon": "öğleden sonra",
-  "evening": "akşam",
+  "greeting": {
+    "morning": "Günaydın",
+    "afternoon": "İyi günler",
+    "evening": "İyi akşamlar"
+  },
   "show_all": "Tümünü göster",
   "show_less": "Daha az göster",
   "no_data_yet": "Henüz veri yok",
   "syncing": "Senkronize ediliyor",
+  "page_sync": {
+    "syncing": "Eşitleniyor…",
+    "syncing_tooltip": "En son sürüm sunucudan alınıyor.",
+    "offline": "Bağlantı kesildi",
+    "offline_tooltip": "Canlı düzenleme kullanılamıyor. Değişiklikler 30 saniyede bir kaydedilir. Yeniden çevrimiçi olana kadar bu sekmeyi açık tutun."
+  },
   "create_work_item": "İş öğesi oluştur",
   "attachments": "Ekler",
   "work_items": "İş Öğeleri",
@@ -684,20 +691,20 @@
       "oauth_sign_in": "{provider} ile giriş yap",
       "oauth_sign_up": "{provider} ile kaydol",
       "install": {
-        "menu": "Uygulamayı yükle",
+        "menu": "Nasıl yüklenir",
         "title": "Hercules’i yükle",
-        "description": "Hercules’i ana ekrandan, Dock’tan veya uygulama listesinden kendi penceresinde açın. Sunucunuza bağlanmanız yine de gerekir.",
+        "description": "Yüklendiğinde Hercules ana ekrandan, Dock’tan veya uygulama listesinden kendi penceresinde açılır. Tarayıcı sürümü gibi yalnızca çevrimiçiyken çalışır.",
         "chrome_desktop_title": "Bilgisayarda Chrome veya Edge",
-        "chrome_desktop_steps": "Adres çubuğundan veya tarayıcı menüsünden Yükle’yi seçin.",
+        "chrome_desktop_steps": "Adres çubuğunun sağındaki yükleme simgesini seçin veya tarayıcı menüsünde Yükle’yi bulun.",
         "android_title": "Android’de Chrome veya Edge",
         "android_steps": "Tarayıcı menüsünü açıp Ana ekrana ekle veya Uygulamayı yükle’yi seçin.",
-        "ios_title": "iPhone veya iPad’de Safari",
+        "ios_title": "iPhone veya iPad’de Safari, Chrome veya Edge",
         "ios_steps": "Paylaş’a, ardından Ana Ekrana Ekle’ye dokunun.",
         "macos_title": "Mac’te Safari",
         "macos_steps": "Dosya’yı ve ardından Dock’a Ekle’yi seçin.",
         "firefox_android_title": "Android’de Firefox",
         "firefox_android_steps": "Tarayıcı menüsünü açıp Ana ekrana ekle’yi seçin.",
-        "other": "Bilgisayardaki Firefox gibi diğer tarayıcılar uygulama yükleyemez. Hercules’i bir sekmede kullanmaya devam edebilirsiniz."
+        "other": "Tarayıcınız listede yoksa Hercules bir sekmede aynı şekilde çalışır."
       }
     },
     "admin": {

@@ -35,6 +35,12 @@ import "@fontsource/ibm-plex-mono";
 
 const APP_TITLE = "Hercules";
 
+// Runs before the app loads, so a reload in a stored light or dark theme does not flash the other browser bar colour.
+// next-themes does the same for the page class; the store wrapper takes over after hydration (custom themes too).
+// It adds a meta ahead of the two below instead of editing them: React matches head metas by their attributes when it
+// hydrates, and would add a second copy of an edited one.
+const THEME_COLOR_SCRIPT = `try{var t=localStorage.getItem("theme")||"";var c=t.indexOf("dark")===0?"${THEME_COLOR.dark}":t.indexOf("light")===0?"${THEME_COLOR.light}":"";if(c){var m=document.createElement("meta");m.name="theme-color";m.content=c;var f=document.querySelector('meta[name="theme-color"]');f.parentNode.insertBefore(m,f)}}catch(e){}`;
+
 export const links: LinksFunction = () => [
   { rel: "icon", type: "image/png", sizes: "32x32", href: favicon32 },
   { rel: "icon", type: "image/png", sizes: "16x16", href: favicon16 },
@@ -61,6 +67,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content={THEME_COLOR.light} media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content={THEME_COLOR.dark} media="(prefers-color-scheme: dark)" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_COLOR_SCRIPT }} />
         {/* Meta info for PWA */}
         {/* i18n-ignore: product name */}
         <meta name="application-name" content="Hercules" />

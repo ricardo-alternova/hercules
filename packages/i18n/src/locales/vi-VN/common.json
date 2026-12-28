@@ -238,14 +238,21 @@
   "deleting": "Đang xóa",
   "make_a_copy": "Tạo bản sao",
   "move_to_project": "Di chuyển đến dự án",
-  "good": "Chào buổi sáng",
-  "morning": "Buổi sáng",
-  "afternoon": "Buổi chiều",
-  "evening": "Buổi tối",
+  "greeting": {
+    "morning": "Chào buổi sáng",
+    "afternoon": "Chào buổi chiều",
+    "evening": "Chào buổi tối"
+  },
   "show_all": "Hiển thị tất cả",
   "show_less": "Hiển thị ít hơn",
   "no_data_yet": "Chưa có dữ liệu",
   "syncing": "Đang đồng bộ",
+  "page_sync": {
+    "syncing": "Đang đồng bộ…",
+    "syncing_tooltip": "Đang tải phiên bản mới nhất từ máy chủ.",
+    "offline": "Mất kết nối",
+    "offline_tooltip": "Không thể chỉnh sửa trực tiếp. Thay đổi được lưu mỗi 30 giây. Hãy giữ thẻ này mở cho đến khi bạn có kết nối lại."
+  },
   "create_work_item": "Tạo mục công việc",
   "attachments": "Tệp đính kèm",
   "work_items": "Mục công việc",
@@ -684,20 +691,20 @@
       "oauth_sign_in": "Đăng nhập bằng {provider}",
       "oauth_sign_up": "Đăng ký bằng {provider}",
       "install": {
-        "menu": "Cài đặt ứng dụng",
+        "menu": "Cách cài đặt",
         "title": "Cài đặt Hercules",
-        "description": "Mở Hercules trong cửa sổ riêng từ màn hình chính, Dock hoặc danh sách ứng dụng. Bạn vẫn cần kết nối với máy chủ của mình.",
+        "description": "Sau khi cài đặt, Hercules mở trong cửa sổ riêng từ màn hình chính, Dock hoặc danh sách ứng dụng. Giống như phiên bản trình duyệt, ứng dụng chỉ hoạt động khi bạn có kết nối mạng.",
         "chrome_desktop_title": "Chrome hoặc Edge trên máy tính",
-        "chrome_desktop_steps": "Chọn Cài đặt trên thanh địa chỉ hoặc trong trình đơn của trình duyệt.",
+        "chrome_desktop_steps": "Chọn biểu tượng cài đặt ở bên phải thanh địa chỉ, hoặc tìm Cài đặt trong trình đơn của trình duyệt.",
         "android_title": "Chrome hoặc Edge trên Android",
         "android_steps": "Mở trình đơn của trình duyệt và chọn Thêm vào màn hình chính hoặc Cài đặt ứng dụng.",
-        "ios_title": "Safari trên iPhone hoặc iPad",
+        "ios_title": "Safari, Chrome hoặc Edge trên iPhone hoặc iPad",
         "ios_steps": "Chạm vào Chia sẻ, sau đó chọn Thêm vào màn hình chính.",
         "macos_title": "Safari trên Mac",
         "macos_steps": "Chọn Tệp, sau đó chọn Thêm vào Dock.",
         "firefox_android_title": "Firefox trên Android",
         "firefox_android_steps": "Mở trình đơn của trình duyệt và chọn Thêm vào màn hình chính.",
-        "other": "Các trình duyệt khác, như Firefox trên máy tính, không thể cài đặt ứng dụng. Bạn vẫn có thể dùng Hercules trong một thẻ."
+        "other": "Nếu trình duyệt của bạn không có trong danh sách, Hercules vẫn hoạt động như vậy trong một thẻ."
       }
     },
     "admin": {

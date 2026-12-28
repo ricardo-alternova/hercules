@@ -238,14 +238,21 @@
   "deleting": "删除中",
   "make_a_copy": "创建副本",
   "move_to_project": "移动到项目",
-  "good": "早上",
-  "morning": "早上",
-  "afternoon": "下午",
-  "evening": "晚上",
+  "greeting": {
+    "morning": "早上好",
+    "afternoon": "下午好",
+    "evening": "晚上好"
+  },
   "show_all": "显示全部",
   "show_less": "显示更少",
   "no_data_yet": "暂无数据",
   "syncing": "同步中",
+  "page_sync": {
+    "syncing": "正在同步…",
+    "syncing_tooltip": "正在从服务器获取最新版本。",
+    "offline": "连接已断开",
+    "offline_tooltip": "实时编辑不可用。更改每 30 秒保存一次。请在恢复联网前保持此标签页打开。"
+  },
   "create_work_item": "创建工作项",
   "attachments": "附件",
   "work_items": "工作项",
@@ -684,20 +691,20 @@
       "oauth_sign_in": "使用 {provider} 登录",
       "oauth_sign_up": "使用 {provider} 注册",
       "install": {
-        "menu": "安装应用",
+        "menu": "如何安装",
         "title": "安装 Hercules",
-        "description": "从主屏幕、程序坞或应用列表在独立窗口中打开 Hercules。使用时仍需连接到你的服务器。",
+        "description": "安装后，Hercules 会从主屏幕、程序坞或应用列表在独立窗口中打开。与浏览器版本一样，它只能在联网时使用。",
         "chrome_desktop_title": "电脑上的 Chrome 或 Edge",
-        "chrome_desktop_steps": "在地址栏或浏览器菜单中选择“安装”。",
+        "chrome_desktop_steps": "选择地址栏右侧的安装图标，或在浏览器菜单中找到“安装”。",
         "android_title": "Android 上的 Chrome 或 Edge",
         "android_steps": "打开浏览器菜单，选择“添加到主屏幕”或“安装应用”。",
-        "ios_title": "iPhone 或 iPad 上的 Safari",
+        "ios_title": "iPhone 或 iPad 上的 Safari、Chrome 或 Edge",
         "ios_steps": "轻点“分享”，然后选择“添加到主屏幕”。",
         "macos_title": "Mac 上的 Safari",
         "macos_steps": "选择“文件”，然后选择“添加到程序坞”。",
         "firefox_android_title": "Android 上的 Firefox",
         "firefox_android_steps": "打开浏览器菜单，选择“添加到主屏幕”。",
-        "other": "其他浏览器（如电脑上的 Firefox）无法安装应用。你仍可在标签页中使用 Hercules。"
+        "other": "如果你的浏览器不在列表中，也可以在标签页中照常使用 Hercules。"
       }
     },
     "admin": {

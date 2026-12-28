@@ -15,6 +15,7 @@ import { useYjsSetup } from "../use-yjs-setup";
 
 interface TestProvider extends EventEmitter {
   document: Doc;
+  options: { onConnect: () => void; onSynced: () => void };
   configuration: {
     websocketProvider: {
       shouldConnect: boolean;
@@ -41,8 +42,11 @@ vi.mock("@hocuspocus/provider", async () => {
         this.removeAllListeners();
       });
 
-      constructor() {
+      options: TestProvider["options"];
+
+      constructor(options: TestProvider["options"]) {
         super();
+        this.options = options;
         testState.providers.push(this);
       }
     },
@@ -59,6 +63,7 @@ function Harness({ docId }: { docId: string }) {
 }
 
 beforeEach(async () => {
+  vi.useFakeTimers();
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   testState.providers.length = 0;
   container = document.createElement("div");
@@ -71,6 +76,35 @@ afterEach(async () => {
   await act(() => root.unmount());
   container.remove();
   Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
+  vi.useRealTimers();
+});
+
+describe("collaboration sync timeout", () => {
+  it("treats a socket that connects but never syncs as disconnected after 5 s", async () => {
+    const provider = testState.providers[0];
+    await act(() => provider.options.onConnect());
+    await act(() => vi.advanceTimersByTime(4999));
+    expect(session?.state.stage).toEqual({ kind: "awaiting-sync" });
+    expect(session?.state.isDocReady).toBe(false);
+
+    await act(() => vi.advanceTimersByTime(1));
+    expect(session?.state.stage).toMatchObject({ kind: "disconnected", error: { type: "network-error" } });
+    expect(session?.state.isDocReady).toBe(true);
+    // The provider keeps its connection, so a late sync still lands.
+    expect(provider.configuration.websocketProvider.disconnect).not.toHaveBeenCalled();
+    await act(() => provider.options.onSynced());
+    expect(session?.state.stage).toEqual({ kind: "synced" });
+  });
+
+  it("stays synced when the sync arrives in time", async () => {
+    const provider = testState.providers[0];
+    await act(() => {
+      provider.options.onConnect();
+      provider.options.onSynced();
+    });
+    await act(() => vi.advanceTimersByTime(60_000));
+    expect(session?.state.stage).toEqual({ kind: "synced" });
+  });
 });
 
 describe("collaboration forced disconnection", () => {

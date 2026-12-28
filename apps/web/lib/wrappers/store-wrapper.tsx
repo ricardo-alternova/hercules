@@ -105,8 +105,9 @@ function StoreWrapper(props: TStoreWrapper) {
   }, [userProfile?.theme]);
 
   // The status bar and an installed app's title bar follow the theme in use, not only the system setting.
+  // A custom theme paints a background derived from its palette, applied by the effect above, so read it from the page.
   useEffect(() => {
-    const custom = userProfile?.theme?.theme === "custom" ? userProfile.theme.background : undefined;
+    const custom = userProfile?.theme?.theme === "custom" ? getComputedStyle(document.body).backgroundColor : undefined;
     const color = custom || (resolvedTheme?.startsWith("dark") ? THEME_COLOR.dark : THEME_COLOR.light);
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute("content", color));
   }, [resolvedTheme, userProfile?.theme]);

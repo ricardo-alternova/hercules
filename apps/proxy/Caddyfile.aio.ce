@@ -21,8 +21,19 @@
     }
     handle_path /* {
         root * /app/web
-        try_files {path} {path}/ /index.html
-        file_server
+        # A missing file is not an app route: /manifest.json or an old /workbox-*.js gets 404, not index.html.
+        @missing_file {
+            path *.json *.js *.map *.ico *.txt *.xml *.webmanifest
+            not file
+        }
+        handle @missing_file {
+            header Cache-Control "no-store"
+            respond 404
+        }
+        handle {
+            try_files {path} {path}/ /index.html
+            file_server
+        }
     }
 }
 

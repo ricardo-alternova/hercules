@@ -238,14 +238,21 @@
   "deleting": "削除中",
   "make_a_copy": "コピーを作成",
   "move_to_project": "プロジェクトに移動",
-  "good": "おはよう",
-  "morning": "ございます",
-  "afternoon": "こんにちは",
-  "evening": "こんばんは",
+  "greeting": {
+    "morning": "おはようございます",
+    "afternoon": "こんにちは",
+    "evening": "こんばんは"
+  },
   "show_all": "すべて表示",
   "show_less": "表示を減らす",
   "no_data_yet": "まだデータがありません",
   "syncing": "同期中",
+  "page_sync": {
+    "syncing": "同期中…",
+    "syncing_tooltip": "サーバーから最新版を取得しています。",
+    "offline": "接続が切れました",
+    "offline_tooltip": "リアルタイム編集は利用できません。変更は 30 秒ごとに保存されます。オンラインに戻るまでこのタブを開いたままにしてください。"
+  },
   "create_work_item": "作業項目を作成",
   "attachments": "添付ファイル",
   "work_items": "作業項目",
@@ -684,20 +691,20 @@
       "oauth_sign_in": "{provider}でサインイン",
       "oauth_sign_up": "{provider}でサインアップ",
       "install": {
-        "menu": "アプリをインストール",
+        "menu": "インストール方法",
         "title": "Hercules をインストール",
-        "description": "ホーム画面、Dock、またはアプリ一覧から Hercules を専用ウィンドウで開けます。利用には引き続きサーバーへの接続が必要です。",
+        "description": "インストールすると、Hercules はホーム画面、Dock、またはアプリ一覧から専用ウィンドウで開きます。ブラウザー版と同じく、オンラインのときだけ使えます。",
         "chrome_desktop_title": "パソコンの Chrome または Edge",
-        "chrome_desktop_steps": "アドレスバーまたはブラウザーのメニューで「インストール」を選びます。",
+        "chrome_desktop_steps": "アドレスバーの右端にあるインストールアイコンを選ぶか、ブラウザーのメニューで「インストール」を探します。",
         "android_title": "Android の Chrome または Edge",
         "android_steps": "ブラウザーのメニューを開き、「ホーム画面に追加」または「アプリをインストール」を選びます。",
-        "ios_title": "iPhone または iPad の Safari",
+        "ios_title": "iPhone または iPad の Safari、Chrome、Edge",
         "ios_steps": "「共有」をタップし、「ホーム画面に追加」を選びます。",
         "macos_title": "Mac の Safari",
         "macos_steps": "「ファイル」から「Dock に追加」を選びます。",
         "firefox_android_title": "Android の Firefox",
         "firefox_android_steps": "ブラウザーのメニューを開き、「ホーム画面に追加」を選びます。",
-        "other": "パソコンの Firefox など、一部のブラウザーではアプリをインストールできません。Hercules は引き続きタブで利用できます。"
+        "other": "お使いのブラウザーが一覧にない場合も、Hercules はタブで同じように使えます。"
       }
     },
     "admin": {

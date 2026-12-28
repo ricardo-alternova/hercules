@@ -238,14 +238,21 @@
   "deleting": "Usuwanie",
   "make_a_copy": "Utwórz kopię",
   "move_to_project": "Przenieś do projektu",
-  "good": "Dzień dobry",
-  "morning": "rano",
-  "afternoon": "po południu",
-  "evening": "wieczorem",
+  "greeting": {
+    "morning": "Dzień dobry",
+    "afternoon": "Dzień dobry",
+    "evening": "Dobry wieczór"
+  },
   "show_all": "Pokaż wszystko",
   "show_less": "Pokaż mniej",
   "no_data_yet": "Brak danych",
   "syncing": "Synchronizowanie",
+  "page_sync": {
+    "syncing": "Synchronizacja…",
+    "syncing_tooltip": "Pobieranie najnowszej wersji z serwera.",
+    "offline": "Utracono połączenie",
+    "offline_tooltip": "Edycja na żywo jest niedostępna. Zmiany są zapisywane co 30 sekund. Nie zamykaj tej karty, dopóki nie odzyskasz połączenia."
+  },
   "create_work_item": "Utwórz element pracy",
   "attachments": "Załączniki",
   "work_items": "Elementy pracy",
@@ -684,20 +691,20 @@
       "oauth_sign_in": "Zaloguj się przez {provider}",
       "oauth_sign_up": "Zarejestruj się przez {provider}",
       "install": {
-        "menu": "Zainstaluj aplikację",
+        "menu": "Jak zainstalować",
         "title": "Zainstaluj Hercules",
-        "description": "Otwieraj Hercules w osobnym oknie z ekranu głównego, Docka lub listy aplikacji. Nadal potrzebne jest połączenie z serwerem.",
+        "description": "Po zainstalowaniu Hercules otwiera się w osobnym oknie z ekranu głównego, Docka lub listy aplikacji. Tak jak wersja w przeglądarce działa tylko wtedy, gdy masz połączenie z internetem.",
         "chrome_desktop_title": "Chrome lub Edge na komputerze",
-        "chrome_desktop_steps": "Wybierz Zainstaluj na pasku adresu lub w menu przeglądarki.",
+        "chrome_desktop_steps": "Wybierz ikonę instalacji po prawej stronie paska adresu albo znajdź Zainstaluj w menu przeglądarki.",
         "android_title": "Chrome lub Edge na Androidzie",
         "android_steps": "Otwórz menu przeglądarki i wybierz Dodaj do ekranu głównego lub Zainstaluj aplikację.",
-        "ios_title": "Safari na iPhonie lub iPadzie",
+        "ios_title": "Safari, Chrome lub Edge na iPhonie lub iPadzie",
         "ios_steps": "Stuknij Udostępnij, a potem Do ekranu początkowego.",
         "macos_title": "Safari na Macu",
         "macos_steps": "Wybierz Plik, a następnie Dodaj do Docka.",
         "firefox_android_title": "Firefox na Androidzie",
         "firefox_android_steps": "Otwórz menu przeglądarki i wybierz Dodaj do ekranu głównego.",
-        "other": "Inne przeglądarki, na przykład Firefox na komputerze, nie pozwalają instalować aplikacji. Nadal możesz używać Hercules na karcie."
+        "other": "Jeśli Twojej przeglądarki nie ma na liście, Hercules działa tak samo na karcie."
       }
     },
     "admin": {

@@ -30,6 +30,8 @@ type UseYjsSetupArgs = {
 };
 
 const DEFAULT_MAX_RETRIES = 3;
+// A socket that opens but never syncs counts as disconnected after this long, so the page loads the saved copy.
+const SYNC_TIMEOUT_MS = 5000;
 
 export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseYjsSetupArgs) => {
   // Current collaboration stage
@@ -270,6 +272,21 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
       permanentlyStopProvider();
     };
   }, [docId, serverUrl, authToken]);
+
+  // Not synced within SYNC_TIMEOUT_MS of connecting: disconnected, so the fallback binary and the autosave take over.
+  // The provider keeps trying; a late sync still moves the stage to synced.
+  useEffect(() => {
+    if (stage.kind === "synced" || stage.kind === "disconnected") return;
+    const timeoutId = setTimeout(() => {
+      if (isDisposedRef.current) return;
+      // i18n-ignore: internal state for logs, never shown
+      const error: CollaborationError = { type: "network-error", message: "Not synced in time" };
+      const newStage = { kind: "disconnected" as const, error };
+      stageRef.current = newStage;
+      setStage(newStage);
+    }, SYNC_TIMEOUT_MS);
+    return () => clearTimeout(timeoutId);
+  }, [stage.kind]);
 
   // Observe Y.Doc content changes to update hasContent (server sync or fallback binary)
   useEffect(() => {
