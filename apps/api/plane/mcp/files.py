@@ -11,7 +11,7 @@ from django.conf import settings
 from django.db import transaction
 
 from plane.app.views.asset.v2 import can_modify_asset, get_owning_project_ids
-from plane.db.models import FileAsset, Issue, IssueComment
+from plane.db.models import FileAsset, IssueComment
 from plane.settings.storage import S3Storage
 from plane.utils.path_validator import sanitize_filename
 
@@ -475,7 +475,7 @@ class InlineContent(HTMLParser):
                     "Comments cannot show work-item embeds; link the work item's url instead.",
                     field=self.field,
                 )
-            self.embeds.append((dict((name.lower(), value or "") for name, value in attrs), tag_signature(tag, attrs)))
+            self.embeds.append(tag_signature(tag, attrs))
             return
         self.images.append(
             (dict((name.lower(), value or "") for name, value in attrs).get("src") or "", tag_signature(tag, attrs))
@@ -489,26 +489,16 @@ def stored_tags(html):
     return parser.tags
 
 
-EMBED_REFUSED = "Work-item embeds need a work item UUID from this workspace; get it with get_work_item."
+EMBED_REFUSED = (
+    "Agents can't add work-item embeds: Plane, kept as the restore fallback, drops them. "
+    + "Link the work item's url instead (get_work_item returns it)."
+)
 
 
-def check_embeds(args, field, embeds, existing):
-    """A new embed names a work item of this workspace by UUID; embeds already stored are left as they are."""
-    for attrs, signature in embeds:
-        if signature in existing:
-            continue
-        workspace = attrs.get("workspace_identifier")
-        try:
-            item_id = parse_uuid(attrs.get("entity_identifier", ""))
-        except ValueError:
-            item_id = None
-        if (
-            item_id is None
-            or str(item_id) != attrs.get("entity_identifier")
-            or (workspace is not None and workspace != args["workspace"])
-            or not Issue.objects.filter(pk=item_id, workspace__slug=args["workspace"]).exists()
-        ):
-            raise ToolError("invalid_argument", EMBED_REFUSED, field=field)
+def check_embeds(field, embeds, existing):
+    """A new embed is refused; embeds already stored are left as they are."""
+    if any(signature not in existing for signature in embeds):
+        raise ToolError("invalid_argument", EMBED_REFUSED, field=field)
 
 
 def check_inline(args, field="description_html", stored_html=""):
@@ -519,7 +509,7 @@ def check_inline(args, field="description_html", stored_html=""):
     content = InlineContent(field)
     content.feed(html)
     content.close()
-    check_embeds(args, field, content.embeds, existing)
+    check_embeds(field, content.embeds, existing)
     if not content.images:
         return
     ids = {}

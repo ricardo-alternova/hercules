@@ -660,6 +660,8 @@
       "startup_error_details": "Sommige services zijn mogelijk niet gestart. Controleer de containerlogboeken om het probleem te vinden en op te lossen.",
       "workspace_description": "In je werkruimte maak je projecten aan, werk je samen aan werkitems en organiseer je verschillende werkstromen.",
       "invite_team": "Samen werkt het beter. Nodig je team uit voor Hercules.",
+      "invite_team_title": "Nodig je teamgenoten uit",
+      "join_invites_title": "Neem uitnodigingen aan of maak een werkruimte",
       "profile_description": "Zo word je weergegeven in Hercules.",
       "work_item_description": "Het werkitem is de bouwsteen van Hercules. De meeste andere concepten gaan over werkitems en hun eigenschappen.",
       "tour_welcome": "Welkom bij Hercules, {name}",

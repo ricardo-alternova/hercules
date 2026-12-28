@@ -660,6 +660,8 @@
       "startup_error_details": "일부 서비스가 시작되지 않았을 수 있습니다. 컨테이너 로그를 확인하여 문제를 찾아 해결하세요.",
       "workspace_description": "워크스페이스에서는 프로젝트를 만들고, 작업 항목을 함께 처리하고, 여러 작업 흐름을 정리할 수 있습니다.",
       "invite_team": "팀과 함께하면 일이 더 잘 풀립니다. 팀원을 Hercules에 초대하세요.",
+      "invite_team_title": "팀원 초대하기",
+      "join_invites_title": "초대에 참여하거나 워크스페이스 만들기",
       "profile_description": "Hercules에서 회원님의 모습은 이렇게 표시됩니다.",
       "work_item_description": "작업 항목은 Hercules의 기본 단위입니다. 대부분의 다른 개념은 작업 항목과 그 속성에 관한 것입니다.",
       "tour_welcome": "Hercules에 오신 것을 환영합니다, {name} 님",

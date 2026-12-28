@@ -660,6 +660,8 @@
       "startup_error_details": "Bazı hizmetler başlatılamamış olabilir. Sorunu bulup çözmek için konteyner günlüklerini kontrol edin.",
       "workspace_description": "Çalışma alanınızda projeler oluşturabilir, iş öğeleri üzerinde birlikte çalışabilir ve farklı iş akışlarını düzenleyebilirsiniz.",
       "invite_team": "Ekibinizle çalışmak daha verimli. Ekibinizi Hercules’a davet edin.",
+      "invite_team_title": "Ekip arkadaşlarınızı davet edin",
+      "join_invites_title": "Davetlere katılın veya bir çalışma alanı oluşturun",
       "profile_description": "Hercules’ta böyle görüneceksiniz.",
       "work_item_description": "İş öğesi Hercules’un temel birimidir. Diğer kavramların çoğu iş öğeleri ve onların özellikleriyle ilgilidir.",
       "tour_welcome": "Hercules’a hoş geldiniz, {name}",

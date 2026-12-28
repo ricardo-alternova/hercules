@@ -660,6 +660,8 @@
       "startup_error_details": "Beberapa layanan mungkin gagal dimulai. Periksa log kontainer untuk menemukan dan memperbaiki masalahnya.",
       "workspace_description": "Di ruang kerja, Anda membuat proyek, mengerjakan item pekerjaan bersama, dan mengatur berbagai alur kerja.",
       "invite_team": "Pekerjaan lebih lancar bersama tim. Undang tim Anda ke Hercules.",
+      "invite_team_title": "Undang rekan tim Anda",
+      "join_invites_title": "Terima undangan atau buat ruang kerja",
       "profile_description": "Ini adalah tampilan profil Anda di Hercules.",
       "work_item_description": "Item pekerjaan adalah unit dasar Hercules. Sebagian besar konsep lain berkaitan dengan item pekerjaan dan propertinya.",
       "tour_welcome": "Selamat datang di Hercules, {name}",

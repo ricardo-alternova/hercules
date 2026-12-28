@@ -50,7 +50,7 @@ export const SidebarUserMenuItem = observer(function SidebarUserMenuItem(props: 
 
   const handleLinkClick = () => {
     if (window.innerWidth < 768) {
-      toggleSidebar();
+      toggleSidebar(true, false);
     }
   };
 

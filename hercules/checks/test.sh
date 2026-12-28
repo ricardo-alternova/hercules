@@ -2093,18 +2093,33 @@ browser_guard_test() (
     cp -- "$root/hercules/agent/human.mjs" "$root/hercules/agent/stored-urls.txt" "$dir/"
     printf '{"name":"playwright-core","type":"module","exports":"./index.mjs"}\n' > "$dir/node_modules/playwright-core/package.json"
     cat > "$dir/node_modules/playwright-core/index.mjs" <<'JS_STUB'
+const WALK_CASES = ["restore-first", "inert-focus", "drag-handle", "phone-inert"];
 const stored = "https://images.unsplash.com/photo-1691230995681-480d86cbc135?auto=format&fit=crop&q=80&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&w=870&q=80";
 const listeners = [];
 const noop = async () => {};
-const locator = { first: () => locator, locator: () => locator, filter: () => locator,
-  and: () => locator, getByRole: () => locator, count: async () => 1, focus: noop, press: noop,
-  waitFor: noop, click: noop, tap: noop, elementHandle: noop, getAttribute: async () => "/p?version=v" };
+// Each locator carries the chain that built it; GUARD_CASE turns one walk check into a product failure.
+let inertEditors = 0;
+const count = (desc) => {
+  const guard = process.env.GUARD_CASE;
+  if (desc.includes("[inert] :focus")) return Number(guard === "inert-focus");
+  if (desc.includes("#drag-handle")) return Number(guard === "drag-handle");
+  if (desc.includes("role=button:Restore") && desc.includes(":focus")) return Number(guard !== "restore-first");
+  if (desc === "[inert] .ProseMirror") return Number(!(guard === "phone-inert" && ++inertEditors === 2));
+  return 1;
+};
+const make = (desc) => {
+  const locator = { first: () => locator, locator: (selector) => make(`${desc} ${selector}`), filter: () => locator,
+    and: (other) => make(`${desc} & ${other.desc}`), getByRole: (role, options) => make(`${desc} role=${role}:${options?.name}`),
+    count: async () => count(desc), focus: noop, press: noop, waitFor: noop, click: noop, tap: noop, elementHandle: noop,
+    getAttribute: async () => "/p?version=v", desc };
+  return locator;
+};
 const page = {
-  goto: noop, url: () => "http://127.0.0.1:1/p", getByText: () => locator, getByRole: () => locator, locator: (selector) =>
-    selector.includes("[inert] :focus") || selector.includes("#drag-handle") ? { count: async () => 0 } : locator,
+  goto: noop, url: () => "http://127.0.0.1:1/p", getByText: (text) => make(`text=${text}`),
+  getByRole: (role, options) => make(`role=${role}:${options?.name}`), locator: (selector) => make(selector),
   waitForFunction: noop, waitForTimeout: noop, route: noop, unroute: noop, reload: noop,
   keyboard: { press: noop, type: noop },
-  evaluate: async (_fn, theme) => theme?.startsWith("custom")
+  evaluate: async (_fn, theme) => theme?.endsWith("_collapsed") ? null : theme?.startsWith("custom")
     ? { "--txt-tertiary": process.env.GUARD_CASE === "low-custom" && theme === "custom-dark" ? 3.1 : 4.6 }
     : theme
     ? { "--border-subtle-1 (non-text)": process.env.GUARD_CASE === "low-contrast" ? 2.9 : 3.1 }
@@ -2126,6 +2141,7 @@ const context = {
     async get(url, options) {
       fetched(url);
       if (options?.maxRedirects !== 0) console.log("UNGUARDED REDIRECTS");
+      if (url.endsWith("/modules/")) return response(200, {}, [{ id: "m" }]);
       if (process.env.GUARD_CASE === "redirect" && url.endsWith("/auth/get-csrf-token/")) {
         return response(302, { location: "https://outside.example/redirect" });
       }
@@ -2139,7 +2155,7 @@ const context = {
   async newPage() {
     const url = { page: "https://outside.example/beacon", stored }[process.env.GUARD_CASE];
     if (url) for (const callback of listeners) callback({ url: () => url });
-    if (["contrast", "low-contrast", "low-custom"].includes(process.env.GUARD_CASE)) return page;
+    if (["contrast", "low-contrast", "low-custom", ...WALK_CASES].includes(process.env.GUARD_CASE)) return page;
     throw new Error("stub browser stops here");
   },
 };
@@ -2171,6 +2187,17 @@ else
     fail "exit browser accepts passing contrast in four themes and two custom themes"
     printf '%s\n' "$output"
 fi
+# Ship-check mutant 3: each keyboard-walk check fails the walk when its condition is met.
+for spec in "restore-first:Restore is not the first Tab stop in the version panel" \
+    "inert-focus:focus entered inert content" "drag-handle:the editor's drag handle is a Tab stop" \
+    "phone-inert:the editor under the phone Outline pane is not inert"; do
+    if output=$(browser_guard_test "${spec%%:*}") || [[ $output != *"EXIT FAIL product: ${spec#*:}"* ]]; then
+        fail "exit browser fails the keyboard walk: ${spec%%:*}"
+        printf '%s\n' "$output" | tail -3
+    else
+        pass "exit browser fails the keyboard walk: ${spec%%:*}"
+    fi
+done
 if output=$(browser_guard_test low-contrast) || [[ $output != *'EXIT FAIL product: contrast light --border-subtle-1 (non-text) 2.9'* ]]; then
     fail "exit browser rejects insufficient control border contrast"
 else
@@ -2382,22 +2409,34 @@ else
     fail "manifest icons have their declared sizes and purposes"
 fi
 
+# The stub runs the guard's own container script against a planted bundle tree, so every listed host is exercised.
 bundle_hosts_test() (
     source <(sed -n '/^check_bundle_hosts() {/,/^}/p' "$root/hercules/existing/copy.sh")
+    trees=$(mktemp -d "$tmp/bundle.XXXXXX")
+    mkdir -p "$trees/web/assets" "$trees/admin/assets"
+    printf 'fetch("/api/instances/")\n' | tee "$trees/web/assets/editor.js" > "$trees/admin/assets/index.js"
+    if [[ -n $1 ]]; then printf 'const u = "https://%s/x";\n' "$1" > "$trees/web/assets/editor.js"; fi
     docker() {
         [[ $* == *'--pull never --network none'* ]] || return 2
-        if [[ $1 == run && $* == *hercules/web:t* && $bundle_case == dirty ]]; then
-            echo './assets/editor.js:cdn.jsdelivr.net'
-        fi
+        local script=${!#} app=admin
+        [[ $* == *hercules/web:t* ]] && app=web
+        sh -c "${script//\/usr\/share\/caddy\/html/$trees/$app}"
     }
-    bundle_case=$1 check_bundle_hosts hercules/web:t hercules/admin:t
+    check_bundle_hosts hercules/web:t hercules/admin:t
 )
-if output=$(bundle_hosts_test dirty) || [[ $output != 'SI-4 FAIL product: the web bundle names cdn.jsdelivr.net (assets/editor.js); a third-party image or data host would load in the browser, do not push' ]]; then
-    fail "SI-4 rejects a CDN hostname in a browser bundle"
+bundle_missed=
+for host in cdn.jsdelivr.net github.githubassets.com unpkg.com cdnjs.cloudflare.com fonts.googleapis.com fonts.gstatic.com; do
+    if output=$(bundle_hosts_test "$host") ||
+        [[ $output != "SI-4 FAIL product: the web bundle names $host (assets/editor.js); a third-party image or data host would load in the browser, do not push" ]]; then
+        bundle_missed+=" $host"
+    fi
+done
+if [[ -z $bundle_missed ]]; then
+    pass "SI-4 rejects each listed CDN hostname in a browser bundle"
 else
-    pass "SI-4 rejects a CDN hostname in a browser bundle"
+    fail "SI-4 rejects each listed CDN hostname in a browser bundle (missed:$bundle_missed)"
 fi
-if output=$(bundle_hosts_test clean) && [[ $output == 'SI-4 bundle hosts: web and admin bundles name no CDN host' ]]; then
+if output=$(bundle_hosts_test "") && [[ $output == 'SI-4 bundle hosts: web and admin bundles name no CDN host' ]]; then
     pass "SI-4 accepts browser bundles without CDN hosts"
 else
     fail "SI-4 accepts browser bundles without CDN hosts"
@@ -2520,11 +2559,22 @@ if grep -Fq 'Extensions = [WorkItemEmbedExtensionConfig]' "$root/packages/editor
 else
     fail "the editor codec schema keeps work-item embeds"
 fi
-if grep -A9 'if tag == "issue-embed-component":' "$root/apps/api/plane/mcp/files.py" |
-    grep -q 'if self.field == "comment_html":'; then
-    pass "MCP refuses work-item embeds only in comments"
+# While Plane v1.5.3 is the restore fallback nothing Hercules writes holds a new embed (ruling 170).
+if grep -A3 '^def check_embeds(' "$root/apps/api/plane/mcp/files.py" |
+    grep -Fq 'if any(signature not in existing for signature in embeds):'; then
+    pass "MCP refuses new work-item embeds and keeps stored ones"
 else
-    fail "MCP refuses work-item embeds only in comments"
+    fail "MCP refuses new work-item embeds and keeps stored ones"
+fi
+paste_missing=
+for editor in apps/web/components/editor/rich-text/editor.tsx apps/web/components/editor/lite-text/editor.tsx \
+    apps/web/components/pages/editor/editor-body.tsx; do
+    grep -Fq 'editorProps={{ transformPastedHTML }}' "$root/$editor" || paste_missing+=" $editor"
+done
+if [[ -z $paste_missing ]]; then
+    pass "every editable editor turns a pasted work-item embed into a link"
+else
+    fail "every editable editor turns a pasted work-item embed into a link (missing in:$paste_missing)"
 fi
 
 exit $result

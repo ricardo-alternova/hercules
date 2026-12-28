@@ -5,7 +5,4 @@
  */
 
 export const SITE_NAME = "Hercules";
-export const SITE_TITLE = "Hercules";
 export const SITE_DESCRIPTION = "Project management for work items, cycles, modules, views and pages.";
-
-// Plane Sites Metadata

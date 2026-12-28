@@ -660,6 +660,8 @@
       "startup_error_details": "Niektoré služby sa možno nespustili. Skontrolujte denníky kontajnerov, nájdite problém a vyriešte ho.",
       "workspace_description": "V pracovnom priestore vytvárate projekty, spolupracujete na pracovných položkách a organizujete rôzne pracovné postupy.",
       "invite_team": "V tíme ide práca lepšie. Pozvite svoj tím do Hercules.",
+      "invite_team_title": "Pozvite svojich kolegov",
+      "join_invites_title": "Prijmite pozvánky alebo vytvorte pracovný priestor",
       "profile_description": "Takto sa budete zobrazovať v Hercules.",
       "work_item_description": "Pracovná položka je základnou jednotkou Hercules. Väčšina ďalších pojmov súvisí s pracovnými položkami a ich vlastnosťami.",
       "tour_welcome": "Vitajte v Hercules, {name}",

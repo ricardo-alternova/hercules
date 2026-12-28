@@ -225,15 +225,15 @@ def png():
     ))
 
 
-def edit_embeds(base, item_url, page_url):
+def edit_embeds(base, item_url, page_url, embed):
     with TemporaryDirectory(prefix="mcp-embed-browser-") as browser:
         subprocess.run(
             [
                 "bash", "-ec",
-                'source "$1"; setup_browser "$2" "$3" "$4"; exec node "$2/human.mjs" "$5" "$6" "$7" --edit-embeds',
+                'source "$1"; setup_browser "$2" "$3" "$4"; exec node "$2/human.mjs" "$5" "$6" "$7" --edit-embeds "$8"',
                 "mcp-embed-browser",
                 str(HERE / "../baseline/browser.sh"), browser, str(HERE / "human.mjs"),
-                str(HERE / "stored-urls.txt"), base, item_url, page_url,
+                str(HERE / "stored-urls.txt"), base, item_url, page_url, embed,
             ],
             env={**os.environ, "EXIT_PASSWORD": os.environ["MCP_PASSWORD"]},
             stdout=sys.stderr, check=True, timeout=120,
@@ -328,40 +328,59 @@ def file_workflow(base, owner, agent, other, outsider, scope, page_scope, page_p
         f'<issue-embed-component entity_name="issue" entity_identifier="{item_scope["id"]}" '
         f'project_identifier="MCP" workspace_identifier="{scope["workspace"]}"></issue-embed-component>'
     )
-    page_embed = invoke(agent, "update_page", {**update, "revision": page["revision"],
-                        "description_html": html + embed, "idempotency_key": "page-embed"})
-    item_embed = invoke(agent, "update_work_item", {
+    # Plane v1.5.3 is the restore fallback and its editors drop embeds, so agents add none (ruling 170).
+    refused = "Agents can't add work-item embeds: Plane, kept as the restore fallback, drops them. " \
+        "Link the work item's url instead (get_work_item returns it)."
+    for kind, target, body in (("page", update, html + embed),
+                               ("work_item", {**item_scope, "revision": item["revision"]}, f"<p>agent text</p>{embed}")):
+        error = invoke(agent, f"update_{kind}", {**target, "description_html": body,
+                       "idempotency_key": f"{kind}-embed"}, ("invalid_argument", 400))
+        require(error["field"] == "description_html" and error["message"] == refused, f"{kind} embed refusal differed")
+    item_image = invoke(agent, "update_work_item", {
         **item_scope, "revision": item["revision"], "idempotency_key": "item-image",
-        "description_html": f'<p>agent text</p>{item_file["inline_html"]}{embed}',
+        "description_html": f'<p>agent text</p>{item_file["inline_html"]}',
     })
-    require(embed in page_embed["page"]["description_html"], "page embed missing after MCP write")
-    require(embed in item_embed["work_item"]["description_html"], "item embed missing after MCP write")
-    for number, crafted in enumerate(("../../../../../users/me", "MCP-1")):
-        error = invoke(agent, "update_page", {**update, "revision": page_embed["revision"],
-                       "description_html": html + embed.replace(item_scope["id"], crafted),
-                       "idempotency_key": f"page-embed-crafted-{number}"}, ("invalid_argument", 400))
-        require(error["message"] == "Work-item embeds need a work item UUID from this workspace; get it with get_work_item.",
-                "crafted embed refusal differed")
+    require("issue-embed-component" not in item_image["work_item"]["description_html"]
+            and "issue-embed-component" not in invoke(agent, "get_page", page_scope)["page"]["description_html"],
+            "a refused embed was stored")
+    passed("new work-item embeds refused in page and work-item HTML")
 
+    # An embed already stored (here through the stock-shaped API) survives human edits and agent writes, and
+    # a pasted embed card arrives as a link to the work item.
+    http(owner, "PATCH", page_path, {"description_html": html + embed})
+    http(owner, "PATCH", page_path.replace(f"/pages/{page_scope['page_id']}/", f"/issues/{item_scope['id']}/"),
+         {"description_html": f'<p>agent text</p>{item_file["inline_html"]}{embed}'})
+    # an agent save of the content as stored keeps the embed and brings the live document up to date with it
+    for kind, target in (("page", page_scope), ("work_item", item_scope)):
+        current = invoke(agent, f"get_{kind}", target)
+        saved = invoke(agent, f"update_{kind}", {**target, "revision": current["revision"], "idempotency_key": f"{kind}-embed-kept",
+                       "description_html": current[kind]["description_html"]})
+        require(embed in saved[kind]["description_html"], f"agent save dropped the stored {kind} embed")
     page_url = f'{base}/{scope["workspace"]}/projects/{scope["project_id"]}/pages/{page_scope["page_id"]}/'
-    edit_embeds(base, item["url"], page_url)
+    edit_embeds(base, item["url"], page_url, embed)
     wait_for_editor_disconnect(page_scope["page_id"])
     for kind, target in (("page", page_scope), ("work_item", item_scope)):
         edited = invoke(agent, f"get_{kind}", target)[kind]["description_html"]
-        node = re.search(r"<issue-embed-component\b[^>]*>", edited)
-        require(node is not None and all(attribute in node[0] for attribute in (
+        nodes = re.findall(r"<issue-embed-component\b[^>]*>", edited)
+        require(len(nodes) == 1 and all(attribute in nodes[0] for attribute in (
             f'entity_identifier="{item_scope["id"]}"', 'entity_name="issue"', 'project_identifier="MCP"',
             f'workspace_identifier="{scope["workspace"]}"',
-        )) and "a human edit" in edited, f"{kind} editor lost the embed or human text")
+        )) and "a human edit" in edited, f"{kind} editor lost the embed or human text, or stored a pasted embed")
+        require(f'/issues/{item_scope["id"]}/"' in edited, f"{kind} paste did not leave a work-item link")
     require(stored_page_content(page_scope["page_id"], "issue-embed-component"),
             "stored page HTML or JSON lost the embed")
     with owner.op.open(base + page_path + "description/", timeout=30) as binary:
         require(binary.status == 200 and b"issue-embed-component" in binary.read(), "page binary lost the embed")
-    stale = invoke(agent, "update_page", {**update, "description_html": html, "revision": page_embed["revision"],
+    current = invoke(agent, "get_page", page_scope)
+    kept = invoke(agent, "update_page", {**page_scope, "revision": current["revision"], "idempotency_key": "page-embed-edit",
+                  "description_html": current["page"]["description_html"].replace("a human edit", "a human edit, agent too")})
+    require(f'entity_identifier="{item_scope["id"]}"' in "".join(
+        re.findall(r"<issue-embed-component\b[^>]*>", kept["page"]["description_html"])), "agent edit dropped the stored embed")
+    stale = invoke(agent, "update_page", {**update, "description_html": html, "revision": page["revision"],
                    "idempotency_key": "stale-file-page"}, ("stale_revision", 412))
     kept = stale["current"]["page"]["description_html"]
     require("a human edit" in kept and page_asset["asset_id"] in kept, "stale edit lost human text or image")
-    passed("inline page image, work-item link and embeds survive human edits and stale writes; crafted embeds are refused")
+    passed("stored embeds survive human edits, agent writes and stale writes; a pasted embed card becomes a link")
     invoke(other, "read_image", page_asset, image=image)
     passed("second agent reads the image bytes")
 
@@ -528,7 +547,7 @@ def run(base, password):
             and "Upload form {url, fields, expires_in}" in by_name["create_upload"]["outputSchema"]["properties"]["upload"]["description"]
             and "sha256 (null for web uploads)" in by_name["create_upload"]["outputSchema"]["properties"]["file"]["description"]
             and "inline_html" in by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
-            and "Embed a work item as its own block: <issue-embed-component" in by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
+            and "new ones are refused, link the work item's url instead" in by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
             and "work-item embeds are refused" in by_name["add_comment"]["inputSchema"]["properties"]["comment_html"]["description"]
             and "not description images" in by_name["list_attachments"]["description"],
             "tool descriptions or field contracts missing",

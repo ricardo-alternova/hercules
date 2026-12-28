@@ -660,6 +660,8 @@
       "startup_error_details": "Một số dịch vụ có thể không khởi động được. Hãy kiểm tra nhật ký vùng chứa để tìm và khắc phục sự cố.",
       "workspace_description": "Không gian làm việc là nơi bạn tạo dự án, cộng tác trên các hạng mục công việc và tổ chức nhiều luồng công việc.",
       "invite_team": "Công việc thuận lợi hơn khi làm cùng nhóm. Hãy mời nhóm của bạn tham gia Hercules.",
+      "invite_team_title": "Mời đồng đội của bạn",
+      "join_invites_title": "Tham gia lời mời hoặc tạo không gian làm việc",
       "profile_description": "Đây là cách bạn hiển thị trong Hercules.",
       "work_item_description": "Hạng mục công việc là đơn vị cơ bản của Hercules. Hầu hết khái niệm khác liên quan đến hạng mục công việc và các thuộc tính của chúng.",
       "tour_welcome": "Chào mừng bạn đến với Hercules, {name}",

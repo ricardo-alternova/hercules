@@ -10,10 +10,10 @@ import { useSWRConfig } from "swr";
 import { useTranslation } from "@plane/i18n";
 import type { TIssue, TSearchEntities } from "@plane/types";
 // helpers
-import { getBase64Image, getEditorAssetSrc } from "@plane/utils";
+import { getBase64Image, getEditorAssetSrc, isResolvableWorkItemEmbed } from "@plane/utils";
 import type { TCustomComponentsMetaData } from "@plane/utils";
 // components
-import { isResolvableEmbed, workItemEmbedKey } from "@/components/editor/embeds/work-item/root";
+import { workItemEmbedKey } from "@/components/editor/embeds/work-item/root";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
@@ -37,7 +37,7 @@ export const useParseEditorContent = (args: TArgs) => {
   const embedLink = useCallback(
     (embed: Element) => {
       const issueId = embed.getAttribute("entity_identifier");
-      if (!issueId || !isResolvableEmbed(issueId, embed.getAttribute("workspace_identifier"), workspaceSlug)) return;
+      if (!isResolvableWorkItemEmbed(issueId, embed.getAttribute("workspace_identifier"), workspaceSlug)) return;
       const origin = typeof window !== "undefined" ? window.location.origin : "";
       const item = (cache.get(workItemEmbedKey(workspaceSlug, issueId))?.data as TIssue | undefined) ?? undefined;
       const project = item
@@ -69,7 +69,7 @@ export const useParseEditorContent = (args: TArgs) => {
     },
     [embedLink]
   );
-  // the comment editor has no embed node: a pasted embed arrives as its link
+  // a pasted embed arrives as its link in every editor: Plane v1.5.3, the restore fallback, drops embeds (ruling 170)
   const transformPastedHTML = useCallback(
     (html: string) => {
       if (!html.includes("issue-embed-component")) return html;

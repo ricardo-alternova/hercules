@@ -26,7 +26,7 @@ export const FavoriteItemTitle = observer(function FavoriteItemTitle(props: Prop
   const { isMobile } = usePlatformOS();
 
   const handleOnClick = () => {
-    if (isMobile) toggleSidebar();
+    if (isMobile) toggleSidebar(true, false);
   };
 
   return (

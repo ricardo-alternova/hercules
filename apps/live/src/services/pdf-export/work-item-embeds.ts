@@ -4,9 +4,8 @@
  * See the LICENSE file for details.
  */
 
+import { isResolvableWorkItemEmbed } from "@plane/utils";
 import type { PDFWorkItemEmbed, TipTapNode } from "@/lib/pdf/types";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type TGet = (url: string) => Promise<unknown>;
 type TProject = { id: string; identifier: string; member_role?: number | null };
@@ -34,11 +33,8 @@ export const resolveWorkItemEmbeds = async (
   const ids = [
     ...new Set(
       embeds
-        .filter(
-          (attrs) =>
-            !!attrs.entity_identifier &&
-            UUID.test(attrs.entity_identifier) &&
-            (!attrs.workspace_identifier || attrs.workspace_identifier === workspaceSlug)
+        .filter((attrs) =>
+          isResolvableWorkItemEmbed(attrs.entity_identifier, attrs.workspace_identifier, workspaceSlug)
         )
         .map((attrs) => attrs.entity_identifier as string)
     ),

@@ -82,7 +82,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
   // handlers
   const handleProjectClick = () => {
     if (window.innerWidth < 768) {
-      toggleSidebar();
+      toggleSidebar(true, false);
     }
     // close the extended sidebar if it is open
     if (isExtendedProjectSidebarOpened) {

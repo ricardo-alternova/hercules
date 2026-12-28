@@ -660,6 +660,8 @@
       "startup_error_details": "部分服務可能未能啟動。請查看容器記錄以找出並修正問題。",
       "workspace_description": "在工作區中，你可以建立專案、協作處理工作項目並組織不同的工作流程。",
       "invite_team": "團隊合作讓工作更順暢。邀請你的團隊加入 Hercules。",
+      "invite_team_title": "邀請你的團隊成員",
+      "join_invites_title": "接受邀請或建立工作區",
       "profile_description": "這是你在 Hercules 中的顯示方式。",
       "work_item_description": "工作項目是 Hercules 的基本單位。大多數其他概念都與工作項目及其屬性有關。",
       "tour_welcome": "歡迎使用 Hercules，{name}",

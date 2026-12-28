@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { LIVE_BASE_PATH, LIVE_BASE_URL } from "@plane/constants";
@@ -143,7 +143,7 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
     storeType,
   });
   // parse content
-  const { getEditorMetaData } = useParseEditorContent({
+  const { getEditorMetaData, transformPastedHTML } = useParseEditorContent({
     projectId,
     workspaceSlug,
   });
@@ -266,6 +266,7 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
             containerClassName="h-full p-0 pb-64"
             displayConfig={displayConfig}
             getEditorMetaData={getEditorMetaData}
+            editorProps={{ transformPastedHTML }}
             mentionHandler={{
               searchCallback: async (query) => {
                 const res = await fetchMentions(query);

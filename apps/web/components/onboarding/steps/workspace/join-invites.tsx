@@ -50,7 +50,7 @@ export function WorkspaceJoinInvitesStep(props: Props) {
 
   // submit invitations
   const submitInvitations = async () => {
-    const invitation = invitations?.find((invitation) => invitation.id === invitationsRespond[0]);
+    const invitation = invitations?.find((item) => item.id === invitationsRespond[0]);
 
     if (invitationsRespond.length <= 0 && !invitation?.role) return;
 
@@ -70,7 +70,7 @@ export function WorkspaceJoinInvitesStep(props: Props) {
   return invitations && invitations.length > 0 ? (
     <div className="flex flex-col gap-10">
       <CommonOnboardingHeader
-        title="Join invites or create a workspace"
+        title={t("brand.web.join_invites_title")}
         description={t("brand.web.workspace_description")}
       />
       <div className="flex flex-col gap-3">

@@ -67,7 +67,7 @@ export const RichTextEditor = forwardRef(function RichTextEditor(
   // editor config
   const { getEditorFileHandlers } = useEditorConfig();
   // parse content
-  const { getEditorMetaData } = useParseEditorContent({
+  const { getEditorMetaData, transformPastedHTML } = useParseEditorContent({
     projectId,
     workspaceSlug,
   });
@@ -98,6 +98,7 @@ export const RichTextEditor = forwardRef(function RichTextEditor(
         }),
       }}
       extendedEditorProps={{ embedHandler: WORK_ITEM_EMBED_HANDLER }}
+      editorProps={{ transformPastedHTML }}
       {...rest}
       containerClassName={cn("relative pb-3 pl-3", containerClassName)}
     />

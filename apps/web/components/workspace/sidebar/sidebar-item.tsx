@@ -44,7 +44,7 @@ export const SidebarItemBase = observer(function SidebarItemBase({
   const { toggleSidebar, isExtendedSidebarOpened, toggleExtendedSidebar } = useAppTheme();
 
   const handleLinkClick = () => {
-    if (window.innerWidth < 768) toggleSidebar();
+    if (window.innerWidth < 768) toggleSidebar(true, false);
     if (isExtendedSidebarOpened) toggleExtendedSidebar(false);
   };
 

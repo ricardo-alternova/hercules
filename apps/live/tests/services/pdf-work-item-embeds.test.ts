@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ReactElement } from "react";
+import { isResolvableWorkItemEmbed } from "@plane/utils";
 import { nodeRenderers } from "@/lib/pdf/node-renderers";
 import { resolveWorkItemEmbeds } from "@/services/pdf-export/work-item-embeds";
 
@@ -68,6 +69,29 @@ describe("live PDF work-item embeds", () => {
     expect(requests).toEqual([]);
   });
 
+  it("skips a project the reader has not joined, even when it is listed first and refuses the item", async () => {
+    const requests: string[] = [];
+    const get = async (url: string) => {
+      requests.push(url);
+      if (url === "/api/workspaces/w2-north/projects/")
+        return [
+          { id: OTHER, identifier: "OTH", member_role: null },
+          { id: BOREAL, identifier: "BOR", member_role: 15 },
+        ];
+      if (url.includes(OTHER)) throw { statusCode: 403 };
+      return api([])(url);
+    };
+    const resolved = await resolveWorkItemEmbeds(
+      get,
+      doc(embed({ entity_identifier: ITEM })),
+      "w2-north",
+      undefined,
+      undefined
+    );
+    expect(resolved.map((item) => item.label)).toEqual(["BOR-2 Synthetic item"]);
+    expect(requests.some((url) => url.includes(OTHER))).toBe(false);
+  });
+
   it("prints a resolved embed as its link and leaves an unresolved one out", () => {
     // the element tree's text and link targets
     const flatten = (node: unknown): string =>
@@ -91,5 +115,16 @@ describe("live PDF work-item embeds", () => {
     expect(render(ITEM)).toContain("BOR-2 Synthetic item");
     expect(render(ITEM)).toContain("http://localhost/x");
     expect(render(OTHER)).not.toContain("Synthetic");
+  });
+});
+
+// the one rule the web card, the web exports and the live PDF share
+describe("isResolvableWorkItemEmbed", () => {
+  it("accepts only a UUID item id in the current workspace or with no workspace stored", () => {
+    expect(isResolvableWorkItemEmbed(ITEM, undefined, "w2-north")).toBe(true);
+    expect(isResolvableWorkItemEmbed(ITEM.toUpperCase(), "w2-north", "w2-north")).toBe(true);
+    expect(isResolvableWorkItemEmbed(ITEM, "elsewhere", "w2-north")).toBe(false);
+    for (const id of [undefined, null, "", "ATL-2", "../../../../../users/me", `${ITEM}/`, `x${ITEM}`])
+      expect(isResolvableWorkItemEmbed(id, "w2-north", "w2-north")).toBe(false);
   });
 });

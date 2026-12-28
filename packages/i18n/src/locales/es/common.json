@@ -660,6 +660,8 @@
       "startup_error_details": "Es posible que algunos servicios no se hayan iniciado. Revisa los registros de los contenedores para encontrar y solucionar el problema.",
       "workspace_description": "En tu espacio de trabajo puedes crear proyectos, colaborar en elementos de trabajo y organizar distintos flujos de trabajo.",
       "invite_team": "El trabajo va mejor en equipo. Invita a tu equipo a Hercules.",
+      "invite_team_title": "Invita a tu equipo",
+      "join_invites_title": "Acepta invitaciones o crea un espacio de trabajo",
       "profile_description": "Así aparecerás en Hercules.",
       "work_item_description": "El elemento de trabajo es la base de Hercules. La mayoría de los demás conceptos giran en torno a los elementos de trabajo y sus propiedades.",
       "tour_welcome": "Te damos la bienvenida a Hercules, {name}",

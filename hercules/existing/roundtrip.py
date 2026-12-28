@@ -6,7 +6,8 @@ Usage: RT_PASSWORD=... roundtrip.py BASE STEP LEDGER.json   (STEP: p1, h, p2)
 Each step reads back every earlier step's writes, then writes its own: a work item with a comment
 and a PDF attachment, a page paragraph with an uploaded image, and one membership change. The Hercules
 step also writes through MCP: a page with content and an inline image, and a PDF attachment, which the
-later Plane step reads through stock views."""
+later Plane step reads through stock views. It also stores a work-item embed through the v1 API, which the later
+Plane steps read back unchanged, and checks that MCP refuses a new embed (ruling 170)."""
 import hashlib
 import http.cookiejar
 import json
@@ -146,16 +147,24 @@ def upload(c, presign, meta, data, ctype, confirm):
     return up["asset_id"]
 
 
-def mcp(key, name, args):
-    """Call one Hercules MCP tool over HTTP with an agent API key; exit on any tool error."""
+def mcp(key, name, args, refused=False):
+    """Call one Hercules MCP tool over HTTP with an agent API key; exit on any tool error, or on success when refused."""
     message = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}}
     q = urllib.request.Request(BASE + "/api/v1/mcp/", data=json.dumps(message).encode(), method="POST", headers={
         "Content-Type": "application/json", "X-Api-Key": key, "MCP-Protocol-Version": "2025-11-25"})
     with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect).open(q, timeout=60) as r:
         result = json.loads(r.read())["result"]
-    if result["isError"]:
+    if result["isError"] != refused:
         sys.exit(f"FAIL {STEP} MCP {name}: {json.dumps(result['structuredContent'])[:300]}")
     return result["structuredContent"]
+
+
+def v1(key, method, path, data):
+    """One v1 API call with an API key, the way an integration writes."""
+    q = urllib.request.Request(BASE + path, data=json.dumps(data).encode(), method=method, headers={
+        "Content-Type": "application/json", "X-Api-Key": key})
+    with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect).open(q, timeout=20) as r:
+        return json.loads(r.read())
 
 
 def mcp_upload(key, scope, target, target_id, name, data, ctype):
@@ -232,6 +241,12 @@ for step, w in ledger.items():
         got = hashlib.sha256(c.fetch(f"/api/assets/v2/workspaces/{SLUG}/projects/{pid}/issues/{w['item']}/attachments/{w['mcp_attachment']}/")).hexdigest()
         assert got == w["mcp_attachment_sha256"], (got, w["mcp_attachment_sha256"])
         print(f"READ {STEP} sees {step} MCP writes: page HTML, live binary and image bytes, attachment bytes")
+    if "v1_embed_html" in w:
+        stored = item["description_html"]
+        assert stored == w["v1_embed_html"], (stored, w["v1_embed_html"])
+        page = c.ok("GET", f"{bp}/pages/{w['mcp_page']}/?track_visit=false")["description_html"]
+        assert "issue-embed-component" not in page, page
+        print(f"READ {STEP} sees {step}'s v1-API embed stored unchanged and no embed in the MCP page")
 
 if STEP == "read":
     print(f"READ {STEP}: final read-only read-back complete; no writes made")
@@ -271,12 +286,27 @@ if STEP == "h":
     current = mcp(key, "get_page", {**scope, "page_id": page["id"]})
     mcp(key, "update_page", {**scope, "page_id": page["id"], "revision": current["revision"],
                              "description_html": f"<p>mcp paragraph h</p>{inline}", "idempotency_key": "rt-mcp-page-image"})
+    # Ruling 170: an integration's v1-API embed is kept as stored content; a new embed from an agent is refused.
+    embed = (f'<issue-embed-component entity_name="issue" entity_identifier="{ledger["p1"]["item"]}" '
+             f'project_identifier="ATL" workspace_identifier="{SLUG}"></issue-embed-component>')
+    v1_embed_html = v1(key, "PATCH", f"/api/v1/workspaces/{SLUG}/projects/{pid}/work-items/{item['id']}/",
+                       {"description_html": f"<p>written by {STEP}</p>{embed}"})["description_html"]
+    if embed not in v1_embed_html:
+        sys.exit(f"FAIL {STEP} v1-API embed not stored: {v1_embed_html[:300]}")
+    current = mcp(key, "get_page", {**scope, "page_id": page["id"]})
+    error = mcp(key, "update_page", {**scope, "page_id": page["id"], "revision": current["revision"],
+                                     "description_html": f"<p>mcp paragraph h</p>{inline}{embed}",
+                                     "idempotency_key": "rt-mcp-page-embed"}, refused=True)["error"]
+    if error.get("code") != "invalid_argument" or "Link the work item's url instead" not in error.get("message", ""):
+        sys.exit(f"FAIL {STEP} MCP embed not refused as ruled: {json.dumps(error)[:300]}")
+    print(f"WROTE {STEP}: v1-API embed stored in item {item['id']}; MCP refused a new embed")
     code, binary = c.raw(f"{bp}/pages/{page['id']}/description/")
     if code != 200 or not binary:
         sys.exit(f"FAIL {STEP} MCP page has no live binary: HTTP {code}")
     ledger[STEP].update(mcp_page=page["id"], mcp_binary_sha256=hashlib.sha256(binary).hexdigest(),
                         mcp_attachment=attachment_id, mcp_attachment_sha256=hashlib.sha256(mcp_pdf).hexdigest(),
-                        mcp_image=image_id, mcp_image_sha256=hashlib.sha256(mcp_png).hexdigest())
+                        mcp_image=image_id, mcp_image_sha256=hashlib.sha256(mcp_png).hexdigest(),
+                        v1_embed_html=v1_embed_html)
     print(f"WROTE {STEP} through MCP: page {page['id']} with image {image_id}, attachment {attachment_id}")
 LEDGER.write_text(json.dumps(ledger, indent=2) + "\n")
 print(f"WROTE {STEP}: item {item['id']}, comment, attachment {att}, page image {image}, {ident} {email} role {role}")

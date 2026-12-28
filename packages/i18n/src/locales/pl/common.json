@@ -660,6 +660,8 @@
       "startup_error_details": "Niektóre usługi mogły się nie uruchomić. Sprawdź dzienniki kontenerów, aby znaleźć i rozwiązać problem.",
       "workspace_description": "W obszarze roboczym tworzysz projekty, współpracujesz nad zadaniami i organizujesz różne procesy pracy.",
       "invite_team": "Praca idzie lepiej w zespole. Zaproś swój zespół do Hercules.",
+      "invite_team_title": "Zaproś członków zespołu",
+      "join_invites_title": "Dołącz z zaproszenia lub utwórz przestrzeń roboczą",
       "profile_description": "Tak będziesz się wyświetlać w Hercules.",
       "work_item_description": "Zadanie to podstawowa jednostka w Hercules. Większość pozostałych pojęć dotyczy zadań i ich właściwości.",
       "tour_welcome": "Witaj w Hercules, {name}",

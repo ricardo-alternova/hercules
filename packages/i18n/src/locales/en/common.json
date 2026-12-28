@@ -660,6 +660,8 @@
       "startup_error_details": "Some services might have failed to start. Check the container logs to find and fix the problem.",
       "workspace_description": "Your workspace is where you create projects, work on work items together and organize different streams of work.",
       "invite_team": "Work goes better with your team. Invite them to Hercules.",
+      "invite_team_title": "Invite your teammates",
+      "join_invites_title": "Join invites or create a workspace",
       "profile_description": "This is how you will appear in Hercules.",
       "work_item_description": "The work item is the building block of Hercules. Most other concepts are about work items and their properties.",
       "tour_welcome": "Welcome to Hercules, {name}",
@@ -678,7 +680,7 @@
       "name_placeholder": "Enter your full name",
       "name_max_length": "Name must be within 50 characters.",
       "invite_sign_up": "Create an account to start managing work with your team.",
-      "invite_sign_in": "Log in to start managing work with your team.",
+      "invite_sign_in": "Sign in to start managing work with your team.",
       "oauth_sign_in": "Sign in with {provider}",
       "oauth_sign_up": "Sign up with {provider}"
     },

@@ -660,6 +660,8 @@
       "startup_error_details": "一部のサービスの起動に失敗した可能性があります。コンテナのログを確認して、原因を調べて修正してください。",
       "workspace_description": "ワークスペースでは、プロジェクトの作成や作業項目の共同作業、複数の作業の流れの整理ができます。",
       "invite_team": "チームで進めると仕事がはかどります。メンバーを Hercules に招待しましょう。",
+      "invite_team_title": "チームメンバーを招待",
+      "join_invites_title": "招待に参加するか、ワークスペースを作成",
       "profile_description": "Hercules ではこのように表示されます。",
       "work_item_description": "作業項目は Hercules の基本単位です。他の概念の多くは作業項目やそのプロパティに関係します。",
       "tour_welcome": "Hercules へようこそ、{name} さん",

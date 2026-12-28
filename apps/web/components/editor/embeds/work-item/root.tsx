@@ -12,6 +12,7 @@ import useSWR from "swr";
 import type { TEmbedConfig } from "@plane/editor";
 import type { TIssue } from "@plane/types";
 import { useTranslation } from "@plane/i18n";
+import { isResolvableWorkItemEmbed } from "@plane/utils";
 import { WorkItemsOutline } from "@makeplane/propel/icons";
 // components
 import { WorkItemPreviewCard } from "@/components/issues/preview-card";
@@ -22,15 +23,6 @@ import { useProjectState } from "@/hooks/store/use-project-state";
 import { IssueService } from "@/services/issue";
 
 const issueService = new IssueService();
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Only a UUID item id and, when stored, the current workspace's slug make an embed resolvable; anything else gets the notice without a request. */
-export const isResolvableEmbed = (
-  issueId: string | null | undefined,
-  embedSlug: string | null | undefined,
-  routeSlug: string
-) => !!issueId && UUID.test(issueId) && (!embedSlug || embedSlug === routeSlug);
 
 /** The card's cache key; the exports read the loaded item from it. */
 export const workItemEmbedKey = (workspaceSlug: string, issueId: string) =>
@@ -56,7 +48,7 @@ export const EditorWorkItemEmbed = observer(function EditorWorkItemEmbed(props: 
   const routeSlug = useParams().workspaceSlug?.toString() ?? "";
   const { getProjectById, getProjectByIdentifier, joinedProjectIds } = useProject();
   const { getProjectStates, fetchProjectStates } = useProjectState();
-  const isValid = isResolvableEmbed(issueId, props.workspaceSlug, routeSlug);
+  const isValid = isResolvableWorkItemEmbed(issueId, props.workspaceSlug, routeSlug);
   // the key only orders the search and picks the notice; a known project the reader has not joined reads as no access
   const keyProject = projectKey ? getProjectByIdentifier(projectKey) : undefined;
   const isNotJoined = !!keyProject && !keyProject.member_role;

@@ -660,6 +660,8 @@
       "startup_error_details": "Este posibil ca unele servicii să nu fi pornit. Verifică jurnalele containerelor pentru a identifica și remedia problema.",
       "workspace_description": "În spațiul de lucru creezi proiecte, colaborezi la elementele de lucru și organizezi diferite fluxuri de lucru.",
       "invite_team": "Munca merge mai bine în echipă. Invită-ți echipa în Hercules.",
+      "invite_team_title": "Invită-ți colegii de echipă",
+      "join_invites_title": "Acceptă invitațiile sau creează un spațiu de lucru",
       "profile_description": "Așa vei apărea în Hercules.",
       "work_item_description": "Elementul de lucru este unitatea de bază în Hercules. Majoritatea celorlalte concepte privesc elementele de lucru și proprietățile lor.",
       "tour_welcome": "Bun venit în Hercules, {name}",

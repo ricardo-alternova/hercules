@@ -181,64 +181,68 @@ def test_inline_refusals(tool, project_scope, resource):
     assert error["field"] == "description_html"
 
 
-@pytest.mark.parametrize("resource", ["page", "work_item"])
-def test_embed_accepted(tool, project_scope, item, page, resource):
-    html = (
-        f'<issue-embed-component entity_name="issue" entity_identifier="{item["work_item"]["id"]}" '
-        f'project_identifier="MCP" workspace_identifier="{project_scope["workspace"]}"></issue-embed-component>'
+def embed(item_id, slug):
+    return (
+        f'<issue-embed-component entity_name="issue" entity_identifier="{item_id}" '
+        f'project_identifier="MCP" workspace_identifier="{slug}"></issue-embed-component>'
     )
-    id_field = "page_id" if resource == "page" else "id"
-    source = page if resource == "page" else item
-    scope = {**project_scope, id_field: source[resource]["id"]}
-    current = tool(f"get_{resource}", **scope)
-    with patch(
-        "plane.mcp.revision.sync_with_external_service",
-        return_value={
-            "description_binary": base64.b64encode(b"synthetic-document").decode(),
-            "description_json": {"type": "doc", "content": []},
-        },
-    ) as convert:
-        updated = tool(
-            f"update_{resource}",
-            **scope,
-            description_html=html,
-            revision=current["revision"],
-            idempotency_key="embed-update",
-        )
-    if resource == "page":
-        convert.assert_called_once_with("PAGE", html)
-    assert html in updated[resource]["description_html"]
-    assert html in tool(f"get_{resource}", **scope)[resource]["description_html"]
 
 
 @pytest.mark.parametrize("resource", ["page", "work_item"])
-@pytest.mark.parametrize(
-    "item_id, slug",
-    [
-        ("../../../../../users/me", None),
-        ("&lt;img src=x onerror=alert(1)&gt;", None),
-        ("MCP-1", None),
-        (str(uuid4()), None),
-        (None, "another-workspace"),
-    ],
-    ids=["path", "markup", "key", "unknown", "foreign-slug"],
-)
-def test_embed_refused_unless_uuid_in_workspace(tool, project_scope, item, resource, item_id, slug):
-    html = (
-        f'<issue-embed-component entity_name="issue" entity_identifier="{item_id or item["work_item"]["id"]}" '
-        f'project_identifier="MCP" workspace_identifier="{slug or project_scope["workspace"]}">'
-        "</issue-embed-component>"
-    )
+@pytest.mark.parametrize("kind", ["valid", "path", "foreign-slug"])
+def test_new_embed_refused(tool, project_scope, item, page, resource, kind):
+    # Plane v1.5.3 stays the restore fallback and its editors drop embeds, so agents only link work items
+    item_id = "../../../../../users/me" if kind == "path" else item["work_item"]["id"]
+    slug = "another-workspace" if kind == "foreign-slug" else project_scope["workspace"]
+    html = embed(item_id, slug)
     error = tool(
         f"create_{resource}",
         ("invalid_argument", 400),
         **project_scope,
-        name="Crafted embed",
+        name="Embed refused",
         description_html=html,
-        idempotency_key=f"crafted-{resource}",
+        idempotency_key=f"embed-create-{resource}",
     )
-    assert error["field"] == "description_html"
-    assert error["message"] == "Work-item embeds need a work item UUID from this workspace; get it with get_work_item."
+    assert error["field"] == "description_html" and error["message"] == mcp_files.EMBED_REFUSED
+    id_field = "page_id" if resource == "page" else "id"
+    scope = {**project_scope, id_field: (page if resource == "page" else item)[resource]["id"]}
+    current = tool(f"get_{resource}", **scope)
+    error = tool(
+        f"update_{resource}",
+        ("invalid_argument", 400),
+        **scope,
+        description_html=f"<p>text</p>{html}",
+        revision=current["revision"],
+        idempotency_key=f"embed-update-{resource}",
+    )
+    assert error["field"] == "description_html" and error["message"] == mcp_files.EMBED_REFUSED
+    assert "issue-embed-component" not in tool(f"get_{resource}", **scope)[resource]["description_html"]
+
+
+@pytest.mark.parametrize("resource", ["page", "work_item"])
+def test_stored_embed_survives_update(tool, project_scope, item, page, resource, monkeypatch):
+    # stored embeds (v1 API or earlier content) to a deleted or foreign item stay through an agent edit
+    stored = embed(uuid4(), project_scope["workspace"]) + embed(item["work_item"]["id"], "another-workspace")
+    model, pk = (Page, page["page"]["id"]) if resource == "page" else (Issue, item["work_item"]["id"])
+    model.objects.filter(pk=pk).update(description_html=f"<p>before</p>{stored}")
+    monkeypatch.setattr(
+        "plane.mcp.revision.sync_with_external_service",
+        lambda _kind, _html: {
+            "description_binary": base64.b64encode(b"synthetic-document").decode(),
+            "description_json": {"type": "doc", "content": []},
+        },
+    )
+    scope = {**project_scope, ("page_id" if resource == "page" else "id"): pk}
+    current = tool(f"get_{resource}", **scope)
+    updated = tool(
+        f"update_{resource}",
+        **scope,
+        description_html=current[resource]["description_html"].replace("before", "after"),
+        revision=current["revision"],
+        idempotency_key="stored-embed-kept",
+    )
+    assert "<p>after</p>" in updated[resource]["description_html"]
+    assert stored in tool(f"get_{resource}", **scope)[resource]["description_html"]
 
 
 @pytest.mark.django_db(transaction=True)

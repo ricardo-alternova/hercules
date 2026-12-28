@@ -177,6 +177,18 @@ async function editEmbeds() {
     await paragraph.click();
     await tab.keyboard.press("End");
     await tab.keyboard.type(" and a human edit");
+    // A copied embed card pasted back arrives as a link to the work item, never as a new embed (ruling 170).
+    await tab.keyboard.press("Enter");
+    await editor.evaluate((element, html) => {
+      const data = new DataTransfer();
+      data.setData("text/html", html);
+      data.setData("text/plain", "copied");
+      element.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    }, pdfPath);
+    await editor.locator("a[href*='/issues/']").first().waitFor();
+    if ((await editor.locator("a.not-prose[href*='/browse/']").count()) !== 1) {
+      throw new Error("EXIT FAIL product: a pasted work-item embed was inserted as an embed");
+    }
   }
   await page.waitForTimeout(13000); // The live editor debounces saves by 10 seconds.
 }
@@ -313,13 +325,30 @@ async function runExitWalk() {
   const phone = await mobile.newPage();
   await phone.goto(itemURL, { waitUntil: "domcontentloaded" });
   const sidebarToggle = phone.locator("[data-sidebar-toggle]:not([inert] *):visible").first();
+  // Below md only the person's own toggle stores the desktop sidebar choice (rulings 167 and 170).
+  const local = (key) => phone.evaluate((name) => localStorage.getItem(name), key);
+  const sidebarLink = phone.locator("#main-sidebar a[href]").first();
   await sidebarToggle.waitFor();
   await phone.waitForFunction(sidebarCollapsed);
+  if ((await local("app_sidebar_collapsed")) !== null) {
+    throw new Error("EXIT FAIL product: closing the phone sidebar on load stored the desktop sidebar choice");
+  }
   await sidebarToggle.tap();
-  await phone.locator("#main-sidebar a[href]").first().and(phone.locator(":focus")).waitFor();
+  await sidebarLink.and(phone.locator(":focus")).waitFor();
+  const chosen = await local("app_sidebar_collapsed");
   await phone.keyboard.press("Escape");
   await sidebarToggle.and(phone.locator(":focus")).waitFor();
   await phone.waitForFunction(sidebarCollapsed);
+  if ((await local("app_sidebar_collapsed")) !== chosen) {
+    throw new Error("EXIT FAIL product: Escape on the phone sidebar stored the desktop sidebar choice");
+  }
+  await sidebarToggle.tap();
+  await sidebarLink.and(phone.locator(":focus")).waitFor();
+  await sidebarLink.tap();
+  await phone.waitForFunction(sidebarCollapsed);
+  if ((await local("app_sidebar_collapsed")) !== chosen) {
+    throw new Error("EXIT FAIL product: tapping a phone sidebar link stored the desktop sidebar choice");
+  }
 
   const historyURL = new URL(versionURL);
   historyURL.searchParams.delete("version");
@@ -360,6 +389,20 @@ async function runExitWalk() {
     throw new Error("EXIT FAIL product: the editor under the phone Outline pane is not inert");
   await phone.getByRole("button", { name: "Close navigation pane", exact: true }).press("Enter");
   await openPane.and(phone.locator(":focus")).waitFor();
+  // A phone visit to a module starts with Details closed without storing that choice for the desktop.
+  const [, slug, , projectId] = new URL(pageURL).pathname.split("/");
+  const modules = await (await get(`${base}/api/workspaces/${slug}/projects/${projectId}/modules/`)).json();
+  const moduleId = (Array.isArray(modules) ? modules : (modules.results ?? []))[0]?.id;
+  if (!moduleId) throw new Error("EXIT FAIL harness: no module to open");
+  // in-app navigation, so the copy's web asset rate limit is not spent on a reload
+  await phone.evaluate((path) => {
+    history.pushState({}, "", path);
+    dispatchEvent(new PopStateEvent("popstate"));
+  }, `/${slug}/projects/${projectId}/modules/${moduleId}/`);
+  await phone.getByRole("button", { name: "Details", exact: true }).filter({ visible: true }).first().waitFor();
+  if ((await local("module_sidebar_collapsed")) !== null) {
+    throw new Error("EXIT FAIL product: a phone visit to a module stored the Details choice");
+  }
   await mobile.close();
   console.error("PASS phone sidebar and version pane keyboard walk");
   if (outside.size) throw new Error("the browser requested a non-loopback URL");

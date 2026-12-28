@@ -279,7 +279,7 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
     } else {
       router.push(defaultTabUrl);
       // the sidebar overlays the page on mobile, so collapse it once a project is opened
-      if (window.innerWidth < 768) toggleSidebar(true);
+      if (window.innerWidth < 768) toggleSidebar(true, false);
     }
     // close the extended sidebar if it is open
     if (isExtendedProjectSidebarOpened && !isAccordionMode) {

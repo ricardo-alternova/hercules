@@ -660,6 +660,8 @@
       "startup_error_details": "Einige Dienste konnten möglicherweise nicht gestartet werden. Prüfe die Container-Protokolle, um das Problem zu finden und zu beheben.",
       "workspace_description": "In deinem Arbeitsbereich erstellst du Projekte, bearbeitest gemeinsam Arbeitselemente und organisierst verschiedene Arbeitsabläufe.",
       "invite_team": "Im Team geht die Arbeit leichter. Lade dein Team zu Hercules ein.",
+      "invite_team_title": "Lade dein Team ein",
+      "join_invites_title": "Einladungen annehmen oder einen Arbeitsbereich erstellen",
       "profile_description": "So wirst du in Hercules angezeigt.",
       "work_item_description": "Arbeitselemente bilden die Grundlage von Hercules. Die meisten anderen Konzepte beziehen sich auf Arbeitselemente und ihre Eigenschaften.",
       "tour_welcome": "Willkommen bei Hercules, {name}",

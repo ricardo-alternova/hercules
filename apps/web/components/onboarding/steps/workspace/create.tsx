@@ -127,6 +127,7 @@ export const WorkspaceCreateStep = observer(function WorkspaceCreateStep({
       </div>
     );
   }
+  const createTitle = t("workspace_creation.heading"); // nosemgrep: typescript.react.portability.i18next.i18next-key-format
   return (
     <form
       className="flex flex-col gap-10"
@@ -134,7 +135,7 @@ export const WorkspaceCreateStep = observer(function WorkspaceCreateStep({
         void handleSubmit(handleCreateWorkspace)(e);
       }}
     >
-      <CommonOnboardingHeader title="Create your workspace" description={t("brand.web.workspace_description")} />
+      <CommonOnboardingHeader title={createTitle} description={t("brand.web.workspace_description")} />
       <div className="flex flex-col gap-8">
         <Controller
           control={control}

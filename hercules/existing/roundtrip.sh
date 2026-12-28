@@ -182,6 +182,17 @@ if not any(service == "beat-worker" for service, _, _ in counts):
     sys.exit("FAIL: no beat-worker schedule updates seen during the audit window")
 ' "$ips" "$worker_log"
 }
+# Rows of the content tables whose text, JSON or Y.js binary holds a work-item embed (ruling 170).
+embed_rows() {
+    psql "SELECT t || ' ' || id FROM (
+        SELECT 'issues' t, x.id, x::text r FROM issues x UNION ALL
+        SELECT 'issue_comments', x.id, x::text FROM issue_comments x UNION ALL
+        SELECT 'issue_description_versions', x.id, x::text FROM issue_description_versions x UNION ALL
+        SELECT 'descriptions', x.id, x::text FROM descriptions x UNION ALL
+        SELECT 'pages', x.id, x::text FROM pages x UNION ALL
+        SELECT 'page_versions', x.id, x::text FROM page_versions x) s
+        WHERE r LIKE '%issue-embed-component%' OR r LIKE '%69737375652d656d6265642d636f6d706f6e656e74%' ORDER BY 1"
+}
 write_step() {
     local step=$1 mode=$2
     RT_PASSWORD=$(<"$state/password") python3 -E "$existing/roundtrip.py" "$base" "$step" "$work/ledger.json"
@@ -203,6 +214,7 @@ switch plane
 ready
 check_copy_hosts
 write_step p1 c1
+embed_rows | LC_ALL=C sort > "$work/embeds-c1.txt"
 
 migrator=$(dc plane ps -aq migrator)
 migrator_start=$(docker inspect --format '{{.State.StartedAt}}' "$migrator")
@@ -229,6 +241,16 @@ docker logs --since "$since" "$worker_cid" > "$work/worker-log-startup.txt" 2>&1
 write_service_ips > "$work/service-ips.txt"
 read_start_writes "$work/service-ips.txt" "$work/worker-log-startup.txt" > "$work/start-writes-hercules.txt"
 write_step h c2
+# The Hercules step's only new embed is the integration's v1-API write: nothing Hercules writes holds one.
+embed_rows | LC_ALL=C sort > "$work/embeds-c2.txt"
+v1_item=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["h"]["item"])' "$work/ledger.json")
+new_embeds=$(LC_ALL=C comm -13 "$work/embeds-c1.txt" "$work/embeds-c2.txt")
+[[ -n $new_embeds ]] || die "the v1-API embed was not found in stored content"
+while read -r table id; do
+    [[ $(psql "SELECT x::text LIKE '%$v1_item%' FROM $table x WHERE id='$id'") == t ]] ||
+        die "Hercules stored a work-item embed outside the v1-API write: $table $id"
+done <<< "$new_embeds"
+echo "ok embeds: $(wc -l <<< "$new_embeds") new stored rows with an embed, all the v1-API work item $v1_item"
 python3 "$existing/preflight.py" "$project" "$existing/v1.5.3.txt" "hercules/backend:$HERCULES_TAG" > "$work/preflight-after-hercules.txt"
 diff -u "$work/c1/instance.txt" "$work/c2/instance.txt"
 
@@ -288,7 +310,8 @@ for index, (step, entry) in enumerate(ledger.items(), 1):
         limits.update(project_members=1, project_user_properties=1)
         assert added["project_members"] == 1, (step, added)
     if mcp:
-        limits.update(api_activity_logs=12, issue_activities=4, page_versions=2, page_logs=2, user_favorites=1)
+        # issue_activities: four from the MCP writes and one from the v1-API embed write (ruling 170)
+        limits.update(api_activity_logs=12, issue_activities=5, page_versions=2, page_logs=2, user_favorites=1)
     assert all(added[table] == n for table, n in expected_rows.items()), (step, added)
     assert all(table == "webhook_logs" or count <= limits.get(table, 0) for table, count in added.items()), (step, added)
 
