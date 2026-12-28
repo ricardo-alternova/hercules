@@ -8,6 +8,7 @@
 import type { AxiosInstance, AxiosRequestConfig } from "axios";
 import { create } from "axios";
 import { normalizeAPIRequestURL } from "@plane/services";
+import { expireSession } from "@/lib/session";
 
 /** Strip the client-only key from the JSON body and send it as a request header. */
 export const withIdempotencyKey = <T extends object>(data: T & { idempotency_key?: string }) => {
@@ -55,7 +56,7 @@ export abstract class APIService {
           // routes.
           // The query string goes along too: an invite link keeps its
           // invitation id and token there, and they have to survive sign-in.
-          if (currentPath !== "/") {
+          if (currentPath !== "/" && !expireSession()) {
             window.location.replace(
               `/${currentPath ? `?next_path=${encodeURIComponent(currentPath + window.location.search)}` : ``}`
             );

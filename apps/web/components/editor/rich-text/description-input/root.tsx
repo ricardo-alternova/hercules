@@ -18,6 +18,7 @@ import { RichTextEditor } from "@/components/editor/rich-text";
 // hooks
 import { useEditorAsset } from "@/hooks/store/use-editor-asset";
 import { useWorkspace } from "@/hooks/store/use-workspace";
+import { isSessionExpired, subscribeSession } from "@/lib/session";
 import { clearUnsaved, setUnsaved } from "@/lib/unsaved-work";
 // plane web services
 import { WorkspaceService } from "@/services/workspace.service";
@@ -198,7 +199,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
   submitRef.current = handleDescriptionFormSubmit;
 
   const saveNow = useCallback(async () => {
-    if (!hasUnsavedChanges.current) return;
+    if (!hasUnsavedChanges.current || isSessionExpired()) return;
     saving.current ??= (async () => {
       statusRef.current("submitting");
       try {
@@ -209,7 +210,11 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
           // The services can reject without an error value, which handleSubmit would drop.
           // oxlint-disable-next-line no-await-in-loop -- newer edits must follow the in-flight save.
           await submitRef.current(getValues());
-        } while (savedRevision !== revision.current);
+        } while (savedRevision !== revision.current && !isSessionExpired());
+        if (savedRevision !== revision.current) {
+          statusRef.current("unsaved");
+          return;
+        }
         hasUnsavedChanges.current = false;
         clearUnsaved(owner);
         statusRef.current("submitted");
@@ -229,7 +234,11 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
     };
     window.addEventListener("online", saveNow);
     document.addEventListener("visibilitychange", retryWhenVisible);
+    const unsubscribe = subscribeSession((expired) => {
+      if (!expired) void saveNow();
+    });
     return () => {
+      unsubscribe();
       window.removeEventListener("online", saveNow);
       document.removeEventListener("visibilitychange", retryWhenVisible);
       debouncedFormSave.cancel();

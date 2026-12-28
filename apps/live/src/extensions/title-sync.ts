@@ -8,6 +8,7 @@
 import { Connection } from "@hocuspocus/server";
 import type { Extension, Hocuspocus, Document } from "@hocuspocus/server";
 import { getSchema } from "@tiptap/core";
+import { LIVE_STORE_NOW } from "@plane/editor/lib";
 import type { JSONContent } from "@tiptap/core";
 import { prosemirrorJSONToYDoc } from "@tiptap/y-tiptap";
 import type * as Y from "yjs";
@@ -145,6 +146,14 @@ export class TitleSyncExtension implements Extension {
     } else if (origin !== REDIS_TRANSACTION_ORIGIN) {
       logger.warn(`TitleSync: not saving title for ${documentName}; unrecognised transaction origin`);
     }
+  }
+
+  /**
+   * Before a sign-out the page asks to store now (lib/stateless.ts answers after every extension):
+   * save a pending title with the session that typed it.
+   */
+  async onStateless({ payload, documentName }: { payload: string; documentName: string }) {
+    if (payload === LIVE_STORE_NOW) await this.titleUpdateManagers.get(documentName)?.forceSave();
   }
 
   /**

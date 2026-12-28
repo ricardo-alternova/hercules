@@ -9,3 +9,4 @@ export * from "@/constants/document-collaborative-events";
 export * from "@/helpers/get-document-server-event";
 export * from "@/helpers/yjs-utils";
 export * from "@/types/document-collaborative-events";
+export { LIVE_STORE_NOW, LIVE_STORED, LIVE_STORE_FAILED } from "@/helpers/live-documents";

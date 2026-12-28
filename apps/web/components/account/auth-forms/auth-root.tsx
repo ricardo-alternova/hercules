@@ -39,6 +39,7 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
   const invitation_id = searchParams.get("invitation_id");
   const workspaceSlug = searchParams.get("slug");
   const error_code = searchParams.get("error_code");
+  const signedOut = searchParams.get("signed_out");
   // props
   const { authMode: currentAuthMode } = props;
   // states
@@ -134,6 +135,14 @@ export const AuthRoot = observer(function AuthRoot(props: TAuthRoot) {
         authMode={authMode}
         currentAuthStep={authStep}
       />
+      {authMode === EAuthModes.SIGN_IN && (signedOut === "other_tab" || signedOut === "other_tab_unsaved") && (
+        <Banner
+          role="status"
+          placement="inline"
+          variant={signedOut === "other_tab" ? "info" : "warning"}
+          title={t(`auth.sign_out.${signedOut}`)}
+        />
+      )}
       {isOAuthEnabled && (
         <OAuthOptions
           options={oAuthOptions}

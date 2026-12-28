@@ -23,6 +23,7 @@ import { ProfileStore } from "@/store/user/profile.store";
 // local imports
 import type { IUserSettingsStore } from "./settings.store";
 import { UserSettingsStore } from "./settings.store";
+import { announceSignOut, prepareSignOut } from "@/lib/session";
 
 type TUserErrorStatus = {
   status: string;
@@ -261,7 +262,9 @@ export class UserStore implements IUserStore {
    * @returns {Promise<void>}
    */
   signOut = async (): Promise<void> => {
+    await prepareSignOut();
     await this.authService.signOut(API_BASE_URL);
+    announceSignOut();
     this.store.resetOnSignOut();
   };
 

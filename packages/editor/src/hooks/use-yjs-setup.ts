@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // yjs
 import type * as Y from "yjs";
 // types
+import { trackLiveDocument } from "@/helpers/live-documents";
 import type { CollaborationState, CollabStage, CollaborationError } from "@/types/collaboration";
 
 // Helper to check if a close code indicates a forced close
@@ -104,6 +105,8 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
         setStage(newStage);
       },
     });
+
+    const untrackLiveDocument = trackLiveDocument(provider);
 
     const pauseProvider = () => {
       const wsProvider = provider.configuration.websocketProvider;
@@ -269,6 +272,7 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
       window.removeEventListener("focus", handleVisibilityChange);
       window.removeEventListener("online", handleOnline);
 
+      untrackLiveDocument();
       permanentlyStopProvider();
     };
   }, [docId, serverUrl, authToken]);

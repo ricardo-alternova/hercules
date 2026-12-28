@@ -35,5 +35,6 @@ The unmodified source is commit `940e27cb8a31c153d9a96cc17934235c0149c9c8` of ht
 - 2026-12-28: Links to other parts of the app open in the same tab or window, and sign-in redirects no longer add a step to the back history. Phones and tablets share work items and pages through the system share sheet. In the installed app, headers show a Back button when there is an earlier screen.
 - 2026-12-28: Work-item descriptions keep text that could not be saved, show Unsaved and save it when the connection returns; comments clear only after they are posted; a failed attachment upload can be retried; an update waits for unsaved text before reloading; reconnecting no longer reloads the screen.
 - 2026-12-28: The web app can send an Idempotency-Key with comment and work-item creation, so a retried request returns the first result. Clients that do not send it are unaffected.
+- 2026-12-28: When a session ends, a sign-in dialog keeps the open screen and its text; signing out in one tab stores open pages first and signs out the browser's other tabs.
 
 Each later change is listed here with its date; the commit history has the details.

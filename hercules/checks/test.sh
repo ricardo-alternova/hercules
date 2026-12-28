@@ -2817,4 +2817,17 @@ else
     fail "web creates use the unchanged MCP idempotency store"
 fi
 
+draft_storage_guard() {
+    grep -Eq '\b(localStorage|sessionStorage|indexedDB)\b' "$@"
+    [[ $? -eq 1 ]]
+}
+printf 'localStorage.setItem("draft", "synthetic");\n' > "$tmp/draft-storage-control.ts"
+if draft_storage_guard "$root/apps/web/lib/session.ts" "$root/apps/web/lib/unsaved-work.ts" \
+   "$root/apps/web/components/auth-screens/session-expired-dialog.tsx" &&
+   ! draft_storage_guard "$tmp/draft-storage-control.ts"; then
+    pass "session drafts are kept in memory"
+else
+    fail "session drafts are kept in memory"
+fi
+
 exit $result

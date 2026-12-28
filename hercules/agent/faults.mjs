@@ -2,6 +2,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 const expected = {
+  expiry: { dialogShown: true, urlStayed: true, textKept: true, dialogClosed: true, invalidShown: true, saved: true },
+  expiryother: { dialogShown: true, editorShowsText: false, signedInAsMember: true, savedOnServer: false },
+  expirycode: { noPassword: true, requested: true, codeSubmitted: true, saved: true },
+  expiryoauth: { noPassword: true, warning: true, noForm: true, unsaved: true },
+  othertab: {
+    tabBUrl: "/?signed_out=other_tab",
+    documentReplaced: true,
+    leftInTime: true,
+    banner: "You signed out in another tab.",
+  },
+  othertabunsaved: {
+    tabBUrl: "/?signed_out=other_tab_unsaved",
+    documentReplaced: true,
+    leftInTime: true,
+    banner: "You signed out in another tab. Text you typed after that wasn't saved.",
+  },
+  livestore: { editors: 2, beforeSignOut: { title: false, body: false }, after16s: { title: true, body: true } },
+
   dup: { retainedAfterLostAnswer: true, onServerAfterFirst: 1, onServerAfterRetry: 1 },
   api: { replay: true, conflict: true, noHeader: true },
 
@@ -129,6 +147,7 @@ const browser = await launch();
 const R = { base, blocked };
 const stamp = Date.now();
 const OWNER = "owner.w2@hercules.test";
+const MEMBER = "member.w2@hercules.test";
 const observer = await browser.newContext({ serviceWorkers: "block" });
 await guard(observer);
 await signIn(observer, base, OWNER);
@@ -487,6 +506,187 @@ if (cases.includes("api")) {
   R.api = { replay: true, conflict: true, noHeader: true };
 }
 
+// Q3 row 6: session expires while typing a description; same account signs in again.
+if (cases.includes("expiry")) {
+  const M = "DESCEXPIRED" + stamp,
+    c = await ctx(OWNER),
+    p = await openIssue(c);
+  const originalURL = p.url();
+  await c.clearCookies({ name: "session-id" });
+  await typeDesc(p, M);
+  await sleep(4000);
+  const dialog = p.getByRole("dialog");
+  R.expiry = {
+    urlStayed: p.url() === originalURL,
+    dialogShown: await dialog.isVisible().catch(() => false),
+    textKept: (await descText(p)).includes(M),
+  };
+  if (R.expiry.dialogShown) {
+    await dialog.locator("#session-password").fill("incorrect synthetic password");
+    await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
+    await dialog.getByRole("alert").waitFor();
+    R.expiry.invalidShown = await dialog.getByText("That email and password don't match.").isVisible();
+    await dialog.locator("#session-password").fill(password);
+    await dialog.getByRole("button", { name: "Sign in" }).click();
+    await sleep(5000);
+    R.expiry.dialogClosed = !(await dialog.isVisible().catch(() => false));
+    R.expiry.urlStayed &&= p.url() === originalURL;
+  }
+  R.expiry.saved = (await count(issuePath, M)) > 0;
+  await c.close();
+}
+// Session expires; a different account signs in from the dialog: the text is discarded, never saved as them.
+if (cases.includes("expiryother")) {
+  const M = "DESCOTHER" + stamp,
+    c = await ctx(OWNER),
+    p = await openIssue(c);
+  await c.clearCookies({ name: "session-id" });
+  await typeDesc(p, M);
+  await sleep(4000);
+  const dialog = p.getByRole("dialog");
+  R.expiryother = { dialogShown: await dialog.isVisible().catch(() => false) };
+  if (R.expiryother.dialogShown) {
+    await dialog.locator("#session-email").fill(MEMBER);
+    await dialog.locator("#session-password").fill(password);
+    await dialog.getByRole("button", { name: "Sign in" }).click();
+    await sleep(7000);
+    const activeUser = await c.request.get(base + "/api/users/me/", { maxRedirects: 0 });
+    R.expiryother.signedInAsMember = activeUser.ok() && (await activeUser.json()).email === MEMBER;
+    R.expiryother.editorShowsText = (await descText(p)).includes(M);
+  }
+  R.expiryother.savedOnServer = (await count(issuePath, M)) > 0;
+  await c.close();
+}
+// Exercise the dialog's capability switches without editing the fixture's instance settings.
+async function sessionMethod(method) {
+  const c = await ctx(OWNER);
+  const p = await c.newPage();
+  const oauthOnly = method === "expiryoauth";
+  await p.route(base + "/api/instances/", async (route) => {
+    const response = await route.fetch();
+    const payload = await response.json();
+    payload.config = {
+      ...payload.config,
+      is_email_password_enabled: false,
+      is_magic_login_enabled: !oauthOnly,
+      is_smtp_configured: !oauthOnly,
+      is_google_enabled: oauthOnly,
+    };
+    await route.fulfill({ response, json: payload });
+  });
+  let requested = false;
+  let codeSubmitted = false;
+  await p.route(base + "/auth/magic-generate/", async (route) => {
+    requested = route.request().postDataJSON().email === OWNER;
+    await route.fulfill({ status: 200, json: { key: "synthetic" } });
+  });
+  await p.route(base + "/auth/magic-sign-in/", async (route) => {
+    const body = new URLSearchParams(route.request().postData());
+    codeSubmitted = body.get("code") === "12345678" && body.get("email") === OWNER && !!body.get("csrfmiddlewaretoken");
+    if (!codeSubmitted) return route.fulfill({ status: 400 });
+    // The fixture has password login only. Use the normal endpoint for the synthetic account's session cookie.
+    body.delete("code");
+    body.set("password", password);
+    await route.continue({ url: base + "/auth/sign-in/", postData: body.toString() });
+  });
+  await p.goto(`${base}/${WS}/projects/${P}/issues/${ISSUE}/`, { waitUntil: "networkidle" });
+  await desc(p).waitFor();
+  await c.clearCookies({ name: "session-id" });
+  const marker = method.toUpperCase() + stamp;
+  await typeDesc(p, marker);
+  const dialog = p.getByRole("dialog");
+  await dialog.waitFor({ timeout: 10000 });
+  const noPassword = (await dialog.locator("#session-password").count()) === 0;
+  if (oauthOnly) {
+    const link = dialog.getByRole("link", { name: "Go to the sign-in page" });
+    const warning = await dialog.getByText("Text that isn't saved will be lost.", { exact: false }).isVisible();
+    const noForm = (await dialog.getByRole("button", { name: "Sign in", exact: true }).count()) === 0;
+    await link.click();
+    await p.waitForURL((url) => url.pathname === "/" && url.searchParams.has("next_path"));
+    R[method] = { noPassword, warning, noForm, unsaved: (await count(issuePath, marker)) === 0 };
+  } else {
+    await dialog.getByRole("button", { name: "Sign in with unique code" }).click();
+    await dialog.locator("#session-code").fill("12345678");
+    await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
+    await dialog.waitFor({ state: "hidden", timeout: 10000 });
+    await p.getByText("Saved", { exact: true }).waitFor();
+    R[method] = { noPassword, requested, codeSubmitted, saved: (await count(issuePath, marker)) > 0 };
+  }
+  await p.unrouteAll({ behavior: "wait" });
+  await c.close();
+}
+if (cases.includes("expirycode")) await sessionMethod("expirycode");
+if (cases.includes("expiryoauth")) await sessionMethod("expiryoauth");
+// Ruling 178/181: sign-out in one tab; the other tab of the origin closes its live socket and leaves.
+// unsaved: tab B holds an unsent comment, which sign-out cannot store.
+async function otherTab(name, unsaved) {
+  const c = await ctx(OWNER, { width: 1440, height: 900 });
+  const b = await c.newPage();
+  let replaced = false;
+  b.on("framenavigated", (f) => {
+    if (f === b.mainFrame() && new URL(f.url()).pathname === "/") replaced = true;
+  });
+  if (unsaved) {
+    await b.goto(`${base}/${WS}/projects/${P}/issues/${ISSUE}/`, { waitUntil: "networkidle" });
+    await sleep(2500);
+    await typeComment(b, "OTHERTAB" + stamp);
+  } else {
+    await b.goto(`${base}/${WS}/projects/${P}/pages/${PAGE}/`, { waitUntil: "networkidle" });
+    await sleep(3000);
+  }
+  const a = await c.newPage();
+  await a.goto(`${base}/${WS}/projects/${P}/issues/`, { waitUntil: "networkidle" });
+  await sleep(2000);
+  await a.getByRole("button", { name: "Open user menu" }).click();
+  await a.getByText("Sign out", { exact: true }).click();
+  const t0 = Date.now();
+  await b.waitForURL((u) => u.pathname === "/", { timeout: 15000 }).catch(() => {});
+  const left = (Date.now() - t0) / 1000;
+  await sleep(1500);
+  R[name] = {
+    tabBUrl: b.url().replace(base, ""),
+    leftInTime: left <= 3,
+    documentReplaced: replaced,
+    banner: (await b.locator("[role=status]").allInnerTexts()).find(Boolean),
+  };
+  await c.close();
+}
+if (cases.includes("othertab")) await otherTab("othertab", false);
+if (cases.includes("othertabunsaved")) await otherTab("othertabunsaved", true);
+// Ruling 179 (2): page title and body the live server received but has not stored when the user signs out in another tab.
+if (cases.includes("livestore")) {
+  const M = "LIVEBODY" + stamp,
+    T = "LIVETITLE" + stamp,
+    c = await ctx(OWNER, { width: 1440, height: 900 });
+  const a = await c.newPage();
+  await a.goto(`${base}/${WS}/projects/${P}/issues/`, { waitUntil: "networkidle" });
+  await sleep(1500);
+  await a.getByRole("button", { name: "Open user menu" }).click();
+  const b = await c.newPage();
+  await b.goto(`${base}/${WS}/projects/${P}/pages/${PAGE}/`, { waitUntil: "networkidle" });
+  await sleep(3000);
+  const editors = b.locator(".ProseMirror");
+  R.livestore = { editors: await editors.count() };
+  await editors.nth(0).click();
+  await b.keyboard.press("End");
+  await b.keyboard.insertText(" " + T);
+  await editors.nth(1).click();
+  await b.keyboard.press("Control+End");
+  await b.keyboard.insertText(" " + M);
+  await sleep(500);
+  const page = async () => JSON.parse((await send(observer, base, "GET", pagePath)).body);
+  const before = await page();
+  R.livestore.beforeSignOut = {
+    title: (before.name || "").includes(T),
+    body: (before.description_html || "").includes(M),
+  };
+  await a.bringToFront();
+  await a.getByText("Sign out", { exact: true }).click();
+  await sleep(16000);
+  const after = await page();
+  R.livestore.after16s = { title: (after.name || "").includes(T), body: (after.description_html || "").includes(M) };
+  await c.close();
+}
 console.log(JSON.stringify(R, null, 2));
 await browser.close();
 assert.deepEqual(blocked, []);

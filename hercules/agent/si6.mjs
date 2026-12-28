@@ -3,6 +3,7 @@
 /* oxlint-disable no-await-in-loop -- IndexedDB reads must finish before opening the next database. */
 
 // SI-6 across two users, two origins and a persistent browser profile.
+import { execFileSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -177,6 +178,13 @@ async function typeInPage(page, text) {
   await editor.getByText(text, { exact: false }).waitFor();
 }
 
+const failSave = (route) =>
+  route.request().method() === "PATCH" ? route.fulfill({ status: 503, json: {} }) : route.continue();
+const visibility = (value) => {
+  Object.defineProperty(document, "visibilityState", { value, configurable: true });
+  document.dispatchEvent(new Event("visibilitychange"));
+};
+
 let c;
 try {
   c = await open();
@@ -317,6 +325,94 @@ try {
   await bAfter.goto(B + "/", { waitUntil: "networkidle" });
   await sleep(1500);
   check("origin B holds nothing of the owner's for the guest", !(await idb(bAfter, [PRIVATE])).hits.length);
+  // 7. Resume a background tab with a description that still cannot be saved.
+  await signIn(c, A, "owner.w2@hercules.test");
+  const issueId = "25ad202a-c1cd-451d-b77e-489dd45c0f57";
+  const issuePath = `/api/workspaces/${WS}/projects/${projectId}/issues/${issueId}/`;
+  const resumed = `SI6RESUMED${stamp}`;
+  await a.goto(`${A}/${WS}/projects/${projectId}/issues/${issueId}/`, { waitUntil: "networkidle" });
+  const editor = a.locator(".ProseMirror").first();
+  await a.route(A + issuePath, failSave);
+  await editor.click();
+  await a.keyboard.press("Control+End");
+  await a.keyboard.insertText(" " + resumed);
+  await a.getByText("Unsaved", { exact: true }).waitFor();
+  await a.evaluate(visibility, "hidden");
+  await a.evaluate(visibility, "visible");
+  await a.getByText("Unsaved", { exact: true }).waitFor();
+  const keptInMemory =
+    (await editor.innerText()).includes(resumed) &&
+    !(await api(c, A, "GET", issuePath)).body.includes(resumed) &&
+    !(await idb(a, [resumed])).hits.length &&
+    (await a.evaluate(async (marker) => {
+      const text = JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]);
+      const cachesEmpty = (await caches.keys()).length === 0;
+      const workersEmpty = (await navigator.serviceWorker.getRegistrations()).length === 0;
+      return !text.includes(marker) && cachesEmpty && workersEmpty;
+    }, resumed));
+  check("background resume keeps unsaved text in the editor and out of browser storage", keptInMemory);
+  await a.unroute(A + issuePath, failSave);
+  await a.evaluate(visibility, "visible");
+  await a.getByText("Saved", { exact: true }).waitFor();
+  check(
+    "resumed description saves under the owner's session",
+    (await api(c, A, "GET", issuePath)).body.includes(resumed)
+  );
+
+  // 8. Another same-origin tab stores its live changes and leaves when this tab signs out.
+  const sibling = await c.newPage();
+  let opened = false;
+  let closed = false;
+  sibling.on("websocket", (socket) => {
+    if (!socket.url().includes("/live/")) return;
+    opened = true;
+    socket.on("close", () => {
+      closed = true;
+    });
+  });
+  await sibling.goto(pageUrl(A, sharedId), { waitUntil: "networkidle" });
+  await a.getByRole("button", { name: "Open user menu" }).click();
+  const siblingMarker = `SI6SIBLING${stamp}`;
+  await typeInPage(sibling, siblingMarker);
+  await a.bringToFront();
+  const beforeSignOut = new Date().toISOString();
+  const documentStart = await sibling.evaluate(() => performance.timeOrigin);
+  const afterClick = Date.now();
+  await a.getByText("Sign out", { exact: true }).click();
+  await sibling.waitForURL(A + "/?signed_out=other_tab", { timeout: 5000 });
+  const elapsed = Date.now() - afterClick;
+  const replaced = (await sibling.evaluate(() => performance.timeOrigin)) !== documentStart;
+  check(
+    "another tab replaces its document and closes the live socket within 3 seconds",
+    elapsed <= 3000 && opened && closed && replaced,
+    `${elapsed}ms`
+  );
+  if (process.env.MCP_PROJECT) {
+    await sleep(300);
+    const liveLog = execFileSync("docker", ["logs", "--since", beforeSignOut, `${process.env.MCP_PROJECT}-live-1`], {
+      encoding: "utf8",
+    });
+    check(
+      "the live server logged the other tab's socket closing",
+      liveLog
+        .split("\n")
+        .some((line) => line.includes(sharedId) && line.includes("Connection to") && line.includes("closed."))
+    );
+  }
+  const cleared = await sibling.evaluate(
+    async (marker) =>
+      !JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes(marker) &&
+      (await caches.keys()).length === 0 &&
+      (await navigator.serviceWorker.getRegistrations()).length === 0,
+    siblingMarker
+  );
+  check(
+    "the other tab retains no draft in browser storage",
+    cleared && !(await idb(sibling, [siblingMarker])).hits.length
+  );
+  await signIn(c, A, "owner.w2@hercules.test");
+  const savedSibling = await api(c, A, "GET", `/api/workspaces/${WS}/projects/${projectId}/pages/${sharedId}/`);
+  check("the other tab's page was saved while the owner was signed in", savedSibling.body.includes(siblingMarker));
   check("no outside request", blocked.size === 0, [...blocked].slice(0, 3).join(" "));
 } finally {
   await c?.close();

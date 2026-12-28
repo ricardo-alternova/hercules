@@ -5,6 +5,7 @@
  */
 
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { observer } from "mobx-react";
 import { useSearchParams, usePathname } from "next/navigation";
 import useSWR from "swr";
@@ -15,6 +16,7 @@ import { isValidNextPath } from "@plane/utils";
 import { EPageTypes } from "@/helpers/authentication.helper";
 // hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
+import { SessionExpiredDialog } from "@/components/auth-screens/session-expired-dialog";
 import { useUser, useUserProfile, useUserSettings } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
 
@@ -53,6 +55,7 @@ const stepBackFromSignIn = (): boolean => {
 };
 
 export const AuthenticationWrapper = observer(function AuthenticationWrapper(props: TAuthenticationWrapper) {
+  const [leavingSession, setLeavingSession] = useState(false);
   const pathname = usePathname();
   const router = useAppRouter();
   const searchParams = useSearchParams();
@@ -100,6 +103,8 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
 
     return redirectionRoute;
   };
+
+  if (leavingSession) return null;
 
   if ((isUserSWRLoading || isUserLoading || workspacesLoader) && !currentUser?.id)
     return (
@@ -156,7 +161,13 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
 
   if (pageType === EPageTypes.AUTHENTICATED) {
     if (currentUser?.id) {
-      if (currentUserProfile && currentUserProfile?.id && isUserOnboard) return <>{children}</>;
+      if (currentUserProfile && currentUserProfile?.id && isUserOnboard)
+        return (
+          <>
+            {children}
+            <SessionExpiredDialog onLeave={setLeavingSession} />
+          </>
+        );
       else {
         router.replace(`/onboarding`);
         return <></>;
