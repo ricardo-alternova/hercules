@@ -53,6 +53,8 @@ chmod +x setup.sh
 
 `setup.sh` copies each service’s `.env.example` to `.env` (root, `apps/api`, `apps/web`, `apps/admin`, `apps/live`), generates a Django `SECRET_KEY` for the API and object-storage (MinIO) credentials shared by the root and API env files, then enables pnpm through Corepack and runs `pnpm install`. Review those files if you need custom values; the defaults work with the local Docker Compose stack.
 
+Turn off the tools' telemetry and update checks in your shell before you install or build: `export TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 NEXT_TELEMETRY_DISABLED=1 NPM_CONFIG_UPDATE_NOTIFIER=false pnpm_config_update_notifier=false`. Image builds keep Corepack's pnpm in a build cache, so only the first build downloads it.
+
 #### Environment variables
 
 If these are missing or wrong, the API and supporting services fail to connect on first run. Defaults come from `apps/api/.env.example` and `apps/live/.env.example` (copied by `setup.sh`):
@@ -233,7 +235,6 @@ const app = { title: "Hercules" }; // i18n-ignore: product name
 - Put the marker on the same line as the string, or on a comment-only line directly above it.
 - Inside JSX, use `{/* i18n-ignore: <reason> */}`. A bare `//` there is text that shows on screen, and the check ignores it.
 - A marker covers one string. On a line with several strings it covers none, so put the string on its own line.
-
 
 ### Adding new languages
 

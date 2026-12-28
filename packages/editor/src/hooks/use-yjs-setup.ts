@@ -7,8 +7,6 @@
 import { HocuspocusProvider } from "@hocuspocus/provider";
 // react
 import { useCallback, useEffect, useRef, useState } from "react";
-// indexeddb
-import { IndexeddbPersistence } from "y-indexeddb";
 // yjs
 import type * as Y from "yjs";
 // types
@@ -37,9 +35,8 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
   // Current collaboration stage
   const [stage, setStage] = useState<CollabStage>({ kind: "initial" });
 
-  // Cache readiness state
-  const [hasCachedContent, setHasCachedContent] = useState(false);
-  const [isCacheReady, setIsCacheReady] = useState(false);
+  // Whether the Y.Doc holds content yet (from the live server or the fallback binary)
+  const [hasContent, setHasContent] = useState(false);
 
   // Provider and Y.Doc in state (nullable until effect runs)
   const [yjsSession, setYjsSession] = useState<{ provider: HocuspocusProvider; ydoc: Y.Doc } | null>(null);
@@ -274,62 +271,37 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
     };
   }, [docId, serverUrl, authToken]);
 
-  // IndexedDB persistence lifecycle
+  // Observe Y.Doc content changes to update hasContent (server sync or fallback binary)
   useEffect(() => {
     if (!yjsSession) return;
-
-    const idbPersistence = new IndexeddbPersistence(docId, yjsSession.provider.document);
-
-    const onIdbSynced = () => {
-      const yFragment = idbPersistence.doc.getXmlFragment("default");
-      const docLength = yFragment?.length ?? 0;
-      setIsCacheReady(true);
-      setHasCachedContent(docLength > 0);
-    };
-
-    idbPersistence.on("synced", onIdbSynced);
-
-    return () => {
-      idbPersistence.off("synced", onIdbSynced);
-      try {
-        idbPersistence.destroy();
-      } catch (error) {
-        console.error(`Error destroying local provider:`, error);
-      }
-    };
-  }, [docId, yjsSession]);
-
-  // Observe Y.Doc content changes to update hasCachedContent (catches fallback scenario)
-  useEffect(() => {
-    if (!yjsSession || !isCacheReady) return;
 
     const fragment = yjsSession.ydoc.getXmlFragment("default");
     let lastHasContent = false;
 
-    const updateCachedContentFlag = () => {
+    const updateContentFlag = () => {
       const len = fragment?.length ?? 0;
-      const hasContent = len > 0;
+      const fragmentHasContent = len > 0;
 
       // Only update state if the boolean value actually changed
-      if (hasContent !== lastHasContent) {
-        lastHasContent = hasContent;
-        setHasCachedContent(hasContent);
+      if (fragmentHasContent !== lastHasContent) {
+        lastHasContent = fragmentHasContent;
+        setHasContent(fragmentHasContent);
       }
     };
     // Initial check (handles fallback content loaded before this effect runs)
-    updateCachedContentFlag();
+    updateContentFlag();
 
     // Use observeDeep to catch nested changes (keystrokes modify Y.XmlText inside Y.XmlElement)
-    fragment.observeDeep(updateCachedContentFlag);
+    fragment.observeDeep(updateContentFlag);
 
     return () => {
       try {
-        fragment.unobserveDeep(updateCachedContentFlag);
+        fragment.unobserveDeep(updateContentFlag);
       } catch (error) {
         console.error("Error unobserving fragment:", error);
       }
     };
-  }, [yjsSession, isCacheReady]);
+  }, [yjsSession]);
 
   // Notify state changes callback (use ref to avoid dependency on handler)
   const stateChangeCallbackRef = useRef(onStateChange);
@@ -353,7 +325,7 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
   // Derived values for convenience
   const isServerSynced = stage.kind === "synced";
   const isServerDisconnected = stage.kind === "disconnected";
-  const isDocReady = isServerSynced || isServerDisconnected || (isCacheReady && hasCachedContent);
+  const isDocReady = isServerSynced || isServerDisconnected || hasContent;
 
   const signalForcedClose = useCallback((value: boolean) => {
     forcedCloseSignalRef.current = value;
@@ -369,8 +341,7 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
     ydoc: yjsSession.ydoc,
     state: {
       stage,
-      hasCachedContent,
-      isCacheReady,
+      hasContent,
       isServerSynced,
       isServerDisconnected,
       isDocReady,

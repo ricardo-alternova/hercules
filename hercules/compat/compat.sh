@@ -213,7 +213,7 @@ if $source_project_is_fixture; then
             die "MCP workflow failed; inspect $work/mcp.txt"
         cat "$work/mcp.txt"
         source "$compat/../baseline/browser.sh"
-        setup_browser "$work/browser" "$agent/human.mjs" "$agent/stored-urls.txt" > "$work/browser.txt" 2>&1 ||
+        setup_browser "$work/browser" "$agent/human.mjs" "$agent/si6.mjs" "$agent/stored-urls.txt" > "$work/browser.txt" 2>&1 ||
             die "browser setup failed; inspect $work/browser.txt"
         EXIT_PASSWORD=$COMPAT_PASSWORD MCP_PROJECT=$project \
             python3 -I "$agent/exit_flow.py" "$base" > "$work/exit.txt" 2>&1 ||

@@ -691,6 +691,7 @@ import contextlib
 import io
 import os
 import sys
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, sys.argv[1])
@@ -705,7 +706,11 @@ def main(redis, run=lambda *a: None, load=lambda *a: 275):
     sys.argv = ["exit_flow.py", "http://localhost:8488"]
     out = io.StringIO()
     code = 0
-    with contextlib.redirect_stdout(out):
+    browser_env = {"PLAYWRIGHT_BROWSERS_PATH": "/scratch/browser/browsers"}
+    browser_result = X.subprocess.CompletedProcess([], 0, "PASS synthetic SI-6 stub\nSI-6 PASS\n")
+    with (contextlib.redirect_stdout(out),
+          patch.dict(os.environ, browser_env),
+          patch.object(X.subprocess, "run", return_value=browser_result)):
         try:
             X.main()
         except SystemExit as exc:
@@ -2575,6 +2580,33 @@ if [[ -z $paste_missing ]]; then
     pass "every editable editor turns a pasted work-item embed into a link"
 else
     fail "every editable editor turns a pasted work-item embed into a link (missing in:$paste_missing)"
+fi
+
+# W6.1 A, SI-6: nothing keeps page content in IndexedDB, every start deletes what an earlier version left, and
+# sign-out clears the origin's storage. The SI-6 browser case in the EXIT flow proves the behaviour.
+# Tracked and untracked source only: ignored build output (packages/*/dist) is not shipped source.
+indexeddb_users() {
+    git -C "$1" grep -nIl --untracked -e 'y-indexeddb' -e 'IndexeddbPersistence' -- apps packages pnpm-workspace.yaml pnpm-lock.yaml
+}
+if indexeddb_users "$root" > "$tmp/idb.out"; then
+    fail "nothing imports y-indexeddb"
+    head -3 "$tmp/idb.out"
+else
+    pass "nothing imports y-indexeddb"
+fi
+mkdir -p "$tmp/idb-plant/packages/editor"
+git init -q "$tmp/idb-plant"
+printf 'import { IndexeddbPersistence } from "y-indexeddb";\n' > "$tmp/idb-plant/packages/editor/use.ts"
+if indexeddb_users "$tmp/idb-plant" > /dev/null; then
+    pass "y-indexeddb guard detects the planted import"
+else
+    fail "y-indexeddb guard detects the planted import"
+fi
+if grep -Fq 'indexedDB.deleteDatabase(name)' "$root/apps/web/app/entry.client.tsx" &&
+    grep -Fq "response[\"Clear-Site-Data\"] = '\"storage\"'" "$root/apps/api/plane/authentication/views/app/signout.py"; then
+    pass "web start deletes leftover databases and sign-out clears site storage"
+else
+    fail "web start deletes leftover databases and sign-out clears site storage"
 fi
 
 exit $result

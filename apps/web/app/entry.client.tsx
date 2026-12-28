@@ -14,6 +14,13 @@ import { isStaleAssetErrorMessage, recoverFromStaleAsset } from "@/lib/stale-ass
 
 void polyfills;
 
+// Hercules keeps nothing in IndexedDB. Earlier versions cached every opened page there, so delete
+// whatever this origin still holds on every start, including the start that follows sign-out (SI-6).
+void globalThis.indexedDB
+  ?.databases?.()
+  .then((databases) => databases.forEach(({ name }) => name && indexedDB.deleteDatabase(name)))
+  .catch(() => {});
+
 // Production-only: in dev these errors come from the dev server itself (restarts,
 // stale optimized deps) and auto-reloading would mask them.
 if (import.meta.env.PROD) {
@@ -38,7 +45,7 @@ if (import.meta.env.PROD) {
 // clearing it.
 void initPromise
   .catch(() => {})
-  .then(() => {
+  .then(() =>
     startTransition(() => {
       hydrateRoot(
         document,
@@ -46,5 +53,5 @@ void initPromise
           <HydratedRouter />
         </StrictMode>
       );
-    });
-  });
+    })
+  );

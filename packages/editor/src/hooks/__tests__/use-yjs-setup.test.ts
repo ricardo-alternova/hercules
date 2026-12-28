@@ -49,14 +49,6 @@ vi.mock("@hocuspocus/provider", async () => {
   };
 });
 
-vi.mock("y-indexeddb", () => ({
-  IndexeddbPersistence: class {
-    on = vi.fn();
-    off = vi.fn();
-    destroy = vi.fn();
-  },
-}));
-
 let root: Root;
 let container: HTMLDivElement;
 let session: ReturnType<typeof useYjsSetup>;

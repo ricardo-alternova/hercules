@@ -32,6 +32,13 @@ type Props = {
   state?: TCollabValue["state"];
 };
 
+const handleContainerMouseLeave = () => {
+  const dragHandleElement = document.querySelector("#editor-side-menu");
+  if (!dragHandleElement?.classList.contains("side-menu-hidden")) {
+    dragHandleElement?.classList.add("side-menu-hidden");
+  }
+};
+
 export function EditorContainer(props: Props) {
   const { children, displayConfig, editor, editorContainerClassName, id, isTouchDevice, provider, state } = props;
   // refs
@@ -85,9 +92,9 @@ export function EditorContainer(props: Props) {
 
     if (nodeId && !hasScrolledOnce.current) {
       if (provider && state) {
-        const { hasCachedContent } = state;
-        // If the provider is synced or the cached content is available and the server is disconnected, scroll to the node
-        if (hasCachedContent) {
+        const { hasContent } = state;
+        // If the document already has content, scroll to the node
+        if (hasContent) {
           const hasScrolled = handleSynced();
           if (!hasScrolled) {
             provider.on("synced", handleSynced);
@@ -153,15 +160,9 @@ export function EditorContainer(props: Props) {
     }
   };
 
-  const handleContainerMouseLeave = () => {
-    const dragHandleElement = document.querySelector("#editor-side-menu");
-    if (!dragHandleElement?.classList.contains("side-menu-hidden")) {
-      dragHandleElement?.classList.add("side-menu-hidden");
-    }
-  };
-
   return (
     <>
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- The editor already handles keyboard input. This outer handler only maps blank-space pointer clicks to the document end. */}
       <div
         ref={containerRef}
         id={`editor-container-${id}`}

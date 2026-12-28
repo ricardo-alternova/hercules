@@ -13,6 +13,13 @@ from plane.authentication.utils.host import user_ip, base_host
 from plane.db.models import User
 
 
+def signed_out(request):
+    # Clear this origin's storage (IndexedDB, localStorage, service workers) so nothing private stays behind (SI-6).
+    response = HttpResponseRedirect(base_host(request=request, is_app=True))
+    response["Clear-Site-Data"] = '"storage"'
+    return response
+
+
 class SignOutAuthEndpoint(View):
     def post(self, request):
         # Get user
@@ -23,6 +30,6 @@ class SignOutAuthEndpoint(View):
             user.save()
             # Log the user out
             logout(request)
-            return HttpResponseRedirect(base_host(request=request, is_app=True))
+            return signed_out(request)
         except Exception:
-            return HttpResponseRedirect(base_host(request=request, is_app=True))
+            return signed_out(request)

@@ -94,9 +94,9 @@ function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorPro
     containerClassName,
   });
 
-  // Show loader ONLY when cache is known empty and server hasn't synced yet
-  const shouldShowSyncLoader = state.isCacheReady && !state.hasCachedContent && !state.isServerSynced;
-  const shouldWaitForFallbackBinary = isFetchingFallbackBinary && !state.hasCachedContent && state.isServerDisconnected;
+  // Show the loader until the document has content or the server has synced
+  const shouldShowSyncLoader = !state.hasContent && !state.isServerSynced;
+  const shouldWaitForFallbackBinary = isFetchingFallbackBinary && !state.hasContent && state.isServerDisconnected;
   const isLoading = shouldShowSyncLoader || shouldWaitForFallbackBinary;
 
   // Gate content rendering on isDocReady to prevent empty editor flash

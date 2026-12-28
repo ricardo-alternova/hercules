@@ -24,6 +24,14 @@ A bounded poll loop takes its interval as a parameter (see `hercules/fixture/see
 - **Testing**: All features require unit tests, use existing test framework per package
 - **Components**: Primitives come from the published `@makeplane/propel` npm package (`@makeplane/propel/components/*`, `elements/*`, `icons`); composite/app-specific components live in `@plane/blocks` (`packages/blocks`, subpath imports only, e.g. `@plane/blocks/toast`)
 
+## Hercules rules
+
+- **Local tools**: set `TURBO_TELEMETRY_DISABLED=1`, `DO_NOT_TRACK=1`, `NEXT_TELEMETRY_DISABLED=1`, `NPM_CONFIG_UPDATE_NOTIFIER=false` and `pnpm_config_update_notifier=false` for every local tool and the gate. The image Dockerfiles keep Corepack's pnpm in a BuildKit cache (`COREPACK_HOME=/corepack`), so image builds after the first fetch nothing for it.
+- **Browser storage**: Hercules keeps no page content in the browser: no IndexedDB, no service-worker caches. The web app deletes every IndexedDB database at start and sign-out sends `Clear-Site-Data: "storage"` (SI-6).
+- **Work-item embeds**: while Plane v1.5.3 is the restore fallback, embeds are rendered and kept but never created, because Plane's editors drop them. Validate embed attributes only through `isResolvableWorkItemEmbed` in `@plane/utils`.
+- **Responsive defaults and overlays**: a default that depends on the window width never writes a stored preference; only the person's own toggle does. An overlay that covers content makes that content inert, moves focus into the overlay and returns it to the opener, or to a fallback when the opener is gone.
+- **Known failures**: a commit that removes code retires the entries it resolves in `hercules/checks/known-failures.txt`, one per occurrence.
+
 ## Backend dependencies (uv)
 
 `apps/api` dependencies are managed with [uv](https://docs.astral.sh/uv/): declared in `apps/api/pyproject.toml`, pinned in `apps/api/uv.lock` (commit both). Groups: `dev` and `test` (installed by default; they use `psycopg-binary`), `production` (gunicorn + the source-built `psycopg-c`; production image and migration-check only). Lint config lives in `apps/api/ruff.toml`.

@@ -291,6 +291,14 @@ def main():
                   f"MCP idempotency records project to {projection / 2**20:.2f} MiB for 4 agents at 60/min "
                   "for 24 h, limit 256 MiB: product change in apps/api/plane/mcp/idempotency.py; "
                   "do not raise the limit without a ruling")
+        step("SI-6 private state across two people, two origins and a restart")
+        si6_script = Path(os.environ["PLAYWRIGHT_BROWSERS_PATH"]).parent / "si6.mjs"
+        si6 = subprocess.run(["node", str(si6_script), base], stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, text=True, timeout=150)
+        print(si6.stdout, end="", flush=True)
+        F.require(si6.returncode == 0 and si6.stdout.rstrip().endswith("\nSI-6 PASS"),
+                  "SI-6 browser checks failed; see output above")
+        passed()
     except (F.FlowError, OSError, KeyError, ValueError, TypeError, StopIteration, subprocess.SubprocessError) as exc:
         reason = str(exc) if isinstance(exc, F.FlowError) else f"{type(exc).__name__} {exc}"[:200]
         sys.exit(f"EXIT FAIL ({current}: {reason})")

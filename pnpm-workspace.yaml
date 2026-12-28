@@ -181,7 +181,6 @@ catalog:
   "vitest": "^4.1.12"
   "winston": "^3.17.0"
   "ws": "8.23.0"
-  "y-indexeddb": "^9.0.12"
   "y-protocols": "^1.0.6"
   "yjs": "^13.6.20"
   # CVE-2023-54404 (unbounded array-issue allocation) is fixed only in 4.6.6; 3.x has no fix.
