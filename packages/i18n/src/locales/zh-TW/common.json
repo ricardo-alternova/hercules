@@ -682,7 +682,23 @@
       "invite_sign_up": "建立帳號，開始與團隊一起管理工作。",
       "invite_sign_in": "登入，開始與團隊一起管理工作。",
       "oauth_sign_in": "使用 {provider} 登入",
-      "oauth_sign_up": "使用 {provider} 註冊"
+      "oauth_sign_up": "使用 {provider} 註冊",
+      "install": {
+        "menu": "安裝應用程式",
+        "title": "安裝 Hercules",
+        "description": "從主畫面、Dock 或應用程式清單在獨立視窗中開啟 Hercules。使用時仍需連線至你的伺服器。",
+        "chrome_desktop_title": "電腦上的 Chrome 或 Edge",
+        "chrome_desktop_steps": "在網址列或瀏覽器選單中選取「安裝」。",
+        "android_title": "Android 上的 Chrome 或 Edge",
+        "android_steps": "開啟瀏覽器選單，選取「新增至主畫面」或「安裝應用程式」。",
+        "ios_title": "iPhone 或 iPad 上的 Safari",
+        "ios_steps": "點一下「分享」，再選取「加入主畫面」。",
+        "macos_title": "Mac 上的 Safari",
+        "macos_steps": "選擇「檔案」，再選擇「加入 Dock」。",
+        "firefox_android_title": "Android 上的 Firefox",
+        "firefox_android_steps": "開啟瀏覽器選單，選取「新增至主畫面」。",
+        "other": "其他瀏覽器（例如電腦上的 Firefox）無法安裝應用程式。你仍可在分頁中使用 Hercules。"
+      }
     },
     "admin": {
       "open": "開啟 Hercules",

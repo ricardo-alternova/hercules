@@ -682,7 +682,23 @@
       "invite_sign_up": "创建账号，开始和团队一起管理工作。",
       "invite_sign_in": "登录，开始和团队一起管理工作。",
       "oauth_sign_in": "使用 {provider} 登录",
-      "oauth_sign_up": "使用 {provider} 注册"
+      "oauth_sign_up": "使用 {provider} 注册",
+      "install": {
+        "menu": "安装应用",
+        "title": "安装 Hercules",
+        "description": "从主屏幕、程序坞或应用列表在独立窗口中打开 Hercules。使用时仍需连接到你的服务器。",
+        "chrome_desktop_title": "电脑上的 Chrome 或 Edge",
+        "chrome_desktop_steps": "在地址栏或浏览器菜单中选择“安装”。",
+        "android_title": "Android 上的 Chrome 或 Edge",
+        "android_steps": "打开浏览器菜单，选择“添加到主屏幕”或“安装应用”。",
+        "ios_title": "iPhone 或 iPad 上的 Safari",
+        "ios_steps": "轻点“分享”，然后选择“添加到主屏幕”。",
+        "macos_title": "Mac 上的 Safari",
+        "macos_steps": "选择“文件”，然后选择“添加到程序坞”。",
+        "firefox_android_title": "Android 上的 Firefox",
+        "firefox_android_steps": "打开浏览器菜单，选择“添加到主屏幕”。",
+        "other": "其他浏览器（如电脑上的 Firefox）无法安装应用。你仍可在标签页中使用 Hercules。"
+      }
     },
     "admin": {
       "open": "打开 Hercules",

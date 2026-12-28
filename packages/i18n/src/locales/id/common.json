@@ -682,7 +682,23 @@
       "invite_sign_up": "Buat akun untuk mulai mengelola pekerjaan bersama tim Anda.",
       "invite_sign_in": "Masuk untuk mulai mengelola pekerjaan bersama tim Anda.",
       "oauth_sign_in": "Masuk dengan {provider}",
-      "oauth_sign_up": "Daftar dengan {provider}"
+      "oauth_sign_up": "Daftar dengan {provider}",
+      "install": {
+        "menu": "Instal aplikasi",
+        "title": "Instal Hercules",
+        "description": "Buka Hercules di jendela tersendiri dari layar utama, Dock, atau daftar aplikasi. Aplikasi tetap memerlukan koneksi ke server Anda.",
+        "chrome_desktop_title": "Chrome atau Edge di komputer",
+        "chrome_desktop_steps": "Pilih Instal di kolom alamat atau di menu browser.",
+        "android_title": "Chrome atau Edge di Android",
+        "android_steps": "Buka menu browser dan pilih Tambahkan ke layar utama atau Instal aplikasi.",
+        "ios_title": "Safari di iPhone atau iPad",
+        "ios_steps": "Ketuk Bagikan, lalu Tambahkan ke Layar Utama.",
+        "macos_title": "Safari di Mac",
+        "macos_steps": "Pilih File, lalu Tambahkan ke Dock.",
+        "firefox_android_title": "Firefox di Android",
+        "firefox_android_steps": "Buka menu browser dan pilih Tambahkan ke layar utama.",
+        "other": "Browser lain, seperti Firefox di komputer, tidak dapat menginstal aplikasi. Anda tetap dapat menggunakan Hercules di tab."
+      }
     },
     "admin": {
       "open": "Buka Hercules",

@@ -682,7 +682,23 @@
       "invite_sign_up": "Vytvořte si účet a začněte řídit práci se svým týmem.",
       "invite_sign_in": "Přihlaste se a začněte řídit práci se svým týmem.",
       "oauth_sign_in": "Přihlásit se přes {provider}",
-      "oauth_sign_up": "Zaregistrovat se přes {provider}"
+      "oauth_sign_up": "Zaregistrovat se přes {provider}",
+      "install": {
+        "menu": "Nainstalovat aplikaci",
+        "title": "Nainstalovat Hercules",
+        "description": "Otevírejte Hercules v samostatném okně z plochy, Docku nebo seznamu aplikací. Aplikace stále potřebuje připojení k serveru.",
+        "chrome_desktop_title": "Chrome nebo Edge v počítači",
+        "chrome_desktop_steps": "V adresním řádku nebo v nabídce prohlížeče vyberte Instalovat.",
+        "android_title": "Chrome nebo Edge v Androidu",
+        "android_steps": "Otevřete nabídku prohlížeče a vyberte Přidat na plochu nebo Nainstalovat aplikaci.",
+        "ios_title": "Safari na iPhonu nebo iPadu",
+        "ios_steps": "Klepněte na Sdílet a potom na Přidat na plochu.",
+        "macos_title": "Safari na Macu",
+        "macos_steps": "Zvolte Soubor a potom Přidat do Docku.",
+        "firefox_android_title": "Firefox v Androidu",
+        "firefox_android_steps": "Otevřete nabídku prohlížeče a vyberte Přidat na plochu.",
+        "other": "Jiné prohlížeče, například Firefox v počítači, instalaci aplikací nepodporují. Hercules můžete dál používat na kartě."
+      }
     },
     "admin": {
       "open": "Otevřít Hercules",

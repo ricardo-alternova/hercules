@@ -682,7 +682,23 @@
       "invite_sign_up": "Creează un cont ca să începi să gestionezi munca împreună cu echipa ta.",
       "invite_sign_in": "Autentifică-te ca să începi să gestionezi munca împreună cu echipa ta.",
       "oauth_sign_in": "Autentificare cu {provider}",
-      "oauth_sign_up": "Înregistrare cu {provider}"
+      "oauth_sign_up": "Înregistrare cu {provider}",
+      "install": {
+        "menu": "Instalează aplicația",
+        "title": "Instalează Hercules",
+        "description": "Deschide Hercules într-o fereastră proprie din ecranul de pornire, Dock sau lista de aplicații. Ai în continuare nevoie de o conexiune la server.",
+        "chrome_desktop_title": "Chrome sau Edge pe computer",
+        "chrome_desktop_steps": "Selectează Instalează în bara de adrese sau în meniul browserului.",
+        "android_title": "Chrome sau Edge pe Android",
+        "android_steps": "Deschide meniul browserului și alege Adaugă pe ecranul de pornire sau Instalează aplicația.",
+        "ios_title": "Safari pe iPhone sau iPad",
+        "ios_steps": "Atinge Partajează, apoi Adaugă pe ecranul principal.",
+        "macos_title": "Safari pe Mac",
+        "macos_steps": "Alege Fișier, apoi Adaugă în Dock.",
+        "firefox_android_title": "Firefox pe Android",
+        "firefox_android_steps": "Deschide meniul browserului și alege Adaugă pe ecranul de pornire.",
+        "other": "Alte browsere, precum Firefox pe computer, nu pot instala aplicații. Poți folosi în continuare Hercules într-o filă."
+      }
     },
     "admin": {
       "open": "Deschide Hercules",

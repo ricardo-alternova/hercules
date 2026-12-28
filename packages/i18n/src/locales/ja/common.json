@@ -682,7 +682,23 @@
       "invite_sign_up": "アカウントを作成して、チームで作業の管理を始めましょう。",
       "invite_sign_in": "ログインして、チームで作業の管理を始めましょう。",
       "oauth_sign_in": "{provider}でサインイン",
-      "oauth_sign_up": "{provider}でサインアップ"
+      "oauth_sign_up": "{provider}でサインアップ",
+      "install": {
+        "menu": "アプリをインストール",
+        "title": "Hercules をインストール",
+        "description": "ホーム画面、Dock、またはアプリ一覧から Hercules を専用ウィンドウで開けます。利用には引き続きサーバーへの接続が必要です。",
+        "chrome_desktop_title": "パソコンの Chrome または Edge",
+        "chrome_desktop_steps": "アドレスバーまたはブラウザーのメニューで「インストール」を選びます。",
+        "android_title": "Android の Chrome または Edge",
+        "android_steps": "ブラウザーのメニューを開き、「ホーム画面に追加」または「アプリをインストール」を選びます。",
+        "ios_title": "iPhone または iPad の Safari",
+        "ios_steps": "「共有」をタップし、「ホーム画面に追加」を選びます。",
+        "macos_title": "Mac の Safari",
+        "macos_steps": "「ファイル」から「Dock に追加」を選びます。",
+        "firefox_android_title": "Android の Firefox",
+        "firefox_android_steps": "ブラウザーのメニューを開き、「ホーム画面に追加」を選びます。",
+        "other": "パソコンの Firefox など、一部のブラウザーではアプリをインストールできません。Hercules は引き続きタブで利用できます。"
+      }
     },
     "admin": {
       "open": "Hercules を開く",

@@ -682,7 +682,23 @@
       "invite_sign_up": "Crea una cuenta para empezar a gestionar el trabajo con tu equipo.",
       "invite_sign_in": "Inicia sesión para empezar a gestionar el trabajo con tu equipo.",
       "oauth_sign_in": "Iniciar sesión con {provider}",
-      "oauth_sign_up": "Registrarse con {provider}"
+      "oauth_sign_up": "Registrarse con {provider}",
+      "install": {
+        "menu": "Instalar aplicación",
+        "title": "Instalar Hercules",
+        "description": "Abre Hercules en su propia ventana desde la pantalla de inicio, el dock o la lista de aplicaciones. Sigue haciendo falta una conexión con tu servidor.",
+        "chrome_desktop_title": "Chrome o Edge en un ordenador",
+        "chrome_desktop_steps": "Selecciona Instalar en la barra de direcciones o en el menú del navegador.",
+        "android_title": "Chrome o Edge en Android",
+        "android_steps": "Abre el menú del navegador y elige Añadir a pantalla de inicio o Instalar aplicación.",
+        "ios_title": "Safari en iPhone o iPad",
+        "ios_steps": "Toca Compartir y luego Añadir a pantalla de inicio.",
+        "macos_title": "Safari en Mac",
+        "macos_steps": "Selecciona Archivo y luego Añadir al Dock.",
+        "firefox_android_title": "Firefox en Android",
+        "firefox_android_steps": "Abre el menú del navegador y elige Añadir a pantalla de inicio.",
+        "other": "Otros navegadores, como Firefox en un ordenador, no permiten instalar aplicaciones. Puedes seguir usando Hercules en una pestaña."
+      }
     },
     "admin": {
       "open": "Abrir Hercules",

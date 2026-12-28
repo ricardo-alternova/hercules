@@ -682,7 +682,23 @@
       "invite_sign_up": "Tạo tài khoản để bắt đầu quản lý công việc cùng nhóm của bạn.",
       "invite_sign_in": "Đăng nhập để bắt đầu quản lý công việc cùng nhóm của bạn.",
       "oauth_sign_in": "Đăng nhập bằng {provider}",
-      "oauth_sign_up": "Đăng ký bằng {provider}"
+      "oauth_sign_up": "Đăng ký bằng {provider}",
+      "install": {
+        "menu": "Cài đặt ứng dụng",
+        "title": "Cài đặt Hercules",
+        "description": "Mở Hercules trong cửa sổ riêng từ màn hình chính, Dock hoặc danh sách ứng dụng. Bạn vẫn cần kết nối với máy chủ của mình.",
+        "chrome_desktop_title": "Chrome hoặc Edge trên máy tính",
+        "chrome_desktop_steps": "Chọn Cài đặt trên thanh địa chỉ hoặc trong trình đơn của trình duyệt.",
+        "android_title": "Chrome hoặc Edge trên Android",
+        "android_steps": "Mở trình đơn của trình duyệt và chọn Thêm vào màn hình chính hoặc Cài đặt ứng dụng.",
+        "ios_title": "Safari trên iPhone hoặc iPad",
+        "ios_steps": "Chạm vào Chia sẻ, sau đó chọn Thêm vào màn hình chính.",
+        "macos_title": "Safari trên Mac",
+        "macos_steps": "Chọn Tệp, sau đó chọn Thêm vào Dock.",
+        "firefox_android_title": "Firefox trên Android",
+        "firefox_android_steps": "Mở trình đơn của trình duyệt và chọn Thêm vào màn hình chính.",
+        "other": "Các trình duyệt khác, như Firefox trên máy tính, không thể cài đặt ứng dụng. Bạn vẫn có thể dùng Hercules trong một thẻ."
+      }
     },
     "admin": {
       "open": "Mở Hercules",

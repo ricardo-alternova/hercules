@@ -682,7 +682,23 @@
       "invite_sign_up": "Create an account to start managing work with your team.",
       "invite_sign_in": "Sign in to start managing work with your team.",
       "oauth_sign_in": "Sign in with {provider}",
-      "oauth_sign_up": "Sign up with {provider}"
+      "oauth_sign_up": "Sign up with {provider}",
+      "install": {
+        "menu": "Install app",
+        "title": "Install Hercules",
+        "description": "Open Hercules in its own window from your home screen, dock or app list. It still needs a connection to your server.",
+        "chrome_desktop_title": "Chrome or Edge on a computer",
+        "chrome_desktop_steps": "Select Install in the address bar or in the browser menu.",
+        "android_title": "Chrome or Edge on Android",
+        "android_steps": "Open the browser menu and choose Add to home screen or Install app.",
+        "ios_title": "Safari on iPhone or iPad",
+        "ios_steps": "Tap Share, then Add to Home Screen.",
+        "macos_title": "Safari on a Mac",
+        "macos_steps": "Choose File, then Add to Dock.",
+        "firefox_android_title": "Firefox on Android",
+        "firefox_android_steps": "Open the browser menu and choose Add to Home screen.",
+        "other": "Other browsers, such as Firefox on a computer, can't install apps. You can keep using Hercules in a tab."
+      }
     },
     "admin": {
       "open": "Open Hercules",

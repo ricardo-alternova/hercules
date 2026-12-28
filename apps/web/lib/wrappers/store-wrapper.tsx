@@ -10,6 +10,7 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { useTheme } from "next-themes";
 // helpers
+import { THEME_COLOR } from "@plane/constants";
 import { applyCustomTheme, clearCustomTheme } from "@plane/utils";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
@@ -23,7 +24,7 @@ type TStoreWrapper = {
 function StoreWrapper(props: TStoreWrapper) {
   const { children } = props;
   // theme
-  const { setTheme } = useTheme();
+  const { setTheme, resolvedTheme } = useTheme();
   // router
   const params = useParams();
   // store hooks
@@ -102,6 +103,13 @@ function StoreWrapper(props: TStoreWrapper) {
     // Update previous theme for next comparison
     previousThemeRef.current = currentTheme;
   }, [userProfile?.theme]);
+
+  // The status bar and an installed app's title bar follow the theme in use, not only the system setting.
+  useEffect(() => {
+    const custom = userProfile?.theme?.theme === "custom" ? userProfile.theme.background : undefined;
+    const color = custom || (resolvedTheme?.startsWith("dark") ? THEME_COLOR.dark : THEME_COLOR.light);
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute("content", color));
+  }, [resolvedTheme, userProfile?.theme]);
 
   useEffect(() => {
     if (!params) return;

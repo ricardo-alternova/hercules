@@ -2609,4 +2609,40 @@ else
     fail "web start deletes leftover databases and sign-out clears site storage"
 fi
 
+# W6.1 B: install surfaces. Manifests with id and scope in the canvas colour, the service worker that only removes
+# itself and its caches, one viewport meta per app, theme-color for light and dark, and no app HTML for missing files.
+if python3 - "$root" <<'PY_INSTALL'
+import json
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+light, dark = re.search(r'THEME_COLOR = \{ light: "(#[0-9a-f]{6})", dark: "(#[0-9a-f]{6})" \}',
+                        (root / "packages/constants/src/metadata.ts").read_text()).groups()
+for app, path in (("web", "/"), ("admin", "/god-mode/")):
+    manifest = json.loads((root / "apps" / app / "public/site.webmanifest.json").read_text())
+    assert (manifest["id"], manifest["start_url"], manifest["scope"]) == (path, path, path), app
+    assert manifest["theme_color"] == manifest["background_color"] == light, app
+    root_tsx = (root / "apps" / app / "app/root.tsx").read_text()
+    for value, scheme in (("light", "light"), ("dark", "dark")):
+        meta = f'<meta name="theme-color" content={{THEME_COLOR.{value}}} media="(prefers-color-scheme: {scheme})" />'
+        assert meta in root_tsx, (app, scheme)
+    viewports = [f for f in (root / "apps" / app / "app").rglob("*.tsx") if re.search(r"name[=:] *\"viewport\"", f.read_text())]
+    assert viewports == [root / "apps" / app / "app/root.tsx"], (app, viewports)
+public = root / "apps/web/public"
+worker = (public / "sw.js").read_text()
+assert "self.registration.unregister()" in worker and "caches.delete(key)" in worker, "sw.js"
+assert not re.search(r'addEventListener\("fetch"|importScripts|precache', worker), "sw.js serves or imports"
+assert not list(public.glob("workbox-*")) and not (public / "sw.js.map").exists(), "workbox files"
+caddy = (root / "apps/web/caddy/Caddyfile").read_text()
+assert caddy.index("@missing_file {") < caddy.index("try_files {path} /index.html"), "Caddy missing-file rule"
+assert "path *.json *.js *.map *.ico *.txt *.xml *.webmanifest" in caddy, "Caddy missing-file paths"
+PY_INSTALL
+then
+    pass "install surfaces: manifests, unregistering service worker, one viewport, theme-color, missing files"
+else
+    fail "install surfaces: manifests, unregistering service worker, one viewport, theme-color, missing files"
+fi
+
 exit $result

@@ -682,7 +682,23 @@
       "invite_sign_up": "Utwórz konto, aby zacząć zarządzać pracą z zespołem.",
       "invite_sign_in": "Zaloguj się, aby zacząć zarządzać pracą z zespołem.",
       "oauth_sign_in": "Zaloguj się przez {provider}",
-      "oauth_sign_up": "Zarejestruj się przez {provider}"
+      "oauth_sign_up": "Zarejestruj się przez {provider}",
+      "install": {
+        "menu": "Zainstaluj aplikację",
+        "title": "Zainstaluj Hercules",
+        "description": "Otwieraj Hercules w osobnym oknie z ekranu głównego, Docka lub listy aplikacji. Nadal potrzebne jest połączenie z serwerem.",
+        "chrome_desktop_title": "Chrome lub Edge na komputerze",
+        "chrome_desktop_steps": "Wybierz Zainstaluj na pasku adresu lub w menu przeglądarki.",
+        "android_title": "Chrome lub Edge na Androidzie",
+        "android_steps": "Otwórz menu przeglądarki i wybierz Dodaj do ekranu głównego lub Zainstaluj aplikację.",
+        "ios_title": "Safari na iPhonie lub iPadzie",
+        "ios_steps": "Stuknij Udostępnij, a potem Do ekranu początkowego.",
+        "macos_title": "Safari na Macu",
+        "macos_steps": "Wybierz Plik, a następnie Dodaj do Docka.",
+        "firefox_android_title": "Firefox na Androidzie",
+        "firefox_android_steps": "Otwórz menu przeglądarki i wybierz Dodaj do ekranu głównego.",
+        "other": "Inne przeglądarki, na przykład Firefox na komputerze, nie pozwalają instalować aplikacji. Nadal możesz używać Hercules na karcie."
+      }
     },
     "admin": {
       "open": "Otwórz Hercules",

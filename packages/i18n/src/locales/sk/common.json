@@ -682,7 +682,23 @@
       "invite_sign_up": "Vytvorte si účet a začnite riadiť prácu so svojím tímom.",
       "invite_sign_in": "Prihláste sa a začnite riadiť prácu so svojím tímom.",
       "oauth_sign_in": "Prihlásiť sa cez {provider}",
-      "oauth_sign_up": "Zaregistrovať sa cez {provider}"
+      "oauth_sign_up": "Zaregistrovať sa cez {provider}",
+      "install": {
+        "menu": "Nainštalovať aplikáciu",
+        "title": "Nainštalovať Hercules",
+        "description": "Otvárajte Hercules v samostatnom okne z domovskej obrazovky, Docku alebo zoznamu aplikácií. Naďalej potrebujete pripojenie k serveru.",
+        "chrome_desktop_title": "Chrome alebo Edge v počítači",
+        "chrome_desktop_steps": "V paneli s adresou alebo v ponuke prehliadača vyberte Inštalovať.",
+        "android_title": "Chrome alebo Edge v Androide",
+        "android_steps": "Otvorte ponuku prehliadača a vyberte Pridať na plochu alebo Nainštalovať aplikáciu.",
+        "ios_title": "Safari na iPhone alebo iPade",
+        "ios_steps": "Ťuknite na Zdieľať a potom na Pridať na plochu.",
+        "macos_title": "Safari na Macu",
+        "macos_steps": "Vyberte Súbor a potom Pridať do Docku.",
+        "firefox_android_title": "Firefox v Androide",
+        "firefox_android_steps": "Otvorte ponuku prehliadača a vyberte Pridať na plochu.",
+        "other": "Iné prehliadače, napríklad Firefox v počítači, neumožňujú inštalovať aplikácie. Hercules môžete naďalej používať na karte."
+      }
     },
     "admin": {
       "open": "Otvoriť Hercules",

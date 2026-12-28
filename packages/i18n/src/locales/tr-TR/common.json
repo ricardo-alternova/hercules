@@ -682,7 +682,23 @@
       "invite_sign_up": "Ekibinizle işleri yönetmeye başlamak için bir hesap oluşturun.",
       "invite_sign_in": "Ekibinizle işleri yönetmeye başlamak için giriş yapın.",
       "oauth_sign_in": "{provider} ile giriş yap",
-      "oauth_sign_up": "{provider} ile kaydol"
+      "oauth_sign_up": "{provider} ile kaydol",
+      "install": {
+        "menu": "Uygulamayı yükle",
+        "title": "Hercules’i yükle",
+        "description": "Hercules’i ana ekrandan, Dock’tan veya uygulama listesinden kendi penceresinde açın. Sunucunuza bağlanmanız yine de gerekir.",
+        "chrome_desktop_title": "Bilgisayarda Chrome veya Edge",
+        "chrome_desktop_steps": "Adres çubuğundan veya tarayıcı menüsünden Yükle’yi seçin.",
+        "android_title": "Android’de Chrome veya Edge",
+        "android_steps": "Tarayıcı menüsünü açıp Ana ekrana ekle veya Uygulamayı yükle’yi seçin.",
+        "ios_title": "iPhone veya iPad’de Safari",
+        "ios_steps": "Paylaş’a, ardından Ana Ekrana Ekle’ye dokunun.",
+        "macos_title": "Mac’te Safari",
+        "macos_steps": "Dosya’yı ve ardından Dock’a Ekle’yi seçin.",
+        "firefox_android_title": "Android’de Firefox",
+        "firefox_android_steps": "Tarayıcı menüsünü açıp Ana ekrana ekle’yi seçin.",
+        "other": "Bilgisayardaki Firefox gibi diğer tarayıcılar uygulama yükleyemez. Hercules’i bir sekmede kullanmaya devam edebilirsiniz."
+      }
     },
     "admin": {
       "open": "Hercules’u aç",

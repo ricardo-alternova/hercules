@@ -682,7 +682,23 @@
       "invite_sign_up": "Crea un account per iniziare a gestire il lavoro con il tuo team.",
       "invite_sign_in": "Accedi per iniziare a gestire il lavoro con il tuo team.",
       "oauth_sign_in": "Accedi con {provider}",
-      "oauth_sign_up": "Registrati con {provider}"
+      "oauth_sign_up": "Registrati con {provider}",
+      "install": {
+        "menu": "Installa l’app",
+        "title": "Installa Hercules",
+        "description": "Apri Hercules in una finestra dedicata dalla schermata Home, dal Dock o dall’elenco delle app. Serve comunque una connessione al tuo server.",
+        "chrome_desktop_title": "Chrome o Edge su computer",
+        "chrome_desktop_steps": "Seleziona Installa nella barra degli indirizzi o nel menu del browser.",
+        "android_title": "Chrome o Edge su Android",
+        "android_steps": "Apri il menu del browser e scegli Aggiungi a schermata Home o Installa app.",
+        "ios_title": "Safari su iPhone o iPad",
+        "ios_steps": "Tocca Condividi, poi Aggiungi alla schermata Home.",
+        "macos_title": "Safari su Mac",
+        "macos_steps": "Scegli File, poi Aggiungi al Dock.",
+        "firefox_android_title": "Firefox su Android",
+        "firefox_android_steps": "Apri il menu del browser e scegli Aggiungi a schermata Home.",
+        "other": "Altri browser, come Firefox su computer, non consentono di installare app. Puoi continuare a usare Hercules in una scheda."
+      }
     },
     "admin": {
       "open": "Apri Hercules",

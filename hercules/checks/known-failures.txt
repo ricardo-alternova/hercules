@@ -20,7 +20,6 @@ semgrep javascript.browser.security.insecure-innerhtml packages/utils/src/editor
 semgrep javascript.lang.best-practice.javascript-alert packages/editor/src/extensions/custom-image/components/uploader.tsx
 semgrep javascript.lang.best-practice.javascript-alert packages/editor/src/extensions/custom-image/extension.tsx
 semgrep javascript.lang.best-practice.javascript-confirm apps/web/hooks/use-reload-confirmation.tsx
-semgrep javascript.lang.correctness.no-stringify-keys apps/web/public/workbox-9f2f79cf.js
 semgrep javascript.lang.correctness.no-stringify-keys apps/web/store/favorite.store.ts
 semgrep javascript.lang.correctness.no-stringify-keys apps/web/store/favorite.store.ts
 semgrep javascript.lang.correctness.no-stringify-keys apps/web/store/favorite.store.ts
@@ -35,7 +34,6 @@ semgrep javascript.lang.security.audit.detect-non-literal-regexp packages/editor
 semgrep javascript.lang.security.audit.detect-non-literal-regexp packages/editor/src/helpers/find-suggestion-match.ts
 semgrep javascript.lang.security.audit.detect-non-literal-regexp packages/editor/src/helpers/find-suggestion-match.ts
 semgrep javascript.lang.security.audit.detect-non-literal-regexp packages/editor/src/helpers/find-suggestion-match.ts
-semgrep javascript.lang.security.audit.detect-non-literal-require apps/web/public/sw.js
 semgrep javascript.lang.security.audit.detect-redos packages/utils/src/string.ts
 semgrep javascript.lang.security.audit.detect-redos packages/utils/src/string.ts
 semgrep javascript.lang.security.audit.detect-redos packages/utils/src/url.ts
@@ -45,9 +43,6 @@ semgrep javascript.lang.security.audit.unsafe-dynamic-method apps/web/components
 semgrep javascript.lang.security.audit.unsafe-dynamic-method apps/web/components/workspace-notifications/sidebar/notification-card/content.tsx
 semgrep javascript.lang.security.audit.unsafe-dynamic-method apps/web/components/workspace-notifications/sidebar/notification-card/content.tsx
 semgrep javascript.lang.security.audit.unsafe-dynamic-method apps/web/hooks/use-realtime-page-events.tsx
-semgrep javascript.lang.security.audit.unsafe-dynamic-method apps/web/public/workbox-9f2f79cf.js
-semgrep javascript.lang.security.audit.unsafe-dynamic-method apps/web/public/workbox-9f2f79cf.js
-semgrep javascript.lang.security.audit.unsafe-dynamic-method apps/web/public/workbox-9f2f79cf.js
 semgrep javascript.lang.security.html-in-template-string apps/web/components/pages/modals/export-page-modal.tsx
 semgrep javascript.lang.security.html-in-template-string apps/web/hooks/use-parse-editor-content.ts
 semgrep javascript.lang.security.html-in-template-string packages/editor/src/extensions/callout/extension-config.ts

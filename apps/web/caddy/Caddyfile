@@ -46,6 +46,16 @@
 		respond 404
 	}
 
+	# A missing file is not an app route: /manifest.json, /favicon.ico or an old /workbox-*.js gets 404, not index.html.
+	@missing_file {
+		path *.json *.js *.map *.ico *.txt *.xml *.webmanifest
+		not file
+	}
+	handle @missing_file {
+		header Cache-Control "no-store"
+		respond 404
+	}
+
 	# SPA fallback and unhashed files (index.html, sw.js, manifests) always revalidate
 	handle {
 		header Cache-Control "no-cache"
