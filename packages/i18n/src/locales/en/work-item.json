@@ -167,7 +167,18 @@
       "select_all": "Select all",
       "deselect_all": "Deselect all"
     },
-    "open_in_full_screen": "Open work item in full screen"
+    "open_in_full_screen": "Open work item in full screen",
+    "description-status": {
+      "saving": "Saving…",
+      "saved": "Saved",
+      "unsaved": "Unsaved",
+      "unsaved-tooltip": "Your latest changes aren't saved yet. They'll save when you're back online. Keep this tab open."
+    },
+    "attachment-upload": {
+      "retry": "Retry",
+      "remove": "Remove",
+      "failed": "Upload failed"
+    }
   },
   "sub_work_item": {
     "update": {

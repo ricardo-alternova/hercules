@@ -167,7 +167,18 @@
       "select_all": "全選",
       "deselect_all": "取消全選"
     },
-    "open_in_full_screen": "以全螢幕開啟工作事項"
+    "open_in_full_screen": "以全螢幕開啟工作事項",
+    "description-status": {
+      "saving": "儲存中…",
+      "saved": "已儲存",
+      "unsaved": "未儲存",
+      "unsaved-tooltip": "你最近的變更尚未儲存。恢復連線後會自動儲存。請保持此分頁開啟。"
+    },
+    "attachment-upload": {
+      "retry": "重試",
+      "remove": "移除",
+      "failed": "上傳失敗"
+    }
   },
   "sub_work_item": {
     "update": {

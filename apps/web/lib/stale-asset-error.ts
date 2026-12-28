@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+import { whenSaved } from "./unsaved-work";
+
 // Error signatures produced when a deploy removes hashed assets that an open tab
 // still references (stale-tab version skew).
 const STALE_ASSET_ERROR_SIGNATURES = [
@@ -61,6 +63,7 @@ export const recoverFromStaleAsset = (): boolean => {
     isRecoveringFromStaleAsset = false;
     return false;
   }
-  window.location.reload();
+  // A reload drops text the server does not have yet: wait until it is stored.
+  void whenSaved().then(() => window.location.reload());
   return true;
 };

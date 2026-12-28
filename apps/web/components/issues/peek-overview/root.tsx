@@ -64,6 +64,7 @@ export const IssuePeekOverview = observer(function IssuePeekOverview(props: IWor
     if (embedIssue) embedRemoveCurrentNotification?.();
   }, [embedIssue, embedRemoveCurrentNotification, setPeekIssue]);
 
+  /* oxlint-disable no-shadow -- operations receive their target independently of the open work item. */
   const issueOperations: TIssueOperations = useMemo(
     () => ({
       fetch: async (workspaceSlug: string, projectId: string, issueId: string) => {
@@ -91,6 +92,11 @@ export const IssuePeekOverview = observer(function IssuePeekOverview(props: IWor
               });
             });
         }
+      },
+      updateDescription: async (workspaceSlug: string, projectId: string, issueId: string, data: Partial<TIssue>) => {
+        if (!issues?.updateIssue) return;
+        await issues.updateIssue(workspaceSlug, projectId, issueId, data);
+        void fetchActivities(workspaceSlug, projectId, issueId);
       },
       remove: async (workspaceSlug: string, projectId: string, issueId: string) => {
         try {
@@ -214,6 +220,7 @@ export const IssuePeekOverview = observer(function IssuePeekOverview(props: IWor
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [fetchIssue, is_draft, issues, fetchActivities, pathname, removeRoutePeekId, restoreIssue]
   );
+  /* oxlint-enable no-shadow */
 
   const { isLoading } = useSWR(
     ["peek-issue", peekIssue?.workspaceSlug, peekIssue?.projectId, peekIssue?.issueId],

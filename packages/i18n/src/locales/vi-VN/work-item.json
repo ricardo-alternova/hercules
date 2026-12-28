@@ -167,7 +167,18 @@
       "select_all": "Chọn tất cả",
       "deselect_all": "Bỏ chọn tất cả"
     },
-    "open_in_full_screen": "Mở mục công việc trong chế độ toàn màn hình"
+    "open_in_full_screen": "Mở mục công việc trong chế độ toàn màn hình",
+    "description-status": {
+      "saving": "Đang lưu…",
+      "saved": "Đã lưu",
+      "unsaved": "Chưa lưu",
+      "unsaved-tooltip": "Thay đổi mới nhất của bạn chưa được lưu. Chúng sẽ được lưu khi bạn có mạng trở lại. Hãy giữ thẻ này mở."
+    },
+    "attachment-upload": {
+      "retry": "Thử lại",
+      "remove": "Xóa",
+      "failed": "Tải lên thất bại"
+    }
   },
   "sub_work_item": {
     "update": {

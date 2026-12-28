@@ -2796,4 +2796,15 @@ else
     fail "compat sets the copy's web asset budget before any service starts; the product default stays 3000"
 fi
 
+workspace_spinner_guard() {
+    grep -Fq 'allWorkspaces === undefined || (loader && !currentWorkspaceInfo)' "$1"
+}
+wrapper=$root/apps/web/layouts/auth-layout/workspace-wrapper.tsx
+sed 's/(loader \&\& !currentWorkspaceInfo)/loader/' "$wrapper" > "$tmp/spinner-control.tsx"
+if workspace_spinner_guard "$wrapper" && ! workspace_spinner_guard "$tmp/spinner-control.tsx"; then
+    pass "workspace spinner appears only before the first permission answer"
+else
+    fail "workspace spinner appears only before the first permission answer"
+fi
+
 exit $result

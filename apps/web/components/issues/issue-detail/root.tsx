@@ -30,6 +30,13 @@ import { IssueDetailsSidebar } from "./sidebar";
 export type TIssueOperations = {
   fetch: (workspaceSlug: string, projectId: string, issueId: string, loader?: boolean) => Promise<void>;
   update: (workspaceSlug: string, projectId: string, issueId: string, data: Partial<TIssue>) => Promise<void>;
+  /** Saves the description; throws on failure and shows nothing, the description itself says Unsaved. */
+  updateDescription: (
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string,
+    data: Partial<TIssue>
+  ) => Promise<void>;
   remove: (workspaceSlug: string, projectId: string, issueId: string) => Promise<void>;
   archive?: (workspaceSlug: string, projectId: string, issueId: string) => Promise<void>;
   restore?: (workspaceSlug: string, projectId: string, issueId: string) => Promise<void>;
@@ -82,6 +89,7 @@ export const IssueDetailRoot = observer(function IssueDetailRoot(props: TIssueDe
   const { allowPermissions } = useUserPermissions();
   const { issueDetailSidebarCollapsed } = useAppTheme();
 
+  /* oxlint-disable no-shadow -- operations receive their target independently of the open work item. */
   const issueOperations: TIssueOperations = useMemo(
     () => ({
       fetch: async (workspaceSlug: string, projectId: string, issueId: string) => {
@@ -102,6 +110,9 @@ export const IssueDetailRoot = observer(function IssueDetailRoot(props: TIssueDe
             message: t("entity.update.failed", { entity: t("issue.label") }),
           });
         }
+      },
+      updateDescription: async (workspaceSlug: string, projectId: string, issueId: string, data: Partial<TIssue>) => {
+        await updateIssue(workspaceSlug, projectId, issueId, data);
       },
       remove: async (workspaceSlug: string, projectId: string, issueId: string) => {
         try {
@@ -214,6 +225,7 @@ export const IssueDetailRoot = observer(function IssueDetailRoot(props: TIssueDe
       t,
     ]
   );
+  /* oxlint-enable no-shadow */
 
   // issue details
   const issue = getIssueById(issueId);

@@ -136,7 +136,8 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
   };
 
   // if list of workspaces are not there then we have to render the spinner
-  if (isParentLoading || allWorkspaces === undefined || loader) {
+  // Only before the first answer: a refetch (reconnect, revalidation) must not unmount the screen and its unsaved text.
+  if (isParentLoading || allWorkspaces === undefined || (loader && !currentWorkspaceInfo)) {
     return (
       <div className="grid h-full place-items-center rounded-lg border border-subtle p-4">
         <div className="flex flex-col items-center gap-3 text-center">

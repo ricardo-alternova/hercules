@@ -9,7 +9,13 @@ import { action, computed, makeObservable, observable, runInAction } from "mobx"
 import { computedFn } from "mobx-utils";
 import { v4 as uuidv4 } from "uuid";
 // types
-import type { TIssueAttachment, TIssueAttachmentMap, TIssueAttachmentIdMap, TIssueServiceType } from "@plane/types";
+import type {
+  TIssueAttachment,
+  TIssueAttachmentMap,
+  TIssueAttachmentIdMap,
+  TIssueAttachmentUploadResponse,
+  TIssueServiceType,
+} from "@plane/types";
 // services
 import { IssueAttachmentService } from "@/services/issue";
 import type { IIssueRootStore } from "../root.store";
@@ -21,6 +27,10 @@ export type TAttachmentUploadStatus = {
   progress: number;
   size: number;
   type: string;
+  // Set when an attempt failed.
+  failed?: boolean;
+  retry?: () => Promise<unknown>;
+  dismiss?: () => Promise<void>;
 };
 
 export interface IIssueAttachmentStoreActions {
@@ -141,8 +151,31 @@ export class IssueAttachmentStore implements IIssueAttachmentStore {
 
   createAttachment = async (workspaceSlug: string, projectId: string, issueId: string, file: File) => {
     const tempId = uuidv4();
-    try {
-      // update attachment upload status
+    // Kept between attempts: a retry reuses the attachment record instead of creating a second one.
+    let signedURLResponse: TIssueAttachmentUploadResponse | undefined;
+    let removing = false;
+    const dismiss = async () => {
+      if (removing || !this.attachmentsUploadStatusMap[issueId]?.[tempId]?.failed) return;
+      removing = true;
+      try {
+        if (signedURLResponse) {
+          await this.issueAttachmentService.deleteIssueAttachment(
+            workspaceSlug,
+            projectId,
+            issueId,
+            signedURLResponse.asset_id
+          );
+        }
+        runInAction(() => {
+          delete this.attachmentsUploadStatusMap[issueId][tempId];
+        });
+      } catch (error) {
+        console.error("Error removing failed issue attachment:", error);
+      } finally {
+        removing = false;
+      }
+    };
+    const attempt = async (): Promise<TIssueAttachment> => {
       runInAction(() => {
         set(this.attachmentsUploadStatusMap, [issueId, tempId], {
           id: tempId,
@@ -152,36 +185,52 @@ export class IssueAttachmentStore implements IIssueAttachmentStore {
           type: file.type,
         });
       });
-      const response = await this.issueAttachmentService.uploadIssueAttachment(
-        workspaceSlug,
-        projectId,
-        issueId,
-        file,
-        (progressEvent) => {
-          const progressPercentage = Math.round((progressEvent.progress ?? 0) * 100);
-          this.debouncedUpdateProgress(issueId, tempId, progressPercentage);
-        }
-      );
-
-      if (response && response.id) {
+      try {
+        signedURLResponse ??= await this.issueAttachmentService.createIssueAttachmentUpload(
+          workspaceSlug,
+          projectId,
+          issueId,
+          file
+        );
+        const response = await this.issueAttachmentService.finishIssueAttachmentUpload(
+          workspaceSlug,
+          projectId,
+          issueId,
+          signedURLResponse,
+          file,
+          (progressEvent) => {
+            const progressPercentage = Math.round((progressEvent.progress ?? 0) * 100);
+            this.debouncedUpdateProgress(issueId, tempId, progressPercentage);
+          }
+        );
         runInAction(() => {
           update(this.attachments, [issueId], (attachmentIds = []) => uniq(concat(attachmentIds, [response.id])));
           set(this.attachmentMap, response.id, response);
           this.rootIssueStore.issues.updateIssue(issueId, {
             attachment_count: this.getAttachmentsCountByIssueId(issueId),
           });
+          delete this.attachmentsUploadStatusMap[issueId][tempId];
         });
+        return response;
+      } catch (error) {
+        console.error("Error in uploading issue attachment:", error);
+        // The row stays, marked failed, with Retry and Remove.
+        this.debouncedUpdateProgress.cancel();
+        runInAction(() => {
+          set(this.attachmentsUploadStatusMap, [issueId, tempId], {
+            ...this.attachmentsUploadStatusMap[issueId][tempId],
+            failed: true,
+            retry: async () => {
+              if (removing || !this.attachmentsUploadStatusMap[issueId]?.[tempId]?.failed) return;
+              await attempt().catch(() => undefined);
+            },
+            dismiss,
+          });
+        });
+        throw error;
       }
-
-      return response;
-    } catch (error) {
-      console.error("Error in uploading issue attachment:", error);
-      throw error;
-    } finally {
-      runInAction(() => {
-        delete this.attachmentsUploadStatusMap[issueId][tempId];
-      });
-    }
+    };
+    return attempt();
   };
 
   removeAttachment = async (workspaceSlug: string, projectId: string, issueId: string, attachmentId: string) => {

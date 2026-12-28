@@ -167,7 +167,18 @@
       "select_all": "Vybrat vše",
       "deselect_all": "Zrušit výběr všeho"
     },
-    "open_in_full_screen": "Otevřít pracovní položku na celou obrazovku"
+    "open_in_full_screen": "Otevřít pracovní položku na celou obrazovku",
+    "description-status": {
+      "saving": "Ukládání…",
+      "saved": "Uloženo",
+      "unsaved": "Neuloženo",
+      "unsaved-tooltip": "Poslední změny ještě nejsou uložené. Uloží se, až budete znovu online. Nechte tuto kartu otevřenou."
+    },
+    "attachment-upload": {
+      "retry": "Zkusit znovu",
+      "remove": "Odebrat",
+      "failed": "Nahrání se nezdařilo"
+    }
   },
   "sub_work_item": {
     "update": {

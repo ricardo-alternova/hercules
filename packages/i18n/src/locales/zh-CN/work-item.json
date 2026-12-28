@@ -167,7 +167,18 @@
       "select_all": "全选",
       "deselect_all": "取消全选"
     },
-    "open_in_full_screen": "在全屏中打开工作项"
+    "open_in_full_screen": "在全屏中打开工作项",
+    "description-status": {
+      "saving": "正在保存…",
+      "saved": "已保存",
+      "unsaved": "未保存",
+      "unsaved-tooltip": "你最近的更改尚未保存。恢复联网后会自动保存。请保持此标签页打开。"
+    },
+    "attachment-upload": {
+      "retry": "重试",
+      "remove": "移除",
+      "failed": "上传失败"
+    }
   },
   "sub_work_item": {
     "update": {

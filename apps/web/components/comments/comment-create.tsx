@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useForm, Controller } from "react-hook-form";
 // plane imports
@@ -19,6 +19,7 @@ import { IssueCommentToolbar } from "@/components/editor/lite-text/toolbar";
 // hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import useReloadConfirmations from "@/hooks/use-reload-confirmation";
+import { clearUnsaved, setUnsaved } from "@/lib/unsaved-work";
 // services
 import { FileService } from "@/services/file.service";
 
@@ -62,7 +63,9 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
   const onSubmit = async (formData: Partial<TIssueComment>) => {
     try {
       const comment = await activityOperations.createComment(formData);
-      if (comment?.id) onSubmitCallback?.(comment.id);
+      // Not posted (the operation showed why): the text stays in the box for another try.
+      if (!comment?.id) return;
+      onSubmitCallback?.(comment.id);
       if (uploadedAssetIds.length > 0) {
         if (projectId) {
           await fileService.updateBulkProjectAssetsUploadStatus(workspaceSlug, projectId.toString(), entityId, {
@@ -75,13 +78,12 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
         }
         setUploadedAssetIds([]);
       }
-    } catch (error) {
-      console.error(error);
-    } finally {
       reset({
         comment_html: "<p></p>",
       });
       editorRef.current?.clearEditor();
+    } catch (error) {
+      console.error(error);
     }
   };
 
@@ -89,6 +91,13 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
   const isEmpty = isCommentEmpty(commentHTML ?? undefined);
   // An unsent comment asks before an in-place link, Back or a reload takes the page away.
   useReloadConfirmations(!isEmpty, t("common.confirm.discard-comment-and-leave"), true);
+  // An unsent comment holds a reload for a new version back, and counts as lost text at sign-out.
+  useEffect(() => {
+    const owner = `comment:${entityId}`;
+    if (isEmpty) clearUnsaved(owner);
+    else setUnsaved(owner);
+    return () => clearUnsaved(owner);
+  }, [entityId, isEmpty]);
   const canSubmit = !isEmpty && isEditorReady && !!editorRef.current?.isEditorReadyToDiscard();
 
   return (

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, useRef } from "react";
 import { debounce } from "lodash-es";
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
@@ -18,6 +18,7 @@ import { RichTextEditor } from "@/components/editor/rich-text";
 // hooks
 import { useEditorAsset } from "@/hooks/store/use-editor-asset";
 import { useWorkspace } from "@/hooks/store/use-workspace";
+import { clearUnsaved, setUnsaved } from "@/lib/unsaved-work";
 // plane web services
 import { WorkspaceService } from "@/services/workspace.service";
 // local imports
@@ -130,6 +131,9 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
   });
   // ref to track if there are unsaved changes
   const hasUnsavedChanges = useRef(false);
+  const owner = useId();
+  const revision = useRef(0);
+  const saving = useRef<Promise<void> | undefined>(undefined);
   // ref to track last saved content (to skip onChange when content hasn't actually changed)
   const lastSavedContent = useRef(initialValue?.trim() === "" ? "<p></p>" : (initialValue ?? "<p></p>"));
   // store hooks
@@ -140,7 +144,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
   // translation
   const { t } = useTranslation();
   // form info
-  const { handleSubmit, reset, control, setValue } = useForm<TFormData>({
+  const { reset, control, setValue, getValues } = useForm<TFormData>({
     defaultValues: {
       id: entityId,
       description_html: initialValue?.trim() ?? "",
@@ -167,6 +171,9 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
   // reset form values
   useEffect(() => {
     if (!entityId) return;
+    // Text the server does not have yet wins over a newer copy from the store (a failed save's rollback,
+    // a revalidation on focus or reconnect); the next successful save replaces the server's copy.
+    if (hasUnsavedChanges.current) return;
     const normalizedValue = initialValue?.trim() === "" ? "<p></p>" : (initialValue ?? "<p></p>");
     // Update last saved content when entity/initialValue changes
     lastSavedContent.current = normalizedValue;
@@ -184,41 +191,51 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
     hasUnsavedChanges.current = false;
   }, [entityId, initialValue, reset]);
 
-  // ADDING handleDescriptionFormSubmit TO DEPENDENCY ARRAY PRODUCES ADVERSE EFFECTS
-  // TODO: Verify the exhaustive-deps warning
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const debouncedFormSave = useCallback(
-    debounce(async () => {
-      handleSubmit(handleDescriptionFormSubmit)()
-        .catch((error) => console.error(`Failed to save description for ${entityId}:`, error))
-        .finally(() => {
-          setIsSubmitting("submitted");
-          hasUnsavedChanges.current = false;
-        });
-    }, 1500),
-    [entityId, handleSubmit]
-  );
+  // The latest handler without recreating the debounce on every render.
+  const statusRef = useRef(setIsSubmitting);
+  statusRef.current = setIsSubmitting;
+  const submitRef = useRef(handleDescriptionFormSubmit);
+  submitRef.current = handleDescriptionFormSubmit;
 
-  // Save on unmount if there are unsaved changes
-  useEffect(
-    () => () => {
-      debouncedFormSave.cancel();
-
-      if (hasUnsavedChanges.current) {
-        handleSubmit(handleDescriptionFormSubmit)()
-          .catch((error) => {
-            console.error("Failed to save description on unmount:", error);
-          })
-          .finally(() => {
-            setIsSubmitting("submitted");
-            hasUnsavedChanges.current = false;
-          });
+  const saveNow = useCallback(async () => {
+    if (!hasUnsavedChanges.current) return;
+    saving.current ??= (async () => {
+      statusRef.current("submitting");
+      try {
+        // Serialize saves so an older request cannot overwrite the latest edit.
+        let savedRevision;
+        do {
+          savedRevision = revision.current;
+          // The services can reject without an error value, which handleSubmit would drop.
+          // oxlint-disable-next-line no-await-in-loop -- newer edits must follow the in-flight save.
+          await submitRef.current(getValues());
+        } while (savedRevision !== revision.current);
+        hasUnsavedChanges.current = false;
+        clearUnsaved(owner);
+        statusRef.current("submitted");
+      } catch {
+        statusRef.current("unsaved");
       }
-    },
-    // since we don't want to save on unmount if there are no unsaved changes, no deps are needed
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
+    })().finally(() => {
+      saving.current = undefined;
+    });
+    return saving.current;
+  }, [owner, getValues]);
+  const debouncedFormSave = useMemo(() => debounce(saveNow, 1500), [saveNow]);
+
+  useEffect(() => {
+    const retryWhenVisible = () => {
+      if (document.visibilityState === "visible") void saveNow();
+    };
+    window.addEventListener("online", saveNow);
+    document.addEventListener("visibilitychange", retryWhenVisible);
+    return () => {
+      window.removeEventListener("online", saveNow);
+      document.removeEventListener("visibilitychange", retryWhenVisible);
+      debouncedFormSave.cancel();
+      void saveNow().finally(() => clearUnsaved(owner));
+    };
+  }, [debouncedFormSave, owner, saveNow]);
 
   if (!workspaceDetails) return null;
 
@@ -237,18 +254,20 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
           issueSequenceId={issueSequenceId}
           disabledExtensions={disabledExtensions}
           initialValue={localDescription.description_html ?? "<p></p>"}
-          value={swrDescription ?? null}
+          value={hasUnsavedChanges.current ? null : (swrDescription ?? null)}
           workspaceSlug={workspaceSlug}
           workspaceId={workspaceDetails.id}
           projectId={projectId}
           dragDropEnabled
           onChange={(description_json, description_html, options) => {
-            if (description_html === lastSavedContent.current) return;
+            if (description_html === lastSavedContent.current && !hasUnsavedChanges.current) return;
             setIsSubmitting("submitting");
             onChange(description_html);
             setValue("isMigrationUpdate", !!options?.isMigrationUpdate);
             setValue("description_json", description_json);
             hasUnsavedChanges.current = true;
+            revision.current += 1;
+            setUnsaved(owner, saveNow);
             debouncedFormSave();
           }}
           placeholder={placeholder ?? ((isFocused, value) => t(getDescriptionPlaceholderI18n(isFocused, value)))}

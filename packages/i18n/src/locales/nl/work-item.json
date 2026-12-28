@@ -167,7 +167,18 @@
       "select_all": "Alles selecteren",
       "deselect_all": "Selectie opheffen"
     },
-    "open_in_full_screen": "Werkitem openen in volledig scherm"
+    "open_in_full_screen": "Werkitem openen in volledig scherm",
+    "description-status": {
+      "saving": "Opslaan…",
+      "saved": "Opgeslagen",
+      "unsaved": "Niet opgeslagen",
+      "unsaved-tooltip": "Je laatste wijzigingen zijn nog niet opgeslagen. Ze worden opgeslagen zodra je weer online bent. Laat dit tabblad open."
+    },
+    "attachment-upload": {
+      "retry": "Opnieuw proberen",
+      "remove": "Verwijderen",
+      "failed": "Uploaden mislukt"
+    }
   },
   "sub_work_item": {
     "update": {

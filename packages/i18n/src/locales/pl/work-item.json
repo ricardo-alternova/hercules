@@ -167,7 +167,18 @@
       "select_all": "Wybierz wszystko",
       "deselect_all": "Odznacz wszystko"
     },
-    "open_in_full_screen": "Otwórz element pracy na pełnym ekranie"
+    "open_in_full_screen": "Otwórz element pracy na pełnym ekranie",
+    "description-status": {
+      "saving": "Zapisywanie…",
+      "saved": "Zapisano",
+      "unsaved": "Niezapisane",
+      "unsaved-tooltip": "Ostatnie zmiany nie są jeszcze zapisane. Zapiszą się, gdy wrócisz do sieci. Nie zamykaj tej karty."
+    },
+    "attachment-upload": {
+      "retry": "Ponów",
+      "remove": "Usuń",
+      "failed": "Przesyłanie nie powiodło się"
+    }
   },
   "sub_work_item": {
     "update": {

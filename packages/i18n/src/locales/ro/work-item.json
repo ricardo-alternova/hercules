@@ -167,7 +167,18 @@
       "select_all": "Selectează tot",
       "deselect_all": "Deselează tot"
     },
-    "open_in_full_screen": "Deschide activitatea pe tot ecranul"
+    "open_in_full_screen": "Deschide activitatea pe tot ecranul",
+    "description-status": {
+      "saving": "Se salvează…",
+      "saved": "Salvat",
+      "unsaved": "Nesalvat",
+      "unsaved-tooltip": "Ultimele modificări nu sunt încă salvate. Se vor salva când reveniți online. Lăsați această filă deschisă."
+    },
+    "attachment-upload": {
+      "retry": "Reîncearcă",
+      "remove": "Elimină",
+      "failed": "Încărcare eșuată"
+    }
   },
   "sub_work_item": {
     "update": {

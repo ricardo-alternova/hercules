@@ -167,7 +167,18 @@
       "select_all": "Pilih semua item kerja",
       "deselect_all": "Batalkan pilihan semua item kerja"
     },
-    "open_in_full_screen": "Buka item kerja dalam layar penuh"
+    "open_in_full_screen": "Buka item kerja dalam layar penuh",
+    "description-status": {
+      "saving": "Menyimpan…",
+      "saved": "Tersimpan",
+      "unsaved": "Belum tersimpan",
+      "unsaved-tooltip": "Perubahan terakhir Anda belum tersimpan. Akan tersimpan saat Anda kembali online. Biarkan tab ini terbuka."
+    },
+    "attachment-upload": {
+      "retry": "Coba lagi",
+      "remove": "Hapus",
+      "failed": "Unggahan gagal"
+    }
   },
   "sub_work_item": {
     "update": {

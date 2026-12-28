@@ -40,32 +40,41 @@ export class IssueAttachmentService extends APIService {
       });
   }
 
-  async uploadIssueAttachment(
+  /** Step 1: the attachment record and a signed upload URL (valid for SIGNED_URL_EXPIRATION, 1 hour by default). */
+  async createIssueAttachmentUpload(
     workspaceSlug: string,
     projectId: string,
     issueId: string,
-    file: File,
-    uploadProgressHandler?: AxiosRequestConfig["onUploadProgress"]
-  ): Promise<TIssueAttachment> {
+    file: File
+  ): Promise<TIssueAttachmentUploadResponse> {
     const fileMetaData = await getFileMetaDataForUpload(file);
     return this.post(
       `/api/assets/v2/workspaces/${workspaceSlug}/projects/${projectId}/${this.serviceType}/${issueId}/attachments/`,
       fileMetaData
     )
-      .then(async (response) => {
-        const signedURLResponse: TIssueAttachmentUploadResponse = response?.data;
-        const fileUploadPayload = generateFileUploadPayload(signedURLResponse, file);
-        await this.fileUploadService.uploadFile(
-          signedURLResponse.upload_data.url,
-          fileUploadPayload,
-          uploadProgressHandler
-        );
-        await this.updateIssueAttachmentUploadStatus(workspaceSlug, projectId, issueId, signedURLResponse.asset_id);
-        return signedURLResponse.attachment;
-      })
+      .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
       });
+  }
+
+  /** Step 2: the file, then marking it uploaded. Both are safe to repeat with the same record. */
+  async finishIssueAttachmentUpload(
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string,
+    signedURLResponse: TIssueAttachmentUploadResponse,
+    file: File,
+    uploadProgressHandler?: AxiosRequestConfig["onUploadProgress"]
+  ): Promise<TIssueAttachment> {
+    const fileUploadPayload = generateFileUploadPayload(signedURLResponse, file);
+    await this.fileUploadService.uploadFile(
+      signedURLResponse.upload_data.url,
+      fileUploadPayload,
+      uploadProgressHandler
+    );
+    await this.updateIssueAttachmentUploadStatus(workspaceSlug, projectId, issueId, signedURLResponse.asset_id);
+    return signedURLResponse.attachment;
   }
 
   async getIssueAttachments(workspaceSlug: string, projectId: string, issueId: string): Promise<TIssueAttachment[]> {

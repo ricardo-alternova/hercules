@@ -167,7 +167,18 @@
       "select_all": "Selecionar tudo",
       "deselect_all": "Desmarcar tudo"
     },
-    "open_in_full_screen": "Abrir item de trabalho em tela cheia"
+    "open_in_full_screen": "Abrir item de trabalho em tela cheia",
+    "description-status": {
+      "saving": "Salvando…",
+      "saved": "Salvo",
+      "unsaved": "Não salvo",
+      "unsaved-tooltip": "Suas últimas alterações ainda não foram salvas. Elas serão salvas quando você voltar a ficar online. Mantenha esta aba aberta."
+    },
+    "attachment-upload": {
+      "retry": "Tentar novamente",
+      "remove": "Remover",
+      "failed": "Falha no envio"
+    }
   },
   "sub_work_item": {
     "update": {

@@ -167,7 +167,18 @@
       "select_all": "すべて選択",
       "deselect_all": "すべての選択を解除"
     },
-    "open_in_full_screen": "作業項目をフルスクリーンで開く"
+    "open_in_full_screen": "作業項目をフルスクリーンで開く",
+    "description-status": {
+      "saving": "保存中…",
+      "saved": "保存済み",
+      "unsaved": "未保存",
+      "unsaved-tooltip": "最新の変更はまだ保存されていません。オンラインに戻ると保存されます。このタブを開いたままにしてください。"
+    },
+    "attachment-upload": {
+      "retry": "再試行",
+      "remove": "削除",
+      "failed": "アップロードに失敗しました"
+    }
   },
   "sub_work_item": {
     "update": {

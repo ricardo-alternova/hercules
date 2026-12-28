@@ -57,14 +57,14 @@ export const PeekOverviewIssueDetails = observer(function PeekOverviewIssueDetai
 
   const { getUserDetails } = useMember();
   // reload confirmation
-  const { setShowAlert } = useReloadConfirmations(isSubmitting === "submitting");
+  const { setShowAlert } = useReloadConfirmations(isSubmitting === "submitting" || isSubmitting === "unsaved");
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     if (isSubmitting === "submitted") {
       setShowAlert(false);
       timer = setTimeout(() => setIsSubmitting("saved"), 2000);
-    } else if (isSubmitting === "submitting") {
+    } else if (isSubmitting === "submitting" || isSubmitting === "unsaved") {
       setShowAlert(true);
     }
     return () => clearTimeout(timer);
@@ -136,7 +136,7 @@ export const PeekOverviewIssueDetails = observer(function PeekOverviewIssueDetai
           key={issue.id}
           onSubmit={async (value, isMigrationUpdate) => {
             if (!issue.id || !issue.project_id) return;
-            await issueOperations.update(workspaceSlug, issue.project_id, issue.id, {
+            await issueOperations.updateDescription(workspaceSlug, issue.project_id, issue.id, {
               description_html: value.description_html,
               ...(isMigrationUpdate ? { skip_activity: "true" } : {}),
             });

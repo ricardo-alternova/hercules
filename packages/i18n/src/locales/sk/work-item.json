@@ -167,7 +167,18 @@
       "select_all": "Vybrať všetko",
       "deselect_all": "Zrušiť výber všetkého"
     },
-    "open_in_full_screen": "Otvoriť pracovnú položku na celú obrazovku"
+    "open_in_full_screen": "Otvoriť pracovnú položku na celú obrazovku",
+    "description-status": {
+      "saving": "Ukladá sa…",
+      "saved": "Uložené",
+      "unsaved": "Neuložené",
+      "unsaved-tooltip": "Posledné zmeny ešte nie sú uložené. Uložia sa, keď budete znova online. Nechajte túto kartu otvorenú."
+    },
+    "attachment-upload": {
+      "retry": "Skúsiť znova",
+      "remove": "Odstrániť",
+      "failed": "Nahrávanie zlyhalo"
+    }
   },
   "sub_work_item": {
     "update": {

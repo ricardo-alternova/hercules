@@ -220,7 +220,7 @@ if $source_project_is_fixture; then
             die "MCP workflow failed; inspect $work/mcp.txt"
         cat "$work/mcp.txt"
         source "$compat/../baseline/browser.sh"
-        setup_browser "$work/browser" "$agent/human.mjs" "$agent/si6.mjs" "$agent/stored-urls.txt" > "$work/browser.txt" 2>&1 ||
+        setup_browser "$work/browser" "$agent/human.mjs" "$agent/si6.mjs" "$agent/faults.mjs" "$agent/stored-urls.txt" > "$work/browser.txt" 2>&1 ||
             die "browser setup failed; inspect $work/browser.txt"
         EXIT_PASSWORD=$COMPAT_PASSWORD MCP_PROJECT=$project \
             python3 -I "$agent/exit_flow.py" "$base" > "$work/exit.txt" 2>&1 ||
@@ -248,6 +248,13 @@ if [[ $side == hercules ]] && ! $control_planted; then
         check_bundle_hosts hercules/{web,admin}:"$HERCULES_TAG" && run_si4; } > "$work/si4.txt" 2>&1 ||
         { cat "$work/si4.txt"; die "SI-4 FAIL; cause above, details in $work/si4.txt"; }
     cat "$work/si4.txt"
+    # The fault walk writes synthetic text and attachments after the parity checkpoint.
+    if $source_project_is_fixture; then
+        COMPAT_PASSWORD=$(<"$state/password") DB="$(dc plane ps -q plane-db)" \
+            node "$work/browser/faults.mjs" "$base" > "$work/faults.txt" 2>&1 ||
+            die "browser fault walk failed; inspect $work/faults.txt"
+        cat "$work/faults.txt"
+    fi
     bash "$existing/switch.sh" "$state" stop > "$work/fence-si4.txt" 2>&1
 fi
 if [[ $side == hercules ]]; then

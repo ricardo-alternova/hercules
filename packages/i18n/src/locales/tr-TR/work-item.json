@@ -167,7 +167,18 @@
       "select_all": "Tümünü seç",
       "deselect_all": "Tümünü seçme"
     },
-    "open_in_full_screen": "İş öğesini tam ekranda aç"
+    "open_in_full_screen": "İş öğesini tam ekranda aç",
+    "description-status": {
+      "saving": "Kaydediliyor…",
+      "saved": "Kaydedildi",
+      "unsaved": "Kaydedilmedi",
+      "unsaved-tooltip": "Son değişiklikleriniz henüz kaydedilmedi. Yeniden çevrimiçi olduğunuzda kaydedilecek. Bu sekmeyi açık tutun."
+    },
+    "attachment-upload": {
+      "retry": "Tekrar dene",
+      "remove": "Kaldır",
+      "failed": "Yükleme başarısız"
+    }
   },
   "sub_work_item": {
     "update": {

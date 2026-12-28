@@ -167,7 +167,18 @@
       "select_all": "모두 선택",
       "deselect_all": "모두 선택 해제"
     },
-    "open_in_full_screen": "작업 항목을 전체 화면으로 열기"
+    "open_in_full_screen": "작업 항목을 전체 화면으로 열기",
+    "description-status": {
+      "saving": "저장 중…",
+      "saved": "저장됨",
+      "unsaved": "저장 안 됨",
+      "unsaved-tooltip": "최근 변경 사항이 아직 저장되지 않았습니다. 다시 온라인이 되면 저장됩니다. 이 탭을 열어 두세요."
+    },
+    "attachment-upload": {
+      "retry": "다시 시도",
+      "remove": "제거",
+      "failed": "업로드 실패"
+    }
   },
   "sub_work_item": {
     "update": {
