@@ -322,8 +322,60 @@ async function runExitWalk() {
     hasTouch: true,
     storageState: { cookies: await context.cookies(), origins: [] },
   });
+  await mobile.addInitScript(() => {
+    const viewport = new EventTarget();
+    let keyboardHeight = 0;
+    Object.defineProperties(viewport, {
+      height: { get: () => window.innerHeight - keyboardHeight },
+      width: { get: () => window.innerWidth },
+      scale: { value: 1 },
+      offsetTop: { value: 0 },
+      offsetLeft: { value: 0 },
+    });
+    Object.defineProperty(window, "visualViewport", { value: viewport });
+    window.resizeForKeyboard = (height) => {
+      keyboardHeight = height;
+      viewport.dispatchEvent(new Event("resize"));
+    };
+  });
   const phone = await mobile.newPage();
+  const cdp = await mobile.newCDPSession(phone);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 47, right: 0, bottom: 34, left: 0 } });
   await phone.goto(itemURL, { waitUntil: "domcontentloaded" });
+
+  const composer = phone.locator("[data-keyboard-anchor]");
+  const comment = composer.getByRole("button", { name: "Comment", exact: true });
+  await comment.waitFor();
+  await composer.evaluate((element) => element.scrollIntoView({ block: "end" }));
+  await phone.waitForFunction(() => {
+    const shell = getComputedStyle(document.querySelector("[data-app-shell]"));
+    const box = document.querySelector("[data-keyboard-anchor]").getBoundingClientRect();
+    return shell.paddingTop === "47px" && shell.paddingBottom === "34px" && box.bottom <= 810;
+  });
+  await composer.locator(".ProseMirror").click();
+  await phone.keyboard.insertText("Synthetic keyboard walk");
+  await phone.evaluate(() => window.resizeForKeyboard(336));
+  await phone.waitForFunction(
+    (button) => {
+      const selection = getSelection();
+      const range = selection.rangeCount && selection.getRangeAt(0);
+      const caret = range && (range.getClientRects()[0] || range.getBoundingClientRect());
+      const box = button.getBoundingClientRect();
+      return (
+        document.documentElement.style.getPropertyValue("--app-height") === "508px" &&
+        caret &&
+        caret.top >= 0 &&
+        caret.bottom <= 508 &&
+        box.top >= 0 &&
+        box.bottom <= 508
+      );
+    },
+    await comment.elementHandle()
+  );
+  await composer.locator(".ProseMirror").press("ControlOrMeta+a");
+  await phone.keyboard.press("Backspace");
+  await phone.evaluate(() => window.resizeForKeyboard(0));
+  console.error("PASS installed-app safe areas and keyboard walk");
   const sidebarToggle = phone.locator("[data-sidebar-toggle]:not([inert] *):visible").first();
   // Below md only the person's own toggle stores the desktop sidebar choice (rulings 167 and 170).
   const local = (key) => phone.evaluate((name) => localStorage.getItem(name), key);

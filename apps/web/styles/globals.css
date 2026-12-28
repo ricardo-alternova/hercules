@@ -107,6 +107,28 @@
 @media (max-height: 480px) {
   [data-install-help] {
     margin-top: -4rem;
-    max-height: calc(100dvh - 2rem);
+    max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
+}
+
+/* The app shell fills the visible screen. With viewport-fit=cover (installed on a phone, or a phone in landscape) it keeps
+   its content out of the notch, the rounded corners and the home indicator, so headers, the phone sidebar, the editor
+   toolbar and the comment box inside it stay clear. --app-height is set only while an iPhone keyboard is open
+   (app/layout.tsx); the home-indicator inset is then under the keyboard. */
+[data-app-shell] {
+  height: var(--app-height, 100dvh);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+:root[style*="--app-height"] [data-app-shell] {
+  padding-bottom: 0;
+}
+
+/* Propel dialogs and alert dialogs (a bottom sheet on phones) and the toast stack are fixed to the screen edges outside
+   the shell, so they keep the same insets. */
+[data-base-ui-portal] > .fixed.inset-0:has(> [role="dialog"], > [role="alertdialog"]) {
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+[data-base-ui-portal] > [role="region"][aria-live] {
+  inset-inline-end: calc(1rem + env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
 }

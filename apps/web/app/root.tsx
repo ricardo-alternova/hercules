@@ -64,7 +64,12 @@ export function Layout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* cover: the app draws under the notch and home indicator and keeps its content out of them (safe-area padding in
+            app/layout.tsx and styles/globals.css). resizes-content: Chrome shrinks the page above the keyboard. */}
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+        />
         <meta name="theme-color" content={THEME_COLOR.light} media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content={THEME_COLOR.dark} media="(prefers-color-scheme: dark)" />
         <script dangerouslySetInnerHTML={{ __html: THEME_COLOR_SCRIPT }} />

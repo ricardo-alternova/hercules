@@ -15,7 +15,7 @@ export function InstanceNotReady() {
   const { t } = useTranslation();
   return (
     <DefaultLayout>
-      <div className="relative z-10 flex h-screen w-screen overflow-hidden">
+      <div className="relative z-10 flex size-full overflow-hidden">
         <div className="flex h-full w-full flex-col items-center px-8 pt-6 pb-10">
           <div className="sticky top-0 flex w-full shrink-0 items-center justify-between gap-6">
             <HerculesLockup />

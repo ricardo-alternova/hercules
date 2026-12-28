@@ -2115,7 +2115,7 @@ const count = (desc) => {
 const make = (desc) => {
   const locator = { first: () => locator, locator: (selector) => make(`${desc} ${selector}`), filter: () => locator,
     and: (other) => make(`${desc} & ${other.desc}`), getByRole: (role, options) => make(`${desc} role=${role}:${options?.name}`),
-    count: async () => count(desc), focus: noop, press: noop, waitFor: noop, click: noop, tap: noop, elementHandle: noop,
+    count: async () => count(desc), evaluate: noop, focus: noop, press: noop, waitFor: noop, click: noop, tap: noop, elementHandle: noop,
     getAttribute: async () => "/p?version=v", desc };
   return locator;
 };
@@ -2123,8 +2123,8 @@ const page = {
   goto: noop, url: () => "http://127.0.0.1:1/p", getByText: (text) => make(`text=${text}`),
   getByRole: (role, options) => make(`role=${role}:${options?.name}`), locator: (selector) => make(selector),
   waitForFunction: noop, waitForTimeout: noop, route: noop, unroute: noop, reload: noop,
-  keyboard: { press: noop, type: noop },
-  evaluate: async (_fn, theme) => theme?.endsWith("_collapsed") ? null : theme?.startsWith("custom")
+  keyboard: { press: noop, type: noop, insertText: noop },
+  evaluate: async (_fn, theme) => typeof theme === "string" && theme.endsWith("_collapsed") ? null : typeof theme === "string" && theme.startsWith("custom")
     ? { "--txt-tertiary": process.env.GUARD_CASE === "low-custom" && theme === "custom-dark" ? 3.1 : 4.6 }
     : theme
     ? { "--border-subtle-1 (non-text)": process.env.GUARD_CASE === "low-contrast" ? 2.9 : 3.1 }
@@ -2136,6 +2136,8 @@ const fetched = (url) => {
 };
 const context = {
   setDefaultTimeout() {},
+  addInitScript: noop,
+  newCDPSession: async () => ({ send: noop }),
   cookies: async () => [],
   close: noop,
   on(event, callback) {
@@ -2664,6 +2666,32 @@ then
     pass "all-in-one proxy: a missing web file gets 404, not the app"
 else
     fail "all-in-one proxy: a missing web file gets 404, not the app"
+fi
+
+# Safe areas and the keyboard: the shell and Propel's fixed overlays keep out of the notch and home indicator, Chrome
+# resizes the page above the keyboard, nothing inside the shell is sized to the whole screen, and no picker forces the camera.
+if python3 - "$root" <<'PY_STANDALONE'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1]) / "apps/web"
+root_tsx = (web / "app/root.tsx").read_text()
+assert "viewport-fit=cover" in root_tsx and "interactive-widget=resizes-content" in root_tsx, "viewport meta"
+css = (web / "styles/globals.css").read_text()
+shell = css[css.index("[data-app-shell] {"):]
+assert "var(--app-height, 100dvh)" in shell.split("}")[0] and "env(safe-area-inset-bottom)" in shell.split("}")[0], "shell rule"
+assert '[data-base-ui-portal] > .fixed.inset-0:has(> [role="dialog"], > [role="alertdialog"])' in css, "dialog insets"
+assert '[data-base-ui-portal] > [role="region"][aria-live]' in css, "toast insets"
+assert "data-app-shell" in (web / "app/layout.tsx").read_text(), "shell marker"
+full = [f"{p.relative_to(web)}:{n}" for d in ("app", "components", "layouts", "lib") for p in (web / d).rglob("*.tsx")
+        for n, line in enumerate(p.read_text().splitlines(), 1)
+        if re.search(r'(?<![:\w-])(h-screen|w-screen)\b', line) and p.name != "root.tsx"]
+assert not full, f"full-screen size inside the shell: {full}"
+capture = [str(p) for d in ("apps/web", "packages/editor/src") for p in (pathlib.Path(sys.argv[1]) / d).rglob("*.tsx") if re.search(r'\bcapture[=:]', p.read_text())]
+assert not capture, f"forced camera capture: {capture}"
+PY_STANDALONE
+then
+    pass "standalone: viewport cover and resizes-content, safe-area shell and overlays, no full-screen boxes, no forced capture"
+else
+    fail "standalone: viewport cover and resizes-content, safe-area shell and overlays, no full-screen boxes, no forced capture"
 fi
 
 exit $result
