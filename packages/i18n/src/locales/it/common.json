@@ -561,7 +561,7 @@
     "drag_and_drop": "Trascina e rilascia ovunque per caricare",
     "delete": "Elimina allegato",
     "preview": {
-      "unavailable": "Nessuna anteprima per questo tipo di file. Scaricalo per aprirlo.",
+      "unavailable": "Nessuna anteprima per questo tipo di file.",
       "download": "Scarica",
       "title": "Anteprima di {name}"
     }

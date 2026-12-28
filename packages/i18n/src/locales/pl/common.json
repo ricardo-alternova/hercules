@@ -561,7 +561,7 @@
     "drag_and_drop": "Przeciągnij plik w dowolne miejsce, aby przesłać",
     "delete": "Usuń załącznik",
     "preview": {
-      "unavailable": "Brak podglądu dla tego typu pliku. Pobierz go, aby otworzyć.",
+      "unavailable": "Brak podglądu dla tego typu pliku.",
       "download": "Pobierz",
       "title": "Podgląd {name}"
     }

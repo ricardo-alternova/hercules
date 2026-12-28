@@ -32,7 +32,8 @@
         "try_again": "Opnieuw proberen",
         "restoring": "Herstellen",
         "restore_success": "Paginaversie hersteld.",
-        "restore_failed": "Paginaversie kon niet worden hersteld."
+        "restore_failed": "Paginaversie kon niet worden hersteld.",
+        "back": "Alle versies"
       },
       "assets": {
         "label": "Assets",

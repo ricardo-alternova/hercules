@@ -336,6 +336,12 @@ def file_workflow(base, owner, agent, other, outsider, scope, page_scope, page_p
     })
     require(embed in page_embed["page"]["description_html"], "page embed missing after MCP write")
     require(embed in item_embed["work_item"]["description_html"], "item embed missing after MCP write")
+    for number, crafted in enumerate(("../../../../../users/me", "MCP-1")):
+        error = invoke(agent, "update_page", {**update, "revision": page_embed["revision"],
+                       "description_html": html + embed.replace(item_scope["id"], crafted),
+                       "idempotency_key": f"page-embed-crafted-{number}"}, ("invalid_argument", 400))
+        require(error["message"] == "Work-item embeds need a work item UUID from this workspace; get it with get_work_item.",
+                "crafted embed refusal differed")
 
     page_url = f'{base}/{scope["workspace"]}/projects/{scope["project_id"]}/pages/{page_scope["page_id"]}/'
     edit_embeds(base, item["url"], page_url)
@@ -355,7 +361,7 @@ def file_workflow(base, owner, agent, other, outsider, scope, page_scope, page_p
                    "idempotency_key": "stale-file-page"}, ("stale_revision", 412))
     kept = stale["current"]["page"]["description_html"]
     require("a human edit" in kept and page_asset["asset_id"] in kept, "stale edit lost human text or image")
-    passed("inline page image, work-item link and embeds survive human edits and stale writes")
+    passed("inline page image, work-item link and embeds survive human edits and stale writes; crafted embeds are refused")
     invoke(other, "read_image", page_asset, image=image)
     passed("second agent reads the image bytes")
 
@@ -522,7 +528,7 @@ def run(base, password):
             and "Upload form {url, fields, expires_in}" in by_name["create_upload"]["outputSchema"]["properties"]["upload"]["description"]
             and "sha256 (null for web uploads)" in by_name["create_upload"]["outputSchema"]["properties"]["file"]["description"]
             and "inline_html" in by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
-            and "Embed a work item with <issue-embed-component" in by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
+            and "Embed a work item as its own block: <issue-embed-component" in by_name["create_page"]["inputSchema"]["properties"]["description_html"]["description"]
             and "work-item embeds are refused" in by_name["add_comment"]["inputSchema"]["properties"]["comment_html"]["description"]
             and "not description images" in by_name["list_attachments"]["description"],
             "tool descriptions or field contracts missing",

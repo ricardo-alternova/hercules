@@ -20,7 +20,7 @@ export interface IThemeStore {
   projectOverviewSidebarCollapsed: boolean | undefined;
   // actions
   toggleAnySidebarDropdown: (open?: boolean) => void;
-  toggleSidebar: (collapsed?: boolean) => void;
+  toggleSidebar: (collapsed?: boolean, persist?: boolean) => void;
   toggleSidebarPeek: (peek?: boolean) => void;
   toggleExtendedSidebar: (collapsed?: boolean) => void;
   toggleExtendedProjectSidebar: (collapsed?: boolean) => void;
@@ -82,14 +82,15 @@ export class ThemeStore implements IThemeStore {
   /**
    * Toggle the sidebar collapsed state
    * @param collapsed
+   * @param persist false for the automatic close below md, which must not change the stored desktop choice
    */
-  toggleSidebar = (collapsed?: boolean) => {
+  toggleSidebar = (collapsed?: boolean, persist = true) => {
     if (collapsed === undefined) {
       this.sidebarCollapsed = !this.sidebarCollapsed;
     } else {
       this.sidebarCollapsed = collapsed;
     }
-    localStorage.setItem("app_sidebar_collapsed", this.sidebarCollapsed.toString());
+    if (persist) localStorage.setItem("app_sidebar_collapsed", this.sidebarCollapsed.toString());
   };
 
   /**

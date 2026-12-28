@@ -32,7 +32,8 @@
         "try_again": "Zkusit znovu",
         "restoring": "Obnovování",
         "restore_success": "Verze stránky byla obnovena.",
-        "restore_failed": "Verzi stránky se nepodařilo obnovit."
+        "restore_failed": "Verzi stránky se nepodařilo obnovit.",
+        "back": "Všechny verze"
       },
       "assets": {
         "label": "Přílohy",

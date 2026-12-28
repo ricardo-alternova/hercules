@@ -5,9 +5,9 @@
   "editor": {
     "work_item_embed": {
       "no_access": "You can’t view this work item.",
-      "not_found": "This work item was deleted or moved.",
+      "not_found": "This work item isn’t available.",
       "loading": "Loading work item",
-      "export_label": "{project} work item"
+      "export_label": "Work item in {project}"
     }
   }
 }

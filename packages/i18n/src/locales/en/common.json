@@ -561,7 +561,7 @@
     "drag_and_drop": "Drag and drop anywhere to upload",
     "delete": "Delete attachment",
     "preview": {
-      "unavailable": "No preview for this file type. Download it to open it.",
+      "unavailable": "No preview for this file type.",
       "download": "Download",
       "title": "Preview of {name}"
     }

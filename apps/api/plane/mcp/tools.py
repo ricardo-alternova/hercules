@@ -48,9 +48,10 @@ ARRAY = {"type": "array", "items": OBJECT}
 HTML = {
     **STRING,
     "description": "HTML; unsupported tags are stripped. Place an image with a finished file's inline_html "
-    + "(an <image-component>). Embed a work item with <issue-embed-component entity_name=\"issue\" "
-    + "entity_identifier=\"<work item id>\" project_identifier=\"<project identifier>\" "
-    + "workspace_identifier=\"<workspace slug>\">; readers who cannot see that work item see a notice.",
+    + "(an <image-component>). Embed a work item as its own block: <issue-embed-component entity_name=\"issue\" "
+    + "entity_identifier=\"<work item UUID>\" project_identifier=\"<project key, e.g. CIN>\" "
+    + "workspace_identifier=\"<workspace slug>\"></issue-embed-component>. The work item must be in this workspace. "
+    + "Readers who can't see it get a notice.",
 }
 QUERY = {**STRING, "description": "Name contains, case-insensitive."}
 

@@ -25,6 +25,7 @@ import type { IIssueDisplayFilterOptions, IIssueDisplayProperties } from "@plane
 import { EIssuesStoreType, EIssueLayoutTypes } from "@plane/types";
 import { Breadcrumbs } from "@plane/blocks/breadcrumb";
 import { Header } from "@plane/blocks/layout";
+import { useTranslation } from "@plane/i18n";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 import { ModuleSelect } from "@/components/dropdowns/module/module-select";
@@ -56,6 +57,8 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
   // states
   // router
   const router = useAppRouter();
+  const { t } = useTranslation();
+  const detailsLabel = t("common.details"); // nosemgrep: typescript.react.portability.i18next.i18next-key-format
   const { workspaceSlug, projectId, moduleId: routerModuleId } = useParams();
   const projectCrumb = useProjectCrumbProps(workspaceSlug?.toString(), projectId?.toString());
   const moduleId = routerModuleId ? routerModuleId.toString() : undefined;
@@ -72,7 +75,11 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
   const { allowPermissions } = useUserPermissions();
   const { currentProjectDetails, loader } = useProject();
   // local storage
-  const { setValue, storedValue } = useLocalStorage("module_sidebar_collapsed", "false");
+  const { setValue, storedValue } = useLocalStorage(
+    "module_sidebar_collapsed",
+    // the page's default: below md the panel starts closed, without writing the preference
+    typeof window !== "undefined" && window.innerWidth < 768 ? "true" : "false"
+  );
   // derived values
   const isSidebarCollapsed = storedValue ? storedValue === "true" : false;
   const activeLayout = issueFilters?.displayFilters?.layout;
@@ -115,7 +122,7 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
     <>
       <Header>
         <Header.LeftItem>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Breadcrumbs isLoading={loader === "init-loader"}>
               <CommonProjectBreadcrumbs
                 workspaceSlug={workspaceSlug?.toString()}
@@ -231,7 +238,7 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
             variant={isSidebarCollapsed ? "ghost" : "tertiary"}
             size="md"
             icon={<Icon icon={RightSidePaneOutline} />}
-            aria-label="Toggle sidebar"
+            aria-label={detailsLabel}
             aria-pressed={!isSidebarCollapsed}
             onClick={toggleSidebar}
           />

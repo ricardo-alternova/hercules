@@ -561,7 +561,7 @@
     "drag_and_drop": "Arraste e solte em qualquer lugar para enviar",
     "delete": "Excluir anexo",
     "preview": {
-      "unavailable": "Não há prévia para este tipo de arquivo. Baixe-o para abrir.",
+      "unavailable": "Não há prévia para este tipo de arquivo.",
       "download": "Baixar",
       "title": "Prévia de {name}"
     }

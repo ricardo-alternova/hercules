@@ -8,7 +8,6 @@ import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
 // plane helpers
-import { useOutsideClickDetector } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 import { PreferencesOutline } from "@makeplane/propel/icons";
 import { ScrollArea } from "@makeplane/propel/components/scroll-area";
@@ -41,14 +40,12 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
   // refs
   const ref = useRef<HTMLDivElement>(null);
 
-  // below md the sidebar floats over the page: it starts closed and closes on an outside tap, Escape or navigation
+  // below md the sidebar floats over the page: it starts closed and closes on a tap on the scrim (the projects layout),
+  // Escape or navigation; these closes leave the stored desktop choice alone
   const isNarrow = windowSize[0] < 768;
-  useOutsideClickDetector(ref, () => {
-    if (sidebarCollapsed === false && window.innerWidth < 768) toggleSidebar(true);
-  });
 
   useEffect(() => {
-    if (isNarrow && !sidebarCollapsed) toggleSidebar(true);
+    if (isNarrow && !sidebarCollapsed) toggleSidebar(true, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNarrow, pathname]);
 
@@ -78,7 +75,7 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
       if (event.key !== "Escape") return;
       if (event.target instanceof Element && event.target.closest('[role="menu"], [role="dialog"], [role="listbox"]'))
         return;
-      toggleSidebar(true);
+      toggleSidebar(true, false);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);

@@ -32,7 +32,8 @@
         "try_again": "Skúsiť znova",
         "restoring": "Obnovuje sa",
         "restore_success": "Verzia stránky bola obnovená.",
-        "restore_failed": "Verziu stránky sa nepodarilo obnoviť."
+        "restore_failed": "Verziu stránky sa nepodarilo obnoviť.",
+        "back": "Všetky verzie"
       },
       "assets": {
         "label": "Prílohy",

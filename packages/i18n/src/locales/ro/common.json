@@ -561,7 +561,7 @@
     "drag_and_drop": "Trage și plasează oriunde pentru a încărca",
     "delete": "Șterge atașamentul",
     "preview": {
-      "unavailable": "Nu există previzualizare pentru acest tip de fișier. Descarcă-l ca să-l deschizi.",
+      "unavailable": "Nu există previzualizare pentru acest tip de fișier.",
       "download": "Descarcă",
       "title": "Previzualizare {name}"
     }

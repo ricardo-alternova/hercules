@@ -8,6 +8,7 @@ import { generateHTML, generateJSON } from "@tiptap/html/server";
 import { describe, expect, it } from "vitest";
 import { convertHTMLToMarkdown } from "@plane/utils";
 import { createDocumentCodecs } from "../../helpers/document-codecs";
+import { CoreEditorAdditionalExtensions } from "../core/extensions";
 
 const EMBED =
   '<issue-embed-component entity_name="issue" entity_identifier="0b6c1c84-7a3e-4f6e-9d47-1f2a3b4c5d6e" ' +
@@ -48,5 +49,19 @@ describe("work-item embeds in Copy markdown", () => {
     });
     const link = "[ATL work item](http://localhost/w/projects/p/issues/i/)";
     expect(markdown).toBe(["before", link, link, "after\n"].join("\n\n"));
+  });
+});
+
+describe("work-item embeds in the comment editor", () => {
+  it("leaves the embed node out of the schema when issue-embed is disabled", () => {
+    const names = (disabledExtensions: ("issue-embed" | "image")[]) =>
+      CoreEditorAdditionalExtensions({
+        disabledExtensions,
+        flaggedExtensions: [],
+        fileHandler: undefined as never,
+        extendedEditorProps: {},
+      }).map((extension) => extension.name);
+    expect(names(["issue-embed"])).toEqual([]);
+    expect(names(["image"])).toEqual(["issue-embed-component"]);
   });
 });

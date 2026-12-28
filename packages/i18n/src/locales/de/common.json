@@ -561,7 +561,7 @@
     "drag_and_drop": "Datei hierher ziehen, um sie hochzuladen",
     "delete": "Anhang löschen",
     "preview": {
-      "unavailable": "Für diesen Dateityp gibt es keine Vorschau. Laden Sie die Datei herunter, um sie zu öffnen.",
+      "unavailable": "Für diesen Dateityp gibt es keine Vorschau.",
       "download": "Herunterladen",
       "title": "Vorschau von {name}"
     }

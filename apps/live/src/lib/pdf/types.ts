@@ -64,6 +64,14 @@ export type PDFExportMetadata = {
   resolvedImageUrls?: Record<string, string>;
   /** When true, images and other assets are excluded from the PDF */
   noAssets?: boolean;
+  /** Work-item embeds the reader can open, resolved by item id; unresolved embeds are left out like the web export */
+  workItemEmbeds?: PDFWorkItemEmbed[];
+};
+
+export type PDFWorkItemEmbed = {
+  id: string;
+  label: string;
+  url?: string;
 };
 
 export type PDFUserMention = {

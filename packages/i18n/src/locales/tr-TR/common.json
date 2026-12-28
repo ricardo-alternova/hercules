@@ -561,7 +561,7 @@
     "drag_and_drop": "Yüklemek için herhangi bir yere sürükleyip bırakın",
     "delete": "Eki sil",
     "preview": {
-      "unavailable": "Bu dosya türü için önizleme yok. Açmak için indirin.",
+      "unavailable": "Bu dosya türü için önizleme yok.",
       "download": "İndir",
       "title": "{name} önizlemesi"
     }

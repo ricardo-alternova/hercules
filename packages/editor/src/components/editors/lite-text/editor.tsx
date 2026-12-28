@@ -25,7 +25,14 @@ function LiteTextEditor(props: ILiteTextEditorProps) {
     return resolvedExtensions;
   }, [externalExtensions, disabledExtensions, onEnterKeyPress]);
 
-  return <EditorWrapper {...props} extensions={extensions} />;
+  // comments do not show work-item embeds
+  return (
+    <EditorWrapper
+      {...props}
+      disabledExtensions={[...(disabledExtensions ?? []), "issue-embed"]}
+      extensions={extensions}
+    />
+  );
 }
 
 const LiteTextEditorWithRef = forwardRef(function LiteTextEditorWithRef(

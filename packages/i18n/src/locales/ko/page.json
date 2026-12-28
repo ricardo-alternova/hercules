@@ -32,7 +32,8 @@
         "try_again": "다시 시도",
         "restoring": "복원 중",
         "restore_success": "페이지 버전이 복원되었습니다.",
-        "restore_failed": "페이지 버전을 복원하지 못했습니다."
+        "restore_failed": "페이지 버전을 복원하지 못했습니다.",
+        "back": "모든 버전"
       },
       "assets": {
         "label": "자산",

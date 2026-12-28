@@ -561,7 +561,7 @@
     "drag_and_drop": "拖放到任意位置以上传",
     "delete": "删除附件",
     "preview": {
-      "unavailable": "此类文件无法预览。请下载后打开。",
+      "unavailable": "此类文件无法预览。",
       "download": "下载",
       "title": "{name} 的预览"
     }

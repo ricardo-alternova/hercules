@@ -5,9 +5,9 @@
   "editor": {
     "work_item_embed": {
       "no_access": "이 작업 항목을 볼 수 없습니다.",
-      "not_found": "이 작업 항목은 삭제되었거나 이동되었습니다.",
+      "not_found": "이 작업 항목을 사용할 수 없습니다.",
       "loading": "작업 항목 불러오는 중",
-      "export_label": "{project} 작업 항목"
+      "export_label": "{project}의 작업 항목"
     }
   }
 }

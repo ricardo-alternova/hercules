@@ -6,6 +6,7 @@
 
 import { observer } from "mobx-react";
 // plane imports
+import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
 import { FilterOutline, SelectedFilterOutline } from "@makeplane/propel/icons";
@@ -18,14 +19,17 @@ import { AddFilterButton } from "@/components/rich-filters/add-filters/button";
 
 type TFiltersToggleProps<P extends TFilterProperty, E extends TExternalFilter> = {
   filter: IFilterInstance<P, E> | undefined;
+  /** Shows the «Filters» text beside the icon (the phone bars, between the text buttons Layout and Display). */
+  showLabel?: boolean;
 };
 
 export const FiltersToggle = observer(function FiltersToggle<P extends TFilterProperty, E extends TExternalFilter>(
   props: TFiltersToggleProps<P, E>
 ) {
-  const { filter } = props;
+  const { filter, showLabel = false } = props;
   // plane hooks
   const { t } = useTranslation();
+  const filtersLabel = t("common.filters"); // nosemgrep: typescript.react.portability.i18next.i18next-key-format
   // derived values
   const hasAnyConditions = (filter?.allConditionsForDisplay.length ?? 0) > 0;
   const isFilterRowVisible = filter?.isVisible ?? false;
@@ -53,7 +57,7 @@ export const FiltersToggle = observer(function FiltersToggle<P extends TFilterPr
         buttonConfig={{
           variant: "secondary",
           size: "md",
-          label: null,
+          label: showLabel ? filtersLabel : null,
         }}
         onFilterSelect={() => filter?.toggleVisibility(true)}
       />
@@ -61,6 +65,26 @@ export const FiltersToggle = observer(function FiltersToggle<P extends TFilterPr
   }
 
   const FilterIcon = showFilterRowChangesPill ? SelectedFilterOutline : FilterOutline;
+  const activeClassName = cn({
+    "border-accent-strong bg-accent-subtle text-accent-primary hover:bg-accent-subtle-hover active:bg-accent-subtle-active":
+      isFilterRowVisible || showFilterRowChangesPill,
+  });
+
+  if (showLabel)
+    return (
+      <Button
+        size="md"
+        variant="secondary"
+        stretch="auto"
+        icon={<FilterIcon className={cn("size-4", iconClassName)} />}
+        label={filtersLabel}
+        onClick={handleToggleFilter}
+        aria-pressed={isFilterRowVisible}
+        render={(buttonProps) => (
+          <button type="button" {...buttonProps} className={cn(buttonProps.className, activeClassName)} />
+        )}
+      />
+    );
 
   return (
     <IconButton
@@ -72,14 +96,7 @@ export const FiltersToggle = observer(function FiltersToggle<P extends TFilterPr
       aria-pressed={isFilterRowVisible}
       // Accent chrome while the filter row is open or any filter is applied (Propel has no tinted variant).
       render={(buttonProps) => (
-        <button
-          type="button"
-          {...buttonProps}
-          className={cn(buttonProps.className, {
-            "border-accent-strong bg-accent-subtle text-accent-primary hover:bg-accent-subtle-hover active:bg-accent-subtle-active":
-              isFilterRowVisible || showFilterRowChangesPill,
-          })}
-        />
+        <button type="button" {...buttonProps} className={cn(buttonProps.className, activeClassName)} />
       )}
     />
   );

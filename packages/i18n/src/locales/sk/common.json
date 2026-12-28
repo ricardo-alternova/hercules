@@ -561,7 +561,7 @@
     "drag_and_drop": "Pretiahnite súbor kamkoľvek pre nahratie",
     "delete": "Zmazať prílohu",
     "preview": {
-      "unavailable": "Pre tento typ súboru nie je náhľad. Stiahnite si ho a otvorte.",
+      "unavailable": "Pre tento typ súboru nie je náhľad.",
       "download": "Stiahnuť",
       "title": "Náhľad {name}"
     }

@@ -211,6 +211,36 @@ def test_embed_accepted(tool, project_scope, item, page, resource):
     assert html in tool(f"get_{resource}", **scope)[resource]["description_html"]
 
 
+@pytest.mark.parametrize("resource", ["page", "work_item"])
+@pytest.mark.parametrize(
+    "item_id, slug",
+    [
+        ("../../../../../users/me", None),
+        ("&lt;img src=x onerror=alert(1)&gt;", None),
+        ("MCP-1", None),
+        (str(uuid4()), None),
+        (None, "another-workspace"),
+    ],
+    ids=["path", "markup", "key", "unknown", "foreign-slug"],
+)
+def test_embed_refused_unless_uuid_in_workspace(tool, project_scope, item, resource, item_id, slug):
+    html = (
+        f'<issue-embed-component entity_name="issue" entity_identifier="{item_id or item["work_item"]["id"]}" '
+        f'project_identifier="MCP" workspace_identifier="{slug or project_scope["workspace"]}">'
+        "</issue-embed-component>"
+    )
+    error = tool(
+        f"create_{resource}",
+        ("invalid_argument", 400),
+        **project_scope,
+        name="Crafted embed",
+        description_html=html,
+        idempotency_key=f"crafted-{resource}",
+    )
+    assert error["field"] == "description_html"
+    assert error["message"] == "Work-item embeds need a work item UUID from this workspace; get it with get_work_item."
+
+
 @pytest.mark.django_db(transaction=True)
 def test_concurrent_finalize_has_one_winner(tool, project_scope, upload_args, storage, api_token):
     from concurrent.futures import ThreadPoolExecutor

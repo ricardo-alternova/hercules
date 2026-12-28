@@ -8,6 +8,7 @@ import { Effect } from "effect";
 import sharp from "sharp";
 import { getAllDocumentFormatsFromDocumentEditorBinaryData } from "@plane/editor/server";
 import type { PDFExportMetadata, TipTapDocument } from "@/lib/pdf";
+import type { PDFWorkItemEmbed } from "@/lib/pdf/types";
 import { renderPlaneDocToPdfBuffer } from "@/lib/pdf";
 import { fetchPublicImage } from "@/lib/public-image-fetch";
 import { getPageService } from "@/services/page/handler";
@@ -20,6 +21,7 @@ import {
 } from "@/schema/pdf-export";
 import { withTimeoutAndRetry, recoverWithDefault, tryAsync } from "./effect-utils";
 import type { PdfExportInput, PdfExportResult, PageContent, MetadataResult } from "./types";
+import { resolveWorkItemEmbeds } from "./work-item-embeds";
 
 const IMAGE_CONCURRENCY = 4;
 const IMAGE_TIMEOUT_MS = 8000;
@@ -334,6 +336,20 @@ export const exportToPdf = (
 
     // Fetch user mentions
     let metadata = yield* service.fetchUserMentions(pageService, pageId, requestId);
+
+    // Work-item embeds print as links to the items the reader can open
+    const workItemEmbeds = yield* tryAsync(
+      () =>
+        resolveWorkItemEmbeds(
+          (url) => pageService.get(url, { headers: pageService.getHeader() }).then((response) => response.data),
+          content.contentJSON as TipTapNode,
+          workspaceSlug,
+          projectId,
+          input.origin
+        ),
+      () => []
+    ).pipe(recoverWithDefault([] as PDFWorkItemEmbed[]));
+    metadata = { ...metadata, workItemEmbeds };
 
     // Process images if needed
     if (!noAssets && imageSources.length > 0) {

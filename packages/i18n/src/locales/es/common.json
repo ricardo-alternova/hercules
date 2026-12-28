@@ -561,7 +561,7 @@
     "drag_and_drop": "Arrastra y suelta en cualquier lugar para subir",
     "delete": "Eliminar archivo adjunto",
     "preview": {
-      "unavailable": "No hay vista previa para este tipo de archivo. Descárgalo para abrirlo.",
+      "unavailable": "No hay vista previa para este tipo de archivo.",
       "download": "Descargar",
       "title": "Vista previa de {name}"
     }

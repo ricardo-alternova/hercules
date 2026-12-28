@@ -52,6 +52,10 @@ type LiteTextEditorWrapperProps = MakeOptional<
       }
   );
 
+function isMutableRefObject<T>(ref: React.ForwardedRef<T>): ref is React.MutableRefObject<T | null> {
+  return !!ref && typeof ref === "object" && "current" in ref;
+}
+
 export const LiteTextEditor = React.forwardRef(function LiteTextEditor(
   props: LiteTextEditorWrapperProps,
   ref: React.ForwardedRef<EditorRefApi>
@@ -89,7 +93,7 @@ export const LiteTextEditor = React.forwardRef(function LiteTextEditor(
   // store hooks
   const { getUserDetails } = useMember();
   // parse content
-  const { getEditorMetaData } = useParseEditorContent({
+  const { getEditorMetaData, transformPastedHTML } = useParseEditorContent({
     projectId,
     workspaceSlug,
   });
@@ -104,9 +108,6 @@ export const LiteTextEditor = React.forwardRef(function LiteTextEditor(
   });
   // editor config
   const { getEditorFileHandlers } = useEditorConfig();
-  function isMutableRefObject<T>(ref: React.ForwardedRef<T>): ref is React.MutableRefObject<T | null> {
-    return !!ref && typeof ref === "object" && "current" in ref;
-  }
   // derived values
   const isEmpty = isCommentEmpty(props.initialValue);
 
@@ -161,6 +162,7 @@ export const LiteTextEditor = React.forwardRef(function LiteTextEditor(
               "p-2": !editable,
             })}
             extendedEditorProps={{}}
+            editorProps={{ transformPastedHTML }}
             editorClassName={editorClassName}
             {...rest}
           />

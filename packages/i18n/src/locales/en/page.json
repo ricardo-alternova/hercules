@@ -32,7 +32,8 @@
         "try_again": "Try again",
         "restoring": "Restoring",
         "restore_success": "Page version restored.",
-        "restore_failed": "Failed to restore page version."
+        "restore_failed": "Failed to restore page version.",
+        "back": "All versions"
       },
       "assets": {
         "label": "Assets",

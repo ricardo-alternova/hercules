@@ -32,7 +32,8 @@
         "try_again": "再試行",
         "restoring": "復元中",
         "restore_success": "ページのバージョンを復元しました。",
-        "restore_failed": "ページのバージョンを復元できませんでした。"
+        "restore_failed": "ページのバージョンを復元できませんでした。",
+        "back": "すべてのバージョン"
       },
       "assets": {
         "label": "アセット",

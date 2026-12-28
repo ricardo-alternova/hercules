@@ -32,7 +32,8 @@
         "try_again": "Spróbuj ponownie",
         "restoring": "Przywracanie",
         "restore_success": "Przywrócono wersję strony.",
-        "restore_failed": "Nie udało się przywrócić wersji strony."
+        "restore_failed": "Nie udało się przywrócić wersji strony.",
+        "back": "Wszystkie wersje"
       },
       "assets": {
         "label": "Zasoby",

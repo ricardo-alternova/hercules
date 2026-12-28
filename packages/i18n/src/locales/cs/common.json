@@ -561,7 +561,7 @@
     "drag_and_drop": "Přetáhněte soubor kamkoli pro nahrání",
     "delete": "Smazat přílohu",
     "preview": {
-      "unavailable": "Pro tento typ souboru není náhled. Stáhněte si ho a otevřete.",
+      "unavailable": "Pro tento typ souboru není náhled.",
       "download": "Stáhnout",
       "title": "Náhled {name}"
     }

@@ -55,6 +55,7 @@ export class PdfExportController {
         fileName: body.fileName,
         noAssets: body.noAssets,
         cookie,
+        origin: /^https?:\/\/[A-Za-z0-9.-]+(:\d+)?$/.test(req.headers.origin ?? "") ? req.headers.origin : undefined,
         requestId,
       };
     });

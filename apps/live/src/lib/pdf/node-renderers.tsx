@@ -351,6 +351,27 @@ export const nodeRenderers: NodeRendererRegistry = {
     );
   },
 
+  [CORE_EXTENSIONS.WORK_ITEM_EMBED]: (
+    node: TipTapNode,
+    _children: ReactElement[],
+    ctx: PDFRenderContext
+  ): ReactElement => {
+    const id = (node.attrs?.entity_identifier as string) || "";
+    const embed = ctx.metadata?.workItemEmbeds?.find((item) => item.id === id);
+    if (!embed) return <View key={ctx.getKey()} />;
+    return (
+      <View key={ctx.getKey()} style={pdfStyles.paragraph}>
+        {embed.url ? (
+          <Link src={embed.url} style={pdfStyles.link}>
+            {embed.label}
+          </Link>
+        ) : (
+          <Text>{embed.label}</Text>
+        )}
+      </View>
+    );
+  },
+
   mention: (node: TipTapNode, _children: ReactElement[], ctx: PDFRenderContext): ReactElement => {
     const id = (node.attrs?.id as string) || "";
     const entityIdentifier = (node.attrs?.entity_identifier as string) || "";

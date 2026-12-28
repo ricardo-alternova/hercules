@@ -5,9 +5,9 @@
   "editor": {
     "work_item_embed": {
       "no_access": "Bạn không thể xem mục công việc này.",
-      "not_found": "Mục công việc này đã bị xóa hoặc di chuyển.",
+      "not_found": "Mục công việc này không khả dụng.",
       "loading": "Đang tải mục công việc",
-      "export_label": "Mục công việc của {project}"
+      "export_label": "Mục công việc trong {project}"
     }
   }
 }

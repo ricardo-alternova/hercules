@@ -32,7 +32,8 @@
         "try_again": "Erneut versuchen",
         "restoring": "Wird wiederhergestellt",
         "restore_success": "Seitenversion wiederhergestellt.",
-        "restore_failed": "Seitenversion konnte nicht wiederhergestellt werden."
+        "restore_failed": "Seitenversion konnte nicht wiederhergestellt werden.",
+        "back": "Alle Versionen"
       },
       "assets": {
         "label": "Assets",

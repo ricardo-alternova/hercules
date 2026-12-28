@@ -5,12 +5,15 @@
  */
 
 import { useCallback } from "react";
+import { useSWRConfig } from "swr";
 // plane types
 import { useTranslation } from "@plane/i18n";
-import type { TSearchEntities } from "@plane/types";
+import type { TIssue, TSearchEntities } from "@plane/types";
 // helpers
 import { getBase64Image, getEditorAssetSrc } from "@plane/utils";
 import type { TCustomComponentsMetaData } from "@plane/utils";
+// components
+import { isResolvableEmbed, workItemEmbedKey } from "@/components/editor/embeds/work-item/root";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
@@ -26,20 +29,55 @@ export const useParseEditorContent = (args: TArgs) => {
   const { projectId, workspaceSlug } = args;
   // store hooks
   const { getUserDetails } = useMember();
-  const { getProjectByIdentifier } = useProject();
+  const { getProjectById, getProjectByIdentifier } = useProject();
+  const { cache } = useSWRConfig();
   const { t } = useTranslation();
-  // a work-item embed exports as a link the reader can follow; embeds from projects the reader is not in are dropped
+  // a work-item embed exports as a link built from ids: the loaded item's own key and name, else the project key from a
+  // joined project; malformed, foreign and unreadable embeds are dropped
   const embedLink = useCallback(
-    (issueId: string | null, projectIdentifier: string | null) => {
-      const project = projectIdentifier ? getProjectByIdentifier(projectIdentifier) : undefined;
-      if (!issueId || !project?.member_role) return undefined;
+    (embed: Element) => {
+      const issueId = embed.getAttribute("entity_identifier");
+      if (!issueId || !isResolvableEmbed(issueId, embed.getAttribute("workspace_identifier"), workspaceSlug)) return;
       const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const item = (cache.get(workItemEmbedKey(workspaceSlug, issueId))?.data as TIssue | undefined) ?? undefined;
+      const project = item
+        ? getProjectById(item.project_id)
+        : getProjectByIdentifier(embed.getAttribute("project_identifier") ?? "");
+      if (!project?.member_role) return;
       return {
         href: `${origin}/${workspaceSlug}/projects/${project.id}/issues/${issueId}/`,
-        text: t("editor.work_item_embed.export_label", { project: project.identifier }), // nosemgrep: typescript.react.portability.i18next.i18next-key-format
+        text: item
+          ? `${project.identifier}-${item.sequence_id} ${item.name}`
+          : t("editor.work_item_embed.export_label", { project: project.identifier }), // nosemgrep: typescript.react.portability.i18next.i18next-key-format
       };
     },
-    [getProjectByIdentifier, t, workspaceSlug]
+    [cache, getProjectById, getProjectByIdentifier, t, workspaceSlug]
+  );
+  // each embed becomes its own paragraph holding the link (export HTML, PDF and comment paste)
+  const replaceWorkItemEmbeds = useCallback(
+    (doc: Document) => {
+      doc.querySelectorAll("issue-embed-component").forEach((component) => {
+        const link = embedLink(component);
+        if (!link) return component.remove();
+        const p = doc.createElement("p");
+        const a = doc.createElement("a");
+        a.href = link.href;
+        a.textContent = link.text;
+        p.appendChild(a);
+        component.replaceWith(p);
+      });
+    },
+    [embedLink]
+  );
+  // the comment editor has no embed node: a pasted embed arrives as its link
+  const transformPastedHTML = useCallback(
+    (html: string) => {
+      if (!html.includes("issue-embed-component")) return html;
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      replaceWorkItemEmbeds(doc);
+      return doc.body.innerHTML;
+    },
+    [replaceWorkItemEmbeds]
   );
   // parse additional content
   const { parseAdditionalEditorContent } = useAdditionalEditorMention({
@@ -168,28 +206,15 @@ export const useParseEditorContent = (args: TArgs) => {
         // replace the input element with the div element
         component.replaceWith(div);
       });
-      // Replace work-item embeds with links when the project is accessible.
-      const issueEmbedComponents = doc.querySelectorAll("issue-embed-component");
-      issueEmbedComponents.forEach((component) => {
-        const link = embedLink(
-          component.getAttribute("entity_identifier"),
-          component.getAttribute("project_identifier")
-        );
-        if (!link) return component.remove();
-        const p = doc.createElement("p");
-        const a = doc.createElement("a");
-        a.href = link.href;
-        a.textContent = link.text;
-        p.appendChild(a);
-        component.replaceWith(p);
-      });
+      // Replace work-item embeds with links when the item is readable.
+      replaceWorkItemEmbeds(doc);
       // serialize the document back into a string
       let serializedDoc = doc.body.innerHTML;
       // remove null colors from table elements
       serializedDoc = serializedDoc.replace(/background-color: null/g, "").replace(/color: null/g, "");
       return serializedDoc;
     },
-    [embedLink, getUserDetails, parseAdditionalEditorContent]
+    [replaceWorkItemEmbeds, getUserDetails, parseAdditionalEditorContent]
   );
 
   /**
@@ -240,11 +265,11 @@ export const useParseEditorContent = (args: TArgs) => {
       }
       // Replace any raw embeds still present in Markdown.
       const issueEmbedRegex = /<issue-embed-component([^>]*)>[^]*?<\/issue-embed-component>/g;
-      parsedMarkdownContent = parsedMarkdownContent.replace(issueEmbedRegex, (_match, attrs: string) => {
-        const issueId = /(?:^|\s)entity_identifier="([^"]*)"/.exec(attrs)?.[1];
-        const projectIdentifier = /(?:^|\s)project_identifier="([^"]*)"/.exec(attrs)?.[1];
-        const link = embedLink(issueId ?? null, projectIdentifier ?? null);
-        return link ? `[${link.text}](${link.href})` : "";
+      parsedMarkdownContent = parsedMarkdownContent.replace(issueEmbedRegex, (match: string) => {
+        const embed = new DOMParser().parseFromString(match, "text/html").querySelector("issue-embed-component");
+        const link = embed ? embedLink(embed) : undefined;
+        // the item name is user text: brackets and backslashes are escaped so it stays the link label
+        return link ? `[${link.text.replace(/[\\[\]]/g, "\\$&")}](${link.href})` : "";
       });
       return parsedMarkdownContent;
     },
@@ -301,7 +326,7 @@ export const useParseEditorContent = (args: TArgs) => {
       const workItemEmbeds: NonNullable<TCustomComponentsMetaData["work_item_embeds"]> = [];
       doc.querySelectorAll("issue-embed-component").forEach((element) => {
         const id = element.getAttribute("entity_identifier");
-        const link = embedLink(id, element.getAttribute("project_identifier"));
+        const link = embedLink(element);
         if (id && link) workItemEmbeds.push({ id, label: link.text, url: link.href });
       });
 
@@ -315,6 +340,7 @@ export const useParseEditorContent = (args: TArgs) => {
   );
 
   return {
+    transformPastedHTML,
     replaceCustomComponentsFromHTMLContent,
     replaceCustomComponentsFromMarkdownContent,
     getEditorMetaData,

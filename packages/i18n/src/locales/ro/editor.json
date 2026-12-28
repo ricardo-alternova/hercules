@@ -5,7 +5,7 @@
   "editor": {
     "work_item_embed": {
       "no_access": "Nu poți vedea acest element de lucru.",
-      "not_found": "Acest element de lucru a fost șters sau mutat.",
+      "not_found": "Acest element de lucru nu este disponibil.",
       "loading": "Se încarcă elementul de lucru",
       "export_label": "Element de lucru din {project}"
     }

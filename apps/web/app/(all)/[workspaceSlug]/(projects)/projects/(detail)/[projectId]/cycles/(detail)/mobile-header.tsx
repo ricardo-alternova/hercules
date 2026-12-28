@@ -123,7 +123,9 @@ export const CycleIssuesMobileHeader = observer(function CycleIssuesMobileHeader
           </MenuContent>
         </Menu>
         <div className="flex flex-grow items-center justify-center border-l border-subtle">
-          {cycleId && <WorkItemFiltersToggle entityType={EIssuesStoreType.CYCLE} entityId={cycleId.toString()} />}
+          {cycleId && (
+            <WorkItemFiltersToggle entityType={EIssuesStoreType.CYCLE} entityId={cycleId.toString()} showLabel />
+          )}
         </div>
         <div className="flex flex-grow items-center justify-center border-l border-subtle text-body-xs-regular text-secondary">
           <FiltersDropdown

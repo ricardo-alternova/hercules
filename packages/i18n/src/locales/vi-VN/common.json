@@ -561,7 +561,7 @@
     "drag_and_drop": "Kéo và thả vào bất kỳ đâu để tải lên",
     "delete": "Xóa tệp đính kèm",
     "preview": {
-      "unavailable": "Không có bản xem trước cho loại tệp này. Hãy tải xuống để mở.",
+      "unavailable": "Không có bản xem trước cho loại tệp này.",
       "download": "Tải xuống",
       "title": "Xem trước {name}"
     }

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { observer } from "mobx-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowNarrowRightOutline } from "@makeplane/propel/icons";
@@ -76,6 +76,19 @@ export const PageNavigationPaneRoot = observer(function PageNavigationPaneRoot(p
   // translation
   const { t } = useTranslation();
 
+  // below md the pane covers the editor, so opening it moves focus to its first tab
+  const paneRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!isNavigationPaneOpen || window.innerWidth >= 768) return;
+    const frame = requestAnimationFrame(() =>
+      (
+        paneRef.current?.querySelector<HTMLElement>('[role="tab"]') ??
+        paneRef.current?.querySelector<HTMLElement>("button")
+      )?.focus({ preventScroll: true })
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [isNavigationPaneOpen]);
+
   // the close control unmounts with the pane, so focus moves to the pane's open button once it renders
   const handlePaneClose = useCallback(() => {
     handleClose();
@@ -105,6 +118,7 @@ export const PageNavigationPaneRoot = observer(function PageNavigationPaneRoot(p
 
   return (
     <aside
+      ref={paneRef}
       className={cn(
         "flex h-full shrink-0 flex-col border-l border-subtle bg-surface-1 pt-3.5 transition-all duration-300 ease-out",
         // below md the pane covers the page instead of squeezing it, and steps aside while a version is shown

@@ -71,7 +71,8 @@ export const AddFilterButton = observer(function AddFilterButton<P extends TFilt
     <AddFilterDropdown
       {...props}
       handleFilterSelect={handleFilterSelect}
-      triggerAriaLabel={label ? undefined : t("common.filters")}
+      // the trigger is a combobox, which takes its name from aria-label rather than its visible text
+      triggerAriaLabel={label || t("common.filters")}
       customButton={
         // The dropdown trigger is the native button, so this borrows the styled element chrome only.
         label ? (

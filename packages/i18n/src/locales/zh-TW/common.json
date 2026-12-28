@@ -561,7 +561,7 @@
     "drag_and_drop": "拖曳到任何位置以上傳",
     "delete": "刪除附件",
     "preview": {
-      "unavailable": "此類檔案無法預覽。請下載後開啟。",
+      "unavailable": "此類檔案無法預覽。",
       "download": "下載",
       "title": "{name} 的預覽"
     }

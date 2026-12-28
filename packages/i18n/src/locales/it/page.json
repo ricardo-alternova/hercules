@@ -32,7 +32,8 @@
         "try_again": "Riprova",
         "restoring": "Ripristino in corso",
         "restore_success": "Versione della pagina ripristinata.",
-        "restore_failed": "Impossibile ripristinare la versione della pagina."
+        "restore_failed": "Impossibile ripristinare la versione della pagina.",
+        "back": "Tutte le versioni"
       },
       "assets": {
         "label": "Risorse",

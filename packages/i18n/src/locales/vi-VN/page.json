@@ -32,7 +32,8 @@
         "try_again": "Thử lại",
         "restoring": "Đang khôi phục",
         "restore_success": "Đã khôi phục phiên bản trang.",
-        "restore_failed": "Không thể khôi phục phiên bản trang."
+        "restore_failed": "Không thể khôi phục phiên bản trang.",
+        "back": "Tất cả phiên bản"
       },
       "assets": {
         "label": "Tài sản",

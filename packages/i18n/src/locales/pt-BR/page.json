@@ -32,7 +32,8 @@
         "try_again": "Tentar novamente",
         "restoring": "Restaurando",
         "restore_success": "Versão da página restaurada.",
-        "restore_failed": "Falha ao restaurar a versão da página."
+        "restore_failed": "Falha ao restaurar a versão da página.",
+        "back": "Todas as versões"
       },
       "assets": {
         "label": "Recursos",

@@ -32,7 +32,8 @@
         "try_again": "Încearcă din nou",
         "restoring": "Se restaurează",
         "restore_success": "Versiunea paginii a fost restaurată.",
-        "restore_failed": "Restaurarea versiunii paginii a eșuat."
+        "restore_failed": "Restaurarea versiunii paginii a eșuat.",
+        "back": "Toate versiunile"
       },
       "assets": {
         "label": "Resurse",

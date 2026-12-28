@@ -32,7 +32,8 @@
         "try_again": "Coba lagi",
         "restoring": "Memulihkan",
         "restore_success": "Versi halaman dipulihkan.",
-        "restore_failed": "Gagal memulihkan versi halaman."
+        "restore_failed": "Gagal memulihkan versi halaman.",
+        "back": "Semua versi"
       },
       "assets": {
         "label": "Aset",

@@ -5,6 +5,7 @@
  */
 
 import type { TipTapDocument, PDFUserMention } from "@/lib/pdf";
+import type { PDFWorkItemEmbed } from "@/lib/pdf/types";
 
 export interface PdfExportInput {
   readonly pageId: string;
@@ -18,6 +19,8 @@ export interface PdfExportInput {
   readonly fileName?: string;
   readonly noAssets?: boolean;
   readonly cookie: string;
+  /** The requesting page's origin, used for the work-item links; absent or malformed means the links print as text */
+  readonly origin?: string;
   readonly requestId: string;
 }
 
@@ -39,4 +42,5 @@ export interface PageContent {
 export interface MetadataResult {
   readonly userMentions: PDFUserMention[];
   readonly resolvedImageUrls?: Record<string, string>;
+  readonly workItemEmbeds?: PDFWorkItemEmbed[];
 }

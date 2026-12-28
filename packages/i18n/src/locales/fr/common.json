@@ -561,7 +561,7 @@
     "drag_and_drop": "Glissez-déposez n’importe où pour uploader",
     "delete": "Supprimer la pièce jointe",
     "preview": {
-      "unavailable": "Aucun aperçu pour ce type de fichier. Téléchargez-le pour l’ouvrir.",
+      "unavailable": "Aucun aperçu pour ce type de fichier.",
       "download": "Télécharger",
       "title": "Aperçu de {name}"
     }

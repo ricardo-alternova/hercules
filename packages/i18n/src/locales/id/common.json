@@ -561,7 +561,7 @@
     "drag_and_drop": "Seret dan jatuhkan di mana saja untuk mengunggah",
     "delete": "Hapus lampiran",
     "preview": {
-      "unavailable": "Tidak ada pratinjau untuk jenis file ini. Unduh untuk membukanya.",
+      "unavailable": "Tidak ada pratinjau untuk jenis file ini.",
       "download": "Unduh",
       "title": "Pratinjau {name}"
     }

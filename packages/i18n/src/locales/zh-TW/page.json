@@ -32,7 +32,8 @@
         "try_again": "重試",
         "restoring": "正在還原",
         "restore_success": "頁面版本已還原。",
-        "restore_failed": "無法還原頁面版本。"
+        "restore_failed": "無法還原頁面版本。",
+        "back": "所有版本"
       },
       "assets": {
         "label": "資源",

@@ -5,9 +5,9 @@
   "editor": {
     "work_item_embed": {
       "no_access": "Vous ne pouvez pas voir cet élément de travail.",
-      "not_found": "Cet élément de travail a été supprimé ou déplacé.",
+      "not_found": "Cet élément de travail n’est pas disponible.",
       "loading": "Chargement de l’élément de travail",
-      "export_label": "Élément de travail de {project}"
+      "export_label": "Élément de travail dans {project}"
     }
   }
 }

@@ -64,6 +64,7 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
   const projectCrumb = useProjectCrumbProps(workspaceSlug?.toString(), projectId?.toString());
   // i18n
   const { t } = useTranslation();
+  const detailsLabel = t("common.details"); // nosemgrep: typescript.react.portability.i18next.i18next-key-format
   // store hooks
   const {
     issuesFilter: { issueFilters, updateFilters },
@@ -122,7 +123,7 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
     <>
       <Header>
         <Header.LeftItem>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Breadcrumbs isLoading={loader === "init-loader"}>
               <CommonProjectBreadcrumbs
                 workspaceSlug={workspaceSlug?.toString()}
@@ -235,7 +236,7 @@ export const CycleIssuesHeader = observer(function CycleIssuesHeader() {
               variant={isSidebarCollapsed ? "ghost" : "tertiary"}
               size="md"
               icon={<Icon icon={RightSidePaneOutline} />}
-              aria-label="Toggle sidebar"
+              aria-label={detailsLabel}
               aria-pressed={!isSidebarCollapsed}
               onClick={toggleSidebar}
             />

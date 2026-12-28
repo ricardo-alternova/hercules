@@ -7,8 +7,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
-import { RightSidePaneOutline, ShowOutline } from "@makeplane/propel/icons";
-import { IconButton } from "@makeplane/propel/components/icon-button";
+import { ShowOutline } from "@makeplane/propel/icons";
 // plane imports
 import { Badge } from "@makeplane/propel/components/badge";
 import { Button } from "@makeplane/propel/components/button";
@@ -113,8 +112,8 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
         </>
       ) : (
         <>
-          <div className="flex min-h-14 items-center justify-between gap-2 border-y border-subtle px-5 py-3">
-            <div className="flex items-center gap-4">
+          <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-y border-subtle px-5 py-3">
+            <div className="flex min-w-0 items-center gap-4">
               <h6 className="text-body-sm-medium text-primary">
                 {versionDetails
                   ? `${renderFormattedDate(versionDetails.last_saved_at)} ${renderFormattedTime(versionDetails.last_saved_at)}`
@@ -149,16 +148,10 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
 /** Below md the history pane steps aside while a version is shown; this brings the list back. */
 function PaneToggle(props: { onClick: () => void }) {
   const { t } = useTranslation();
-  const openPaneLabel = t("page_navigation_pane.open_button"); // nosemgrep: typescript.react.portability.i18next.i18next-key-format
+  const backLabel = t("page_navigation_pane.tabs.version_history.back"); // nosemgrep: typescript.react.portability.i18next.i18next-key-format
   return (
     <span className="md:hidden">
-      <IconButton
-        variant="ghost"
-        size="lg"
-        icon={<Icon icon={RightSidePaneOutline} />}
-        onClick={props.onClick}
-        aria-label={openPaneLabel}
-      />
+      <Button variant="ghost" size="lg" stretch="auto" label={backLabel} onClick={props.onClick} />
     </span>
   );
 }

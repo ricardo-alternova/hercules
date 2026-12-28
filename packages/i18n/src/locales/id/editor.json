@@ -5,9 +5,9 @@
   "editor": {
     "work_item_embed": {
       "no_access": "Anda tidak dapat melihat item kerja ini.",
-      "not_found": "Item kerja ini telah dihapus atau dipindahkan.",
+      "not_found": "Item kerja ini tidak tersedia.",
       "loading": "Memuat item kerja",
-      "export_label": "Item kerja {project}"
+      "export_label": "Item kerja di {project}"
     }
   }
 }

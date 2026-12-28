@@ -2100,7 +2100,7 @@ const locator = { first: () => locator, locator: () => locator, filter: () => lo
   and: () => locator, getByRole: () => locator, count: async () => 1, focus: noop, press: noop,
   waitFor: noop, click: noop, tap: noop, elementHandle: noop, getAttribute: async () => "/p?version=v" };
 const page = {
-  goto: noop, getByText: () => locator, getByRole: () => locator, locator: (selector) =>
+  goto: noop, url: () => "http://127.0.0.1:1/p", getByText: () => locator, getByRole: () => locator, locator: (selector) =>
     selector.includes("[inert] :focus") || selector.includes("#drag-handle") ? { count: async () => 0 } : locator,
   waitForFunction: noop, waitForTimeout: noop, route: noop, unroute: noop, reload: noop,
   keyboard: { press: noop, type: noop },

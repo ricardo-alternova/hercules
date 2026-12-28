@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { useEffect, useRef } from "react";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@makeplane/propel/components/button";
 import {
@@ -36,9 +37,20 @@ export function IssueAttachmentPreviewDialog(props: Props) {
   const { t } = useTranslation();
   const closeLabel = t("close"); // nosemgrep: typescript.react.portability.i18next.i18next-key-format
   const canPreview = PREVIEWABLE.has(fileExtension.toLowerCase());
+  // the second click of a double click lands on the new backdrop: an outside press right after opening does not close
+  const openedAt = useRef(0);
+  useEffect(() => {
+    if (isOpen) openedAt.current = Date.now();
+  }, [isOpen]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open, details) => {
+        if (open || (details?.reason === "outside-press" && Date.now() - openedAt.current < 400)) return;
+        onClose();
+      }}
+    >
       <DialogContent size="lg">
         <DialogMain>
           <DialogHeader>
@@ -51,7 +63,7 @@ export function IssueAttachmentPreviewDialog(props: Props) {
               <img
                 src={fileURL}
                 alt={t("attachment.preview.title", { name: fileName })}
-                className="mx-auto max-h-[60vh] w-auto max-w-full rounded-md object-contain"
+                className="mx-auto max-h-[50dvh] w-auto max-w-full rounded-md object-contain"
               />
             ) : (
               <p className="text-body-sm-regular text-secondary">{t("attachment.preview.unavailable")}</p>

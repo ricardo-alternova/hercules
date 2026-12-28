@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
 // plane imports
@@ -35,13 +34,8 @@ function ModuleIssuesPage({ params }: Route.ComponentProps) {
     // below md the panel covers the list, so it starts closed there
     typeof window !== "undefined" && window.innerWidth < 768 ? "true" : "false"
   );
+  // only the user's own toggle writes the key; the header applies the same phone default
   const isSidebarCollapsed = storedValue === "true";
-  useEffect(() => {
-    // The header reads the same key independently. Give it the phone default on the first visit.
-    if (window.innerWidth < 768 && window.localStorage.getItem("module_sidebar_collapsed") === null) {
-      setValue("true");
-    }
-  }, [setValue]);
   // fetching module details
   const { error } = useSWR(`CURRENT_MODULE_DETAILS_${moduleId}`, () =>
     fetchModuleDetails(workspaceSlug, projectId, moduleId)

@@ -92,7 +92,9 @@ export const ModuleIssuesMobileHeader = observer(function ModuleIssuesMobileHead
           </MenuContent>
         </Menu>
         <div className="flex flex-grow items-center justify-center border-l border-subtle">
-          {moduleId && <WorkItemFiltersToggle entityType={EIssuesStoreType.MODULE} entityId={moduleId.toString()} />}
+          {moduleId && (
+            <WorkItemFiltersToggle entityType={EIssuesStoreType.MODULE} entityId={moduleId.toString()} showLabel />
+          )}
         </div>
         <div className="flex flex-grow items-center justify-center border-l border-subtle text-body-xs-regular text-secondary">
           <FiltersDropdown

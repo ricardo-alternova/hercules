@@ -337,13 +337,29 @@ async function runExitWalk() {
   await restore.and(phone.locator(":enabled")).waitFor();
   await phone.keyboard.press("Tab");
   await restore.and(phone.locator(":focus")).waitFor();
-  const paneToggle = phonePanel.getByRole("button", { name: "Open navigation pane", exact: true });
+  const paneToggle = phonePanel.getByRole("button", { name: "All versions", exact: true });
   await phone.keyboard.press("Tab");
   await paneToggle.and(phone.locator(":focus")).waitFor();
   await phone.keyboard.press("Enter");
   await phoneRow.and(phone.locator(":focus")).waitFor();
   await phone.getByRole("button", { name: "Close navigation pane", exact: true }).press("Enter");
   await phone.getByRole("button", { name: "Open navigation pane", exact: true }).and(phone.locator(":focus")).waitFor();
+  // Closing the pane left the plain page URL: from there the phone Outline pane takes focus, leaves the covered
+  // editor inert and returns focus on close (no reload, so the copy's web asset rate limit is not spent again).
+  if (new URL(phone.url()).search) throw new Error(`EXIT FAIL product: closing the pane left ${phone.url()}`);
+  const openPane = phone.getByRole("button", { name: "Open navigation pane", exact: true });
+  await openPane.press("Enter");
+  await phone
+    .getByRole("tab", { name: "Outline" })
+    .and(phone.locator(":focus"))
+    .waitFor()
+    .catch(() => {
+      throw new Error("EXIT FAIL product: the phone Outline pane does not take focus");
+    });
+  if ((await phone.locator("[inert] .ProseMirror").count()) === 0)
+    throw new Error("EXIT FAIL product: the editor under the phone Outline pane is not inert");
+  await phone.getByRole("button", { name: "Close navigation pane", exact: true }).press("Enter");
+  await openPane.and(phone.locator(":focus")).waitFor();
   await mobile.close();
   console.error("PASS phone sidebar and version pane keyboard walk");
   if (outside.size) throw new Error("the browser requested a non-loopback URL");

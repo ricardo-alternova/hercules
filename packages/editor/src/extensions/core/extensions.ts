@@ -17,7 +17,9 @@ export type TCoreAdditionalExtensionsProps = Pick<
 >;
 
 export const CoreEditorAdditionalExtensions = (props: TCoreAdditionalExtensionsProps): Extensions => {
+  // the comment editor leaves the node out of its schema; the host turns a pasted embed into a link
+  if (props.disabledExtensions?.includes("issue-embed")) return [];
   const issueEmbed = props.extendedEditorProps?.embedHandler?.issue;
-  // always in the schema, so a stored embed survives an edit even where it is not rendered
+  // otherwise always in the schema, so a stored embed survives an edit even where it is not rendered
   return [issueEmbed ? WorkItemEmbedExtension(issueEmbed) : WorkItemEmbedExtensionConfig];
 };

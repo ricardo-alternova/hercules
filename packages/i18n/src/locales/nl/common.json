@@ -561,7 +561,7 @@
     "drag_and_drop": "Sleep en zet ergens neer om te uploaden",
     "delete": "Bijlage verwijderen",
     "preview": {
-      "unavailable": "Geen voorbeeld voor dit bestandstype. Download het om het te openen.",
+      "unavailable": "Geen voorbeeld voor dit bestandstype.",
       "download": "Downloaden",
       "title": "Voorbeeld van {name}"
     }

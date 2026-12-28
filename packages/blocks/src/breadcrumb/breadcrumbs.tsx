@@ -98,7 +98,8 @@ function BreadcrumbItem(props: BreadcrumbItemProps) {
   return (
     <>
       <BreadcrumbItemContext.Provider value={isLast}>
-        <PropelBreadcrumbItem>{component}</PropelBreadcrumbItem>
+        {/* in a narrow header every crumb gives way and clips, the current one included, instead of drawing under the actions */}
+        <PropelBreadcrumbItem render={<li className="min-w-0 truncate" />}>{component}</PropelBreadcrumbItem>
       </BreadcrumbItemContext.Provider>
       {showSeparator && !isLast && <BreadcrumbSeparator />}
     </>
@@ -307,7 +308,7 @@ function Breadcrumbs(props: BreadcrumbsProps) {
 
   return (
     <div className={cn("flex min-w-0 flex-grow items-center overflow-hidden", className)}>
-      <Breadcrumb aria-label={trailLabel}>
+      <Breadcrumb aria-label={trailLabel} render={<nav className="min-w-0" />}>
         <BreadcrumbList>
           {!isCollapsed &&
             childrenArray.map((child, index) => (

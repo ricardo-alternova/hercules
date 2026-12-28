@@ -5,9 +5,9 @@
   "editor": {
     "work_item_embed": {
       "no_access": "Tuto pracovní položku nemůžete zobrazit.",
-      "not_found": "Tato pracovní položka byla smazána nebo přesunuta.",
+      "not_found": "Tato pracovní položka není dostupná.",
       "loading": "Načítání pracovní položky",
-      "export_label": "Pracovní položka {project}"
+      "export_label": "Pracovní položka v {project}"
     }
   }
 }

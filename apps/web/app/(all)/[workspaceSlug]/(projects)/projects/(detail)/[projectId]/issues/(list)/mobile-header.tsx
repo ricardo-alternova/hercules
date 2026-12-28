@@ -69,7 +69,9 @@ export const ProjectIssuesMobileHeader = observer(function ProjectIssuesMobileHe
           activeLayout={activeLayout}
         />
         <div className="flex flex-grow items-center justify-center border-l border-subtle">
-          {projectId && <WorkItemFiltersToggle entityType={EIssuesStoreType.PROJECT} entityId={projectId.toString()} />}
+          {projectId && (
+            <WorkItemFiltersToggle entityType={EIssuesStoreType.PROJECT} entityId={projectId.toString()} showLabel />
+          )}
         </div>
         <div className="flex flex-grow items-center justify-center border-l border-subtle text-body-xs-regular text-secondary">
           <FiltersDropdown

@@ -130,7 +130,7 @@ export const AddFilterDropdown = observer(function AddFilterDropdown<
         <BaseCombobox.Trigger
           aria-label={triggerAriaLabel}
           className={cn(
-            "flex w-full items-center justify-between gap-1 text-caption-sm-regular outline-none",
+            "flex w-full items-center justify-between gap-1 rounded-md text-caption-sm-regular outline-none focus-visible:ring-2 focus-visible:ring-accent-strong",
             isDisabled ? "cursor-not-allowed text-secondary" : "cursor-pointer hover:bg-layer-transparent-hover",
             className
           )}

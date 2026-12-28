@@ -13,6 +13,7 @@ import { useTranslation } from "@plane/i18n";
 import type { TDocumentPayload, TPage, TPageVersion, TWebhookConnectionQueryParams } from "@plane/types";
 // hooks
 import { usePageFallback } from "@/hooks/use-page-fallback";
+import useSize from "@/hooks/use-window-size";
 import type { PageUpdateHandler, TCustomEventHandlers } from "@/hooks/use-realtime-page-events";
 import { usePagesPaneExtensions, useExtendedEditorProps } from "@/hooks/pages";
 import type { EPageStoreType } from "@/hooks/store";
@@ -147,8 +148,9 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
     [editorRef]
   );
 
-  // the editor sits under the version panel: keep it out of the Tab order while a version is open
+  // the editor sits under the version panel, and below md under the navigation pane: keep it out of the Tab order then
   const isVersionOpen = !!useSearchParams().get(PAGE_NAVIGATION_PANE_VERSION_QUERY_PARAM);
+  const isCoveredByPane = useSize()[0] < 768 && isNavigationPaneOpen;
 
   // reset editor ref on unmount
   useEffect(
@@ -173,7 +175,10 @@ export const PageRoot = observer(function PageRoot(props: TPageRootProps) {
           <Banner placement="page" variant="warning" title={t("page_content_limit_banner.message")} />
         )}
         {/* positioning context for the floating navigation pane button when the toolbar is hidden */}
-        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden" inert={isVersionOpen}>
+        <div
+          className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden"
+          inert={isVersionOpen || isCoveredByPane}
+        >
           <PageEditorToolbarRoot
             handleOpenNavigationPane={handleOpenNavigationPane}
             isNavigationPaneOpen={isNavigationPaneOpen}
