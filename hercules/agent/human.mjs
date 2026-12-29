@@ -168,6 +168,19 @@ async function get(url) {
   }
   throw new Error(`more than 5 redirects, last ${url}`);
 }
+// The live editor debounces saves by 10 seconds: wait until the page's stored description holds the edit (bounded),
+// instead of a fixed delay (W7.4a). The work-item edit saves first; its own debounce is shorter.
+async function pageStored(text) {
+  const url = `${base}/api/workspaces${new URL(pageURL).pathname}`;
+  const end = Date.now() + 30000;
+  for (;;) {
+    const response = await get(url);
+    if (response.status() !== 200) throw new Error(`EXIT FAIL product: page read returned HTTP ${response.status()}`);
+    if (((await response.json()).description_html || "").includes(text)) return;
+    if (Date.now() >= end) throw new Error(`EXIT FAIL product: the page edit "${text}" was not stored within 30 s`);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
 async function editEmbeds() {
   const item = await context.newPage();
   const page = await context.newPage();
@@ -195,7 +208,7 @@ async function editEmbeds() {
       throw new Error("EXIT FAIL product: a pasted work-item embed was inserted as an embed");
     }
   }
-  await page.waitForTimeout(13000); // The live editor debounces saves by 10 seconds.
+  await pageStored("and a human edit");
 }
 
 async function runExitWalk() {
@@ -225,7 +238,7 @@ async function runExitWalk() {
   await paragraph.click();
   await page.keyboard.press("End");
   await page.keyboard.type(" and human words");
-  await page.waitForTimeout(13000); // The live editor debounces saves by 10 seconds.
+  await pageStored("and human words");
   const admin = await context.newPage();
   await admin.goto(`${base}/god-mode/`, { waitUntil: "domcontentloaded" });
   await admin.getByText("Manage your Hercules instance", { exact: true }).waitFor();

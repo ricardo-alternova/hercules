@@ -4,9 +4,10 @@
 # Usage: bash hercules/checks/check.sh WORK SHA BASE
 # WORK is reusable scratch space outside the checkout (about 3 GB per run).
 # SHA is the full commit to test. BASE is the remote head being pushed to (git rev-parse origin/main), an ancestor of SHA.
-# The diff checks (i18n-hardcoded, migration-guard) compare BASE..SHA, so a stale or equal BASE passes them without testing the change.
+# The diff checks (i18n-hardcoded, migration-guard, lint-diff) compare BASE..SHA, so a stale or equal BASE passes them without testing the change.
 # Supported host: Linux x86_64 with GNU tools, Docker Compose v2, git, Python 3.12+, uv, curl, tar, flock, ss, openssl, and free loopback ports 8088 and 8443 (baseline), 8488 and 8843 (compat).
-# Allow 3 GiB RAM for containers, about 5 GB of images on first use, and 13–19 minutes per warm run.
+# Allow 6 GiB RAM for containers (the compat copy runs beside the API suite and the baseline), about 5 GB of images on
+# first use, and about 20 minutes per warm run.
 # PASS proves the exact SHA completed every check with the committed baseline; PENDING means missing evidence, never a pass.
 # Record: ~/.local/state/hercules/checks/<SHA>/record.txt on this machine only; another machine must run the gate there.
 # To activate the hook once in a checkout without Husky's core.hooksPath, run
@@ -63,6 +64,10 @@ if [[ ${1:-} == --pre-push ]]; then
             echo "refused: record for $sha at $record has check line '$bad_check', expected ok; rerun the gate from that commit: bash hercules/checks/check.sh WORK $sha $hint" >&2
             exit 1
         fi
+        if ! grep -q '^check lint-diff ok ' "$record"; then
+            echo "refused: record for $sha at $record lacks a passing lint-diff check; rerun the gate from that commit: bash hercules/checks/check.sh WORK $sha $hint" >&2
+            exit 1
+        fi
         base=$(sed -n 's/^base //p' "$record")
         if [[ $base == "$sha" ]]; then
             echo "refused: record for $sha at $record was tested against base $base equal to SHA; rerun the gate with the explicit base: bash hercules/checks/check.sh WORK $sha $hint" >&2
@@ -102,12 +107,15 @@ done
 step=setup
 started=$(date -u +%FT%TZ)
 start_seconds=$SECONDS
-api_pid=
+api_pid= compat_pid=
 finish() {
     local status=$?
     trap - EXIT
     if [[ -n $api_pid ]]; then
         wait "$api_pid" || :
+    fi
+    if [[ -n $compat_pid ]]; then
+        wait "$compat_pid" || :
     fi
     if (( status != 0 )); then
         if [[ $step == setup ]]; then
@@ -301,6 +309,17 @@ hardcoded() {
     [[ $result == 0 && $output != *Skipping* ]]
 }
 
+# The pre-commit hook lints staged files with oxlint --deny-warnings; a commit made with --no-verify skips it.
+# The gate applies the same rule to every file added, changed or renamed in BASE..SHA, so the record carries it.
+lint_diff() {
+    local files=()
+    mapfile -d '' files < <(git diff -z --name-only --diff-filter=ACMRT "$base" "$sha" -- \
+        '*.js' '*.jsx' '*.ts' '*.tsx' '*.cjs' '*.mjs' '*.cts' '*.mts')
+    wait "$!" || return
+    printf 'files=%s\n' "${#files[@]}"
+    (( ${#files[@]} == 0 )) || "${pnpm[@]}" exec oxlint --deny-warnings -- "${files[@]}"
+}
+
 migration_guard() {
     local changes
     changes=$(git diff --name-status --diff-filter=MDR "$base" "$sha" -- 'apps/api/*/migrations/*.py') || return
@@ -315,8 +334,10 @@ host_lane() {
         --offline-scan --skip-version-check --disable-telemetry --scanners vuln,secret,license \
         --ignorefile .trivyignore --format json --output "$rec/trivy.json" .
     if semgrep_version=$("${semgrep[@]}" --version 2>"$rec/semgrep-version.log") && [[ $semgrep_version == "$semgrep_pin" ]]; then
+        # HERC-SEMGREP-001: under host load a rule can pass Semgrep's 5 s per-file default, leaving the scan unclean
+        # (PENDING). 30 s absorbs load; on a quiet host every rule finishes well inside 5 s, so the findings are the same.
         run semgrep "semgrep=$semgrep_version rules=$rules_pin" "" "${semgrep[@]}" scan --metrics=off --disable-version-check \
-            --severity ERROR --severity WARNING --exclude pnpm-lock.yaml --config "$rules/python" \
+            --timeout 30 --severity ERROR --severity WARNING --exclude pnpm-lock.yaml --config "$rules/python" \
             --config "$rules/typescript" --config "$rules/javascript" --config "$rules/dockerfile" --json --output "$rec/semgrep.json"
     else
         status semgrep PENDING 0 "semgrep=$semgrep_pin rules=$rules_pin" "pinned Semgrep version unavailable"
@@ -332,14 +353,17 @@ host_lane() {
         turbo_version=$("${pnpm[@]}" turbo --version)
         run format "turbo=$turbo_version" "" "${pnpm[@]}" turbo run check:format
         run lint "turbo=$turbo_version" "" "${pnpm[@]}" turbo run check:lint
+        run lint-diff "oxlint=$("${pnpm[@]}" exec oxlint --version | awk '{print $NF}')" "base=$base" lint_diff
         run types "turbo=$turbo_version" "" "${pnpm[@]}" turbo run check:types
+        # HERC-UNIT-001: the @plane/blocks tests time out under image-build load, so unit starts once compat's images exist.
+        until [[ -e $rec/compat-images.done ]]; do sleep 1; done
         run unit "turbo=$turbo_version" "" "${pnpm[@]}" turbo run test
         run build "turbo=$turbo_version" "" "${pnpm[@]}" turbo run build
         run i18n-sync "pnpm=$pnpm_version" "" "${pnpm[@]}" --filter=@plane/i18n check:sync
         run i18n-scanner "pnpm=$pnpm_version" "" "${pnpm[@]}" --filter=@plane/i18n test:hardcoded
         run i18n-hardcoded "pnpm=$pnpm_version" "base=$base" hardcoded
     else
-        for name in format lint types unit build i18n-sync i18n-scanner i18n-hardcoded; do
+        for name in format lint lint-diff types unit build i18n-sync i18n-scanner i18n-hardcoded; do
             status "$name" PENDING 0 "pnpm=$pnpm_version" "install failed"
         done
     fi
@@ -372,7 +396,9 @@ host_lane() {
 
 compat_build_and_run() {
     local result=0 name
-    bash hercules/existing/build.sh "$sha" "$work/compat-images" || return
+    bash hercules/existing/build.sh "$sha" "$work/compat-images" || result=$?
+    touch "$rec/compat-images.done"
+    (( result == 0 )) || return "$result"
     HERCULES_TAG=${sha:0:12} bash hercules/compat/compat.sh "$work/compat" hercules || result=$?
     # The work tree is disposable; keep the results with the record, also after a failure.
     mkdir -p "$rec/compat"
@@ -457,14 +483,19 @@ unit_retry() (
 )
 
 step=checks
+# Three lanes at once: the API suite and the compat copy (its own ports 8488/8843, its own lock) run beside the host
+# checks, whose baseline uses 8088/8443. The HERC-UNIT-001 retry still waits for the API lane only.
 api_lane & api_pid=$!
+# The lane marks its image build done on every path (skipped, PENDING, failed), so the unit check never waits forever.
+( trap '[[ -e $rec/compat-images.done ]] || touch "$rec/compat-images.done"' EXIT; compat_lane ) & compat_pid=$!
 host_lane
 wait "$api_pid" || :
 api_pid=
 unit_retry
-compat_lane
+wait "$compat_pid" || :
+compat_pid=
 
-checks=(trivy semgrep headers tests install format lint types unit build i18n-sync i18n-scanner i18n-hardcoded ruff django-check migrations migration-guard baseline api compat)
+checks=(trivy semgrep headers tests install format lint lint-diff types unit build i18n-sync i18n-scanner i18n-hardcoded ruff django-check migrations migration-guard baseline api compat)
 for name in "${checks[@]}"; do
     if [[ ! -s $rec/$name.status ]]; then
         status "$name" PENDING 0 "version=unavailable" "check did not finish"
@@ -474,7 +505,7 @@ done > "$rec/checks.txt"
 step=verdict
 elapsed=$((SECONDS-start_seconds))
 budget=
-(( elapsed <= 1500 )) || budget=' regression=over-25min'
+(( elapsed <= 1350 )) || budget=' regression=over-25min'
 {
     printf 'sha %s\nbase %s\ntree %s\nchecker %s\n' "$sha" "$base" \
         "$(git rev-parse "$sha^{tree}")" "$(git rev-parse "$sha:hercules/checks/check.sh")"

@@ -165,10 +165,12 @@ async function guard(context) {
     }
   );
 }
+const waitForAuthBudget = (response) =>
+  new Promise((resolve) => setTimeout(resolve, ((Number(response.headers()["retry-after"]) || 60) + 1) * 1000));
 async function signIn(c, base, email) {
   let t = await c.request.get(base + "/auth/get-csrf-token/");
   if (t.status() === 429) {
-    await new Promise((r) => setTimeout(r, ((+t.headers()["retry-after"] || 60) + 1) * 1000));
+    await waitForAuthBudget(t);
     t = await c.request.get(base + "/auth/get-csrf-token/");
   }
   const token = (await t.json()).csrf_token;
@@ -236,7 +238,7 @@ async function ctx(email, viewport = { width: 390, height: 844 }) {
 async function openIssue(c) {
   const p = await c.newPage();
   await p.goto(`${base}/${WS}/projects/${P}/issues/${ISSUE}/`, { waitUntil: "networkidle" });
-  await sleep(2500);
+  await editorReady(p);
   return p;
 }
 const desc = (p) => p.locator(".ProseMirror").first();
@@ -264,6 +266,50 @@ const bodyHas = async (p, s) =>
       .innerText()
       .catch(() => "")
   ).includes(s);
+// W7.4a: a case waits for the event it asserts, never for a fixed delay. until() resolves as soon as check() is truthy
+// and after `bound` ms returns the last observation, so the assertion below still decides; a bound is a ceiling only.
+// A fixed sleep stays only where the assertion is that nothing happens in a window, marked «// kept:» with the reason.
+async function until(check, bound) {
+  const end = Date.now() + bound;
+  for (;;) {
+    // oxlint-disable-next-line no-await-in-loop -- one observation at a time
+    const value = await Promise.resolve()
+      .then(check)
+      .catch(() => false);
+    if (value || Date.now() >= end) return value;
+    // oxlint-disable-next-line no-await-in-loop -- the poll interval
+    await sleep(100);
+  }
+}
+// A loaded screen is ready once its first editor accepts input; a page also once it stops syncing.
+const editorReady = (p) =>
+  p
+    .locator('.ProseMirror[contenteditable="true"]')
+    .first()
+    .waitFor({ timeout: 15000 })
+    .catch(() => {});
+const pageReady = async (p) => {
+  await editorReady(p);
+  await until(async () => !(await bodyHas(p, "Syncing…")), 15000);
+};
+const waitUnsaved = (p) => until(() => bodyHas(p, "Unsaved"), 10000);
+const waitSaved = (m) => until(async () => (await count(issuePath, m)) > 0, 15000);
+const statusHas = async (p, text) =>
+  (
+    await p
+      .getByRole("status")
+      .filter({ hasText: "Unsaved" })
+      .innerText()
+      .catch(() => "")
+  ).includes(text);
+const COMMENT_FAILED = "Your comment wasn't posted.";
+// The description save sent after the session ended has been refused (401), so no late refusal reopens the dialog.
+const expiredSave = (p) =>
+  p
+    .waitForResponse((r) => new URL(r.url()).pathname === issuePath && r.request().method() === "PATCH", {
+      timeout: 10000,
+    })
+    .catch(() => {});
 // Headless Chromium never hides a tab; this sends the events a real return from the background sends.
 const background = (p) =>
   p.evaluate(async () => {
@@ -288,15 +334,15 @@ if (cases.includes("pagelive")) {
     c = await ctx(OWNER),
     p = await c.newPage();
   await p.goto(`${base}/${WS}/projects/${P}/pages/${PAGE}/`, { waitUntil: "networkidle" });
-  await sleep(3000);
+  await pageReady(p);
   await desc(p).click();
   await p.keyboard.press("Control+End");
   await c.setOffline(true);
   await p.keyboard.insertText(" " + M);
-  await sleep(2000);
+  await until(async () => (await descText(p)).includes(M), 2000);
   await c.setOffline(false);
   await p.evaluate(() => window.dispatchEvent(new Event("online")));
-  await sleep(14000);
+  await until(async () => (await count(pagePath, M)) > 0, 30000);
   R.pagelive = { onServerAfterReconnect: (await count(pagePath, M)) > 0 };
   await c.close();
 }
@@ -307,11 +353,11 @@ if (cases.includes("desc")) {
     p = await openIssue(c);
   await c.setOffline(true);
   await typeDesc(p, M);
-  await sleep(3500);
+  await waitUnsaved(p);
   const unsavedShown = await bodyHas(p, "Unsaved");
   await c.setOffline(false);
   await p.evaluate(() => window.dispatchEvent(new Event("online")));
-  await sleep(4000);
+  await waitSaved(M);
   R.desc = {
     unsavedShownOffline: unsavedShown,
     editorKeepsText: (await descText(p)).includes(M),
@@ -327,11 +373,11 @@ if (cases.includes("descbg")) {
     mode = { on: true };
   await failPatch(p, mode);
   await typeDesc(p, M);
-  await sleep(3500);
+  await waitUnsaved(p);
   const unsavedShown = await bodyHas(p, "Unsaved");
   mode.on = false;
   await background(p);
-  await sleep(4000);
+  await waitSaved(M);
   R.descbg = {
     unsavedShownAfterFailure: unsavedShown,
     editorKeepsText: (await descText(p)).includes(M),
@@ -347,13 +393,13 @@ if (cases.includes("comment")) {
   await typeComment(p, M);
   await c.setOffline(true);
   await clickComment(p);
-  await sleep(2500);
+  await until(() => bodyHas(p, COMMENT_FAILED), 10000);
   const kept = (await comment(p).innerText()).includes(M);
   await c.setOffline(false);
-  await sleep(1000);
+  await until(() => p.evaluate(() => navigator.onLine), 5000);
   if (kept) {
     await clickComment(p);
-    await sleep(2500);
+    await until(async () => (await comments(M)) > 0 && !(await comment(p).innerText()).includes(M), 10000);
   }
   R.comment = {
     editorKeepsTextAfterFailure: kept,
@@ -376,11 +422,14 @@ if (cases.includes("dup")) {
   });
   await typeComment(p, M);
   await clickComment(p);
-  await sleep(2500);
+  await until(async () => (await comments(M)) > 0 && (await bodyHas(p, COMMENT_FAILED)), 10000);
   const kept = (await comment(p).innerText()).includes(M);
   const first = await comments(M);
+  const retried = p
+    .waitForResponse((r) => r.url().endsWith("/comments/") && r.request().method() === "POST", { timeout: 10000 })
+    .catch(() => {});
   if (kept) await clickComment(p);
-  await sleep(2500);
+  await retried;
   R.dup = {
     retainedAfterLostAnswer: kept,
     onServerAfterFirst: first,
@@ -439,11 +488,11 @@ async function uploadCase(name, failRoute, remove = false) {
     buffer: Buffer.from("synthetic attachment " + stamp),
   };
   await p.locator('input[type="file"]').first().setInputFiles(file);
-  await sleep(4000);
   const action = p
     .getByRole("status")
     .filter({ hasText: "Upload failed" })
     .getByRole("button", { name: remove ? "Remove" : "Retry", exact: true });
+  await until(() => action.isVisible(), 15000);
   const shown = await action.isVisible().catch(() => false);
   const since = new Date().toISOString();
   if (shown && remove) {
@@ -452,7 +501,13 @@ async function uploadCase(name, failRoute, remove = false) {
     await p.keyboard.press("Enter");
   } else if (shown) await action.click();
   else await p.locator('input[type="file"]').first().setInputFiles(file);
-  await sleep(4000);
+  await until(
+    async () =>
+      remove
+        ? (await p.getByText(file.name).count()) === 0 && (await attachmentRows()) === rowsBefore
+        : (await attachmentsVisible()) > visibleBefore && (await attachmentRows()) > rowsBefore,
+    15000
+  );
   R[name] = {
     [remove ? "removeShown" : "retryShown"]: shown,
     visibleAdded: (await attachmentsVisible()) - visibleBefore,
@@ -483,14 +538,14 @@ if (cases.includes("stale")) {
   p.on("load", () => loads++);
   await failPatch(p, mode);
   await typeDesc(p, M);
-  await sleep(3000);
+  await waitUnsaved(p);
   await p.evaluate(() => sessionStorage.removeItem("__plane_chunk_reload"));
   await p.evaluate(() => window.dispatchEvent(new Event("vite:preloadError", { cancelable: true })));
-  await sleep(3000);
+  await until(() => statusHas(p, "An update will load once your changes are saved."), 3000);
   const reloadedWhileUnsaved = loads > 0;
   mode.on = false;
   await background(p);
-  await sleep(5000);
+  await until(async () => (await count(issuePath, M)) > 0 && loads > 0, 15000);
   R.stale = { reloadedWhileUnsaved, savedBeforeReload: (await count(issuePath, M)) > 0, reloadedAfterSave: loads > 0 };
   await c.close();
 }
@@ -502,14 +557,14 @@ if (cases.includes("resume")) {
     mode = { on: true };
   await failPatch(p, mode);
   await typeDesc(p, M);
-  await sleep(3500);
+  await waitUnsaved(p);
   await background(p);
   await p.evaluate(() => window.dispatchEvent(new Event("online")));
-  await sleep(4000);
+  await sleep(4000); // kept: the revalidation must not replace the text, and one that changes nothing has no end event
   const kept = (await descText(p)).includes(M);
   mode.on = false;
   await background(p);
-  await sleep(4000);
+  await waitSaved(M);
   R.resume = { editorKeepsTextAfterRevalidation: kept, savedWhenServerBack: (await count(issuePath, M)) > 0 };
   await c.close();
 }
@@ -521,11 +576,11 @@ if (cases.includes("draftresume")) {
   await typeComment(p, M);
   await c.setOffline(true);
   await background(p);
-  await sleep(3000);
+  await sleep(3000); // kept: the offline revalidation fails without an event; the window is the assertion
   await c.setOffline(false);
   await p.evaluate(() => window.dispatchEvent(new Event("online")));
   await background(p);
-  await sleep(4000);
+  await sleep(4000); // kept: the draft must survive the reconnect revalidation, which has no end event
   R.draftresume = {
     draftKept: (
       await comment(p)
@@ -593,8 +648,13 @@ if (cases.includes("expiry")) {
     p = await openIssue(c);
   const originalURL = p.url();
   await c.clearCookies({ name: "session-id" });
+  const refused = expiredSave(p);
   await typeDesc(p, M);
-  await sleep(4000);
+  await refused;
+  await p
+    .getByRole("dialog")
+    .waitFor({ timeout: 10000 })
+    .catch(() => {});
   const dialog = p.getByRole("dialog");
   R.expiry = {
     urlStayed: p.url() === originalURL,
@@ -602,13 +662,27 @@ if (cases.includes("expiry")) {
     textKept: (await descText(p)).includes(M),
   };
   if (R.expiry.dialogShown) {
+    const submit = dialog.getByRole("button", { name: "Sign in", exact: true });
+    const submitSignIn = async () => {
+      const [csrf] = await Promise.all([
+        p.waitForResponse((response) => response.url() === base + "/auth/get-csrf-token/", { timeout: 10000 }),
+        submit.click(),
+      ]);
+      if (csrf.status() === 429) {
+        // Fast synthetic sign-ins share the anonymous request budget. Retry when the server allows it.
+        await waitForAuthBudget(csrf);
+        await submit.click();
+      }
+    };
     await dialog.locator("#session-password").fill("incorrect synthetic password");
-    await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
+    await submitSignIn();
     await dialog.getByRole("alert").waitFor();
     R.expiry.invalidShown = await dialog.getByText("That email and password don't match.").isVisible();
     await dialog.locator("#session-password").fill(password);
-    await dialog.getByRole("button", { name: "Sign in" }).click();
-    await sleep(5000);
+    await submitSignIn();
+    await dialog.waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
+    await until(() => p.evaluate(() => !!document.activeElement?.closest(".ProseMirror")), 5000);
+    await waitSaved(M);
     R.expiry.dialogClosed = !(await dialog.isVisible().catch(() => false));
     R.expiry.urlStayed &&= p.url() === originalURL;
     R.expiry.focusInEditor = await p.evaluate(() => !!document.activeElement?.closest(".ProseMirror"));
@@ -622,15 +696,23 @@ if (cases.includes("expiryother")) {
     c = await ctx(OWNER),
     p = await openIssue(c);
   await c.clearCookies({ name: "session-id" });
+  const refused = expiredSave(p);
   await typeDesc(p, M);
-  await sleep(4000);
+  await refused;
+  await p
+    .getByRole("dialog")
+    .waitFor({ timeout: 10000 })
+    .catch(() => {});
   const dialog = p.getByRole("dialog");
   R.expiryother = { dialogShown: await dialog.isVisible().catch(() => false) };
   if (R.expiryother.dialogShown) {
     await dialog.locator("#session-email").fill(MEMBER);
     await dialog.locator("#session-password").fill(password);
     await dialog.getByRole("button", { name: "Sign in" }).click();
-    await sleep(7000);
+    await until(
+      () => p.getByText("You signed in as a different account. Unsaved text was discarded.").isVisible(),
+      15000
+    );
     const activeUser = await c.request.get(base + "/api/users/me/", { maxRedirects: 0 });
     R.expiryother.signedInAsMember = activeUser.ok() && (await activeUser.json()).email === MEMBER;
     R.expiryother.editorShowsText = (await descText(p)).includes(M);
@@ -676,7 +758,17 @@ async function sessionMethod(method) {
   });
   await p.goto(`${base}/${WS}/projects/${P}/issues/${ISSUE}/`, { waitUntil: "networkidle" });
   await desc(p).waitFor();
-  await c.clearCookies({ name: "session-id" });
+  // Expire on the first save: a background read must not open the dialog before the editor receives the text.
+  const expireOnSave = async (route) => {
+    const request = route.request();
+    if (request.method() !== "PATCH") return route.continue();
+    await p.unroute(base + issuePath, expireOnSave);
+    await c.clearCookies({ name: "session-id" });
+    const { status, body } = await send(c, base, "PATCH", issuePath, request.postDataJSON());
+    assert.equal(status, 401);
+    await route.fulfill({ status, body, contentType: "application/json" });
+  };
+  await p.route(base + issuePath, expireOnSave);
   const marker = method.toUpperCase() + stamp;
   await typeDesc(p, marker);
   const dialog = p.getByRole("dialog");
@@ -714,26 +806,29 @@ async function otherTab(name, unsaved) {
   });
   if (unsaved) {
     await b.goto(`${base}/${WS}/projects/${P}/issues/${ISSUE}/`, { waitUntil: "networkidle" });
-    await sleep(2500);
+    await editorReady(b);
     await typeComment(b, "OTHERTAB" + stamp);
   } else {
     await b.goto(`${base}/${WS}/projects/${P}/pages/${PAGE}/`, { waitUntil: "networkidle" });
-    await sleep(3000);
+    await pageReady(b);
   }
   const a = await c.newPage();
   await a.goto(`${base}/${WS}/projects/${P}/issues/`, { waitUntil: "networkidle" });
-  await sleep(2000);
+  await a.getByRole("button", { name: "Open user menu" }).waitFor({ timeout: 15000 });
   await a.getByRole("button", { name: "Open user menu" }).click();
   await a.getByText("Sign out", { exact: true }).click();
   const t0 = Date.now();
   await b.waitForURL((u) => u.pathname === "/", { timeout: 15000 }).catch(() => {});
   const left = (Date.now() - t0) / 1000;
-  await sleep(1500);
+  const banner = await until(
+    async () => (await b.locator("[role=status]").allInnerTexts()).find((t) => t.startsWith("You signed out")),
+    15000
+  );
   R[name] = {
     tabBUrl: b.url().replace(base, ""),
     leftInTime: left <= 3,
     documentReplaced: replaced,
-    banner: (await b.locator("[role=status]").allInnerTexts()).find(Boolean),
+    banner,
   };
   await c.close();
 }
@@ -746,11 +841,12 @@ if (cases.includes("livestore")) {
     c = await ctx(OWNER, { width: 1440, height: 900 });
   const a = await c.newPage();
   await a.goto(`${base}/${WS}/projects/${P}/issues/`, { waitUntil: "networkidle" });
-  await sleep(1500);
+  await a.getByRole("button", { name: "Open user menu" }).waitFor({ timeout: 15000 });
   await a.getByRole("button", { name: "Open user menu" }).click();
   const b = await c.newPage();
   await b.goto(`${base}/${WS}/projects/${P}/pages/${PAGE}/`, { waitUntil: "networkidle" });
-  await sleep(3000);
+  await pageReady(b);
+  await until(async () => (await b.locator(".ProseMirror").count()) >= 2, 5000);
   const editors = b.locator(".ProseMirror");
   R.livestore = { editors: await editors.count() };
   await editors.nth(0).click();
@@ -759,7 +855,7 @@ if (cases.includes("livestore")) {
   await editors.nth(1).click();
   await b.keyboard.press("Control+End");
   await b.keyboard.insertText(" " + M);
-  await sleep(500);
+  await sleep(500); // kept: the live server must receive both edits before sign-out; the client marks no receipt
   const page = async () => JSON.parse((await send(observer, base, "GET", pagePath)).body);
   const before = await page();
   R.livestore.beforeSignOut = {
@@ -768,7 +864,10 @@ if (cases.includes("livestore")) {
   };
   await a.bringToFront();
   await a.getByText("Sign out", { exact: true }).click();
-  await sleep(16000);
+  await until(async () => {
+    const stored = await page();
+    return (stored.name || "").includes(T) && (stored.description_html || "").includes(M);
+  }, 30000);
   const after = await page();
   R.livestore.after16s = { title: (after.name || "").includes(T), body: (after.description_html || "").includes(M) };
   await c.close();
@@ -799,11 +898,11 @@ if (cases.includes("uploadexpired")) {
     });
   });
   await p.locator('input[type="file"]').first().setInputFiles(attachmentFile("uploadexpired"));
-  await sleep(4000);
   const retry = failedRow(p).getByRole("button", { name: "Retry", exact: true });
+  await until(() => retry.isVisible(), 15000);
   const retryShown = await retry.isVisible().catch(() => false);
   if (retryShown) await retry.click({ timeout: 5000 }).catch(() => {});
-  await sleep(4000);
+  await until(async () => (await attachmentsVisible()) > visibleBefore && (await attachmentRows()) > rowsBefore, 15000);
   R.uploadexpired = {
     retryShown,
     resigned,
@@ -830,12 +929,12 @@ async function removeRefused(name, status) {
   // The record stays pending on the copy: its name never reads as a not-found page.
   const file = attachmentFile(status === 404 ? "remove-missing" : "remove-refused");
   await p.locator('input[type="file"]').first().setInputFiles(file);
-  await sleep(4000);
+  await until(() => failedRow(p).getByRole("button", { name: "Remove", exact: true }).isVisible(), 15000);
   await failedRow(p)
     .getByRole("button", { name: "Remove", exact: true })
     .click()
     .catch(() => {});
-  await sleep(1500);
+  await until(() => failedRow(p, "Couldn't remove").isVisible(), 10000);
   const refused = failedRow(p, "Couldn't remove");
   const dismiss = refused.getByRole("button", { name: "Dismiss", exact: true });
   R[name] = {
@@ -845,7 +944,7 @@ async function removeRefused(name, status) {
   if (R[name].dismissShown) {
     await dismiss.focus();
     await p.keyboard.press("Enter");
-    await sleep(1000);
+    await until(async () => (await p.getByText(file.name).count()) === 0 && (await focusOnControl(p)), 5000);
   }
   R[name].rowGone = (await p.getByText(file.name).count()) === 0;
   R[name].focusKept = await focusOnControl(p);
@@ -875,17 +974,27 @@ if (cases.includes("uploadlostremove")) {
       .innerText()
       .catch(() => "0"));
   // The header counts records the server holds (pending ones too, ruling 193 (4)); Remove takes it back to the start.
+  await until(async () => (await header()) > 0, 10000);
   const countBefore = await header();
   await p.locator('input[type="file"]').first().setInputFiles(file);
-  await sleep(4000);
-  await background(p);
-  await sleep(3000);
+  await until(() => failedRow(p).isVisible(), 15000);
+  // The list revalidates on focus at most every few seconds, so the tab returns until the refresh lists the record.
+  await until(async () => {
+    await background(p);
+    return (await p.getByText(file.name).count()) >= 2;
+  }, 12000);
   const listedAfterRefresh = (await p.getByText(file.name).count()) >= 2;
   await failedRow(p)
     .getByRole("button", { name: "Remove", exact: true })
     .click()
     .catch(() => {});
-  await sleep(3000);
+  await until(
+    async () =>
+      (await p.getByText(file.name).count()) === 0 &&
+      (await header()) === countBefore &&
+      (await attachmentRows()) === rowsBefore,
+    10000
+  );
   R.uploadlostremove = {
     listedAfterRefresh,
     rowsShownAfterRemove: await p.getByText(file.name).count(),
@@ -905,14 +1014,18 @@ if (cases.includes("composerswitch")) {
     return d.accept();
   });
   await p.goto(`${base}/${WS}/projects/${P}/issues/`, { waitUntil: "networkidle" });
-  await sleep(2500);
+  await p
+    .getByText("Atlas item 02", { exact: true })
+    .first()
+    .waitFor({ timeout: 15000 })
+    .catch(() => {});
   const peek = async (name) => {
     await p
       .getByText(name, { exact: true })
       .first()
       .click({ timeout: 10000 })
       .catch(() => {});
-    await sleep(2500);
+    await sleep(2500); // kept: nothing marks that the peek finished switching to the named item
   };
   await peek("Atlas item 02");
   await peek("Atlas item 03");
@@ -922,7 +1035,7 @@ if (cases.includes("composerswitch")) {
   await box.click({ timeout: 10000 }).catch(() => {});
   await p.keyboard.insertText(M);
   await clickComment(p);
-  await sleep(2000);
+  await until(() => bodyHas(p, COMMENT_FAILED), 10000);
   const boxText = () => box.innerText({ timeout: 5000 }).catch(() => "");
   const keptOnFirst = (await boxText()).includes(M);
   await peek("Atlas item 03");
@@ -946,12 +1059,15 @@ if (cases.includes("crossaccount")) {
     mode = { on: true };
   await failPatch(p, mode);
   await typeDesc(p, M);
-  await sleep(3500);
+  await waitUnsaved(p);
   const unsavedShown = await bodyHas(p, "Unsaved");
   await signIn(c, base, MEMBER);
   mode.on = false;
   await background(p);
-  await sleep(6000);
+  await until(
+    () => p.getByText("You signed in as a different account. Unsaved text was discarded.").isVisible(),
+    15000
+  );
   R.crossaccount = {
     unsavedShown,
     savedOnServer: (await count(issuePath, M)) > 0,
@@ -977,7 +1093,7 @@ if (cases.includes("crossaccountcomment")) {
   );
   await typeComment(p, M);
   await clickComment(p);
-  await sleep(2500);
+  await until(() => bodyHas(p, COMMENT_FAILED), 10000);
   const keptAfterFailure = (
     await comment(p)
       .innerText()
@@ -986,7 +1102,10 @@ if (cases.includes("crossaccountcomment")) {
   await signIn(c, base, MEMBER);
   fail = false;
   await clickComment(p).catch(() => {});
-  await sleep(6000);
+  await until(
+    () => p.getByText("You signed in as a different account. Unsaved text was discarded.").isVisible(),
+    15000
+  );
   R.crossaccountcomment = {
     keptAfterFailure,
     posted: await comments(M),
@@ -1004,13 +1123,18 @@ async function expiredRevalidation(name, open) {
     p = await c.newPage();
   await open(p);
   await c.clearCookies({ name: "session-id" });
+  const refused = expiredSave(p);
   await typeDesc(p, M);
-  await sleep(4000);
+  await refused;
+  await p
+    .getByRole("dialog")
+    .waitFor({ timeout: 10000 })
+    .catch(() => {});
   const dialog = p.getByRole("dialog");
   const dialogShown = await dialog.isVisible().catch(() => false);
   await background(p);
   await p.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await sleep(3000);
+  await sleep(3000); // kept: the revalidation must not swap the editor for «does not exist»; no end event
   R[name] = {
     dialogShown,
     notFoundShown: await bodyHas(p, "does not exist"),
@@ -1025,7 +1149,7 @@ async function expiredRevalidation(name, open) {
       .getByRole("button", { name: "Sign in", exact: true })
       .click({ timeout: 5000 })
       .catch(() => {});
-    await sleep(5000);
+    await waitSaved(M);
   }
   R[name].saved = (await count(issuePath, M)) > 0;
   await c.close();
@@ -1033,18 +1157,22 @@ async function expiredRevalidation(name, open) {
 if (cases.includes("expbg"))
   await expiredRevalidation("expbg", async (p) => {
     await p.goto(`${base}/${WS}/browse/ATL-1/`, { waitUntil: "networkidle" });
-    await sleep(2500);
+    await editorReady(p);
   });
 if (cases.includes("expbgpeek"))
   await expiredRevalidation("expbgpeek", async (p) => {
     await p.goto(`${base}/${WS}/projects/${P}/issues/`, { waitUntil: "networkidle" });
-    await sleep(2500);
+    await p
+      .getByText("Atlas item 01", { exact: true })
+      .first()
+      .waitFor({ timeout: 15000 })
+      .catch(() => {});
     await p
       .getByText("Atlas item 01", { exact: true })
       .first()
       .click({ timeout: 10000 })
       .catch(() => {});
-    await sleep(2500);
+    await editorReady(p);
   });
 // Ruling 198 design (1): phone landscape keeps Sign in reachable in the session dialog.
 if (cases.includes("dialog844")) {
@@ -1062,7 +1190,7 @@ if (cases.includes("dialog844")) {
     .fill(password, { timeout: 5000 })
     .catch(() => {});
   await submit.click({ timeout: 5000 }).catch(() => {});
-  await sleep(4000);
+  await dialog.waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
   R.dialog844.closedAfterSignIn = !(await dialog.isVisible().catch(() => false));
   await c.close();
 }
@@ -1074,7 +1202,7 @@ if (cases.includes("layout768")) {
   await p.route(/\/uploads\/?/, (r) => (r.request().method() === "POST" ? r.abort("connectionreset") : r.continue()));
   const file = attachmentFile("layout768");
   await p.locator('input[type="file"]').first().setInputFiles(file);
-  await sleep(4000);
+  await until(() => failedRow(p).getByRole("button", { name: "Remove", exact: true }).isVisible(), 15000);
   const name = p.getByText(file.name).first();
   const remove = failedRow(p).getByRole("button", { name: "Remove", exact: true });
   const nameBox = await name.boundingBox().catch(() => null);
@@ -1085,7 +1213,7 @@ if (cases.includes("layout768")) {
     .catch(() => null);
   await failPatch(p, mode);
   await typeDesc(p, "LAYOUT768" + stamp);
-  await sleep(3500);
+  await waitUnsaved(p);
   // The whole badge, not only its label.
   const badge = await p
     .getByRole("status")
@@ -1127,7 +1255,7 @@ if (cases.includes("unsavedreach")) {
     mode = { on: true };
   await failPatch(p, mode);
   await typeDesc(p, "UNSAVEDREACH" + stamp);
-  await sleep(3500);
+  await waitUnsaved(p);
   let reached = false;
   await p.locator("body").click({ position: { x: 5, y: 5 } });
   for (let i = 0; i < 60 && !reached; i++) {
@@ -1138,7 +1266,7 @@ if (cases.includes("unsavedreach")) {
       () => !!document.activeElement?.closest("[role=status]")?.textContent?.includes("Unsaved")
     );
   }
-  await sleep(800);
+  await until(() => p.getByRole("tooltip").filter({ hasText: explanation }).isVisible(), 5000);
   const tooltipOnFocus = await p
     .getByRole("tooltip")
     .filter({ hasText: explanation })
@@ -1146,18 +1274,17 @@ if (cases.includes("unsavedreach")) {
     .catch(() => false);
   await p.keyboard.press("Escape");
   await p.locator("body").click({ position: { x: 5, y: 5 } });
-  await sleep(500);
   const touch = await ctx(OWNER),
     t = await openIssue(touch),
     touchMode = { on: true };
   await failPatch(t, touchMode);
   await typeDesc(t, "UNSAVEDTAP" + stamp);
-  await sleep(3500);
+  await waitUnsaved(t);
   await t
     .getByText("Unsaved", { exact: true })
     .tap()
     .catch(() => {});
-  await sleep(800);
+  await until(() => t.getByRole("tooltip").filter({ hasText: explanation }).isVisible(), 5000);
   R.unsavedreach = {
     reachedByTab: reached,
     tooltipOnFocus,
@@ -1185,9 +1312,9 @@ if (cases.includes("updatenotice")) {
     mode = { on: true };
   await failPatch(p, mode);
   await typeDesc(p, "UPDATENOTICE" + stamp);
-  await sleep(3500);
+  await waitUnsaved(p);
   await preload(p);
-  await sleep(1000);
+  await until(() => statusHas(p, sentence), 5000);
   const withUnsaved = (
     await p
       .getByRole("status")
@@ -1199,9 +1326,9 @@ if (cases.includes("updatenotice")) {
   const d = await ctx(OWNER),
     q = await openIssue(d);
   await typeComment(q, "UPDATENOTICECOMMENT" + stamp);
-  await sleep(500);
+  await sleep(500); // kept: the app must register the draft as unsent; no DOM marker shows it
   await preload(q);
-  await sleep(1500);
+  await until(() => bodyHas(q, sentence), 5000);
   R.updatenotice = { withUnsaved, commentOnlyToast: await bodyHas(q, sentence) };
   await d.close();
 }
@@ -1217,13 +1344,13 @@ if (cases.includes("linkunsaved")) {
     return prompts.length === 1 ? d.dismiss() : d.accept();
   });
   await p.goto(`${base}/${WS}/browse/ATL-2/`, { waitUntil: "networkidle" });
-  await sleep(2500);
+  await editorReady(p);
   await p.route(
     (u) => u.pathname === `/api/workspaces/${WS}/projects/${P}/issues/f0a78a1f-9e40-4016-ad05-68c12017722f/`,
     (r) => (r.request().method() === "PATCH" && mode.on ? r.fulfill({ status: 503, body: "{}" }) : r.continue())
   );
   await typeDesc(p, M);
-  await sleep(3500);
+  await waitUnsaved(p);
   // An in-app link to another work item.
   await p.evaluate(() => {
     const a = document.createElement("a");
@@ -1236,11 +1363,11 @@ if (cases.includes("linkunsaved")) {
     .locator("#synthetic-link")
     .click({ timeout: 5000 })
     .catch(() => {});
-  await sleep(1500);
+  await until(() => prompts.length > 0, 5000);
   const stayed = p.url().endsWith("/browse/ATL-2/") && (await descText(p)).includes(M);
   mode.on = false;
   await background(p);
-  await sleep(4000);
+  await until(() => bodyHas(p, "Saved"), 15000);
   R.linkunsaved = { prompted: prompts.length > 0, stayedWithText: stayed, savedAfterStay: await bodyHas(p, "Saved") };
   await c.close();
 }
@@ -1261,7 +1388,13 @@ if (cases.includes("offlinedialog")) {
     .getByRole("button", { name: "Sign in", exact: true })
     .click({ timeout: 5000 })
     .catch(() => {});
-  await sleep(2000);
+  // The offline attempt has finished once its error shows and Sign in accepts a click again.
+  await until(
+    async () =>
+      (await dialog.getByText("We couldn't reach the server. Your text is still here. Try again.").isVisible()) &&
+      (await dialog.getByRole("button", { name: "Sign in", exact: true }).isEnabled()),
+    10000
+  );
   const offlineError = await dialog
     .getByText("We couldn't reach the server. Your text is still here. Try again.")
     .isVisible()
@@ -1271,7 +1404,8 @@ if (cases.includes("offlinedialog")) {
     .getByRole("button", { name: "Sign in", exact: true })
     .click({ timeout: 5000 })
     .catch(() => {});
-  await sleep(5000);
+  await dialog.waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
+  await waitSaved(M);
   R.offlinedialog = {
     offlineError,
     textKept: (await descText(p)).includes(M),
@@ -1288,12 +1422,12 @@ if (cases.includes("retry30")) {
     mode = { on: true };
   await failPatch(p, mode);
   await typeDesc(p, M);
-  await sleep(3500);
+  await waitUnsaved(p);
   const unsavedShown = await bodyHas(p, "Unsaved");
   mode.on = false;
-  await sleep(20000);
+  await sleep(20000); // kept: the 30 s retry must not send early; the window is the assertion
   const notSavedBefore = (await count(issuePath, M)) === 0;
-  await sleep(15000);
+  await until(async () => (await count(issuePath, M)) > 0 && !(await bodyHas(p, "Unsaved")), 20000);
   R.retry30 = {
     unsavedShown,
     notSavedBefore,
@@ -1317,19 +1451,19 @@ async function leaveUnsaved(name, open, leave, left) {
   await open(p);
   await failPatch(p, mode);
   await typeDesc(p, M);
-  await sleep(3500);
+  await waitUnsaved(p);
   const unsavedShown = await bodyHas(p, "Unsaved");
   await leave(p);
-  await sleep(1500);
+  await until(() => prompts.length === 1, 5000);
   const stayedOnCancel = prompts.length === 1 && !(await left(p)) && (await descText(p)).includes(M);
   const timeOrigin = await p.evaluate(() => performance.timeOrigin);
   await leave(p);
-  await sleep(2000);
+  await sleep(2000); // kept: the retained save registers after the screen unmounts, unmarked; online must follow it
   const leftOnLeave = prompts.length === 2 && (await left(p));
   const sameDocument = (await p.evaluate(() => performance.timeOrigin)) === timeOrigin;
   mode.on = false;
   await p.evaluate(() => window.dispatchEvent(new Event("online")));
-  await sleep(4000);
+  await waitSaved(M);
   R[name] = {
     unsavedShown,
     stayedOnCancel,
@@ -1341,13 +1475,17 @@ async function leaveUnsaved(name, open, leave, left) {
 }
 const openPeek = async (p) => {
   await p.goto(`${base}/${WS}/projects/${P}/issues/`, { waitUntil: "networkidle" });
-  await sleep(2500);
+  await p
+    .getByText("Atlas item 01", { exact: true })
+    .first()
+    .waitFor({ timeout: 15000 })
+    .catch(() => {});
   await p
     .getByText("Atlas item 01", { exact: true })
     .first()
     .click({ timeout: 10000 })
     .catch(() => {});
-  await sleep(3000);
+  await editorReady(p);
 };
 const peekGone = async (p) => (await p.locator(".ProseMirror").count()) === 0;
 for (const [name, leave] of [
@@ -1380,7 +1518,8 @@ if (cases.includes("back"))
         .getByRole("link", { name: "Open work item in full screen" })
         .click({ timeout: 10000 })
         .catch(() => {});
-      await sleep(3500);
+      await p.waitForURL((u) => u.pathname.includes("/browse/"), { timeout: 10000 }).catch(() => {});
+      await editorReady(p);
     },
     (p) => p.evaluate(() => history.back()),
     async (p) => !new URL(p.url()).pathname.includes("/browse/")
@@ -1398,7 +1537,7 @@ if (cases.includes("signoutunsaved")) {
   await typeComment(p, M);
   await p.getByRole("button", { name: "Open user menu" }).click();
   await p.getByText("Sign out", { exact: true }).click();
-  await sleep(3000);
+  await until(() => prompted, 5000);
   R.signoutunsaved = {
     prompted,
     stillSignedIn: (await c.request.get(base + "/api/users/me/")).status() === 200,
@@ -1421,11 +1560,11 @@ if (cases.includes("stalechunk")) {
   let loads = 0;
   p.on("load", () => loads++);
   await p.goto(`${base}/${WS}/browse/ATL-1/`, { waitUntil: "networkidle" });
-  await sleep(3000);
+  await editorReady(p);
   loads = 0;
   await failPatch(p, mode);
   await typeDesc(p, M);
-  await sleep(3500);
+  await waitUnsaved(p);
   let missing = 0;
   await p.route(chunks, (r) => {
     missing++;
@@ -1433,19 +1572,26 @@ if (cases.includes("stalechunk")) {
   });
   await p.evaluate(() => sessionStorage.removeItem("__plane_chunk_reload"));
   await p.getByRole("button", { name: "Open user menu" }).click({ timeout: 10000 });
-  await sleep(800);
+  await p
+    .getByText("Settings", { exact: true })
+    .first()
+    .waitFor({ timeout: 5000 })
+    .catch(() => {});
   await p
     .getByText("Settings", { exact: true })
     .first()
     .click({ timeout: 5000 })
     .catch(() => {});
-  await sleep(3000);
+  await until(
+    async () => missing > 0 && (await statusHas(p, "An update will load once your changes are saved.")),
+    3000
+  );
   const textKept = (await descText(p)).includes(M);
   const reloadedWhileUnsaved = loads > 0;
   await p.unroute(chunks);
   mode.on = false;
   await p.evaluate(() => window.dispatchEvent(new Event("online")));
-  await sleep(6000);
+  await until(async () => (await count(issuePath, M)) > 0 && loads > 0, 15000);
   R.stalechunk = {
     missingChunks: missing > 0,
     textKept,
@@ -1466,11 +1612,9 @@ const staysInside = async (p) => {
       // oxlint-disable-next-line no-await-in-loop -- read where each press left focus.
       if (await p.evaluate(() => !!document.activeElement?.closest("[data-app-shell]"))) return false;
     }
-    // oxlint-disable-next-line no-await-in-loop -- let the last press settle.
-    await sleep(200);
-    // oxlint-disable-next-line no-await-in-loop -- focus is back in the dialog.
-    if (!(await p.evaluate(() => !!document.activeElement?.closest('[role="dialog"],[role="alertdialog"]'))))
-      return false;
+    const inDialog = () => p.evaluate(() => !!document.activeElement?.closest('[role="dialog"],[role="alertdialog"]'));
+    // oxlint-disable-next-line no-await-in-loop -- focus is back in the dialog once the last press settles.
+    if (!(await until(inDialog, 2000))) return false;
   }
   return true;
 };
@@ -1478,20 +1622,33 @@ if (cases.includes("dialogtrap")) {
   const c = await ctx(OWNER, { width: 1440, height: 900 }),
     p = await c.newPage();
   await p.goto(`${base}/${WS}/`, { waitUntil: "networkidle" });
-  await sleep(1500);
+  await p
+    .getByRole("button", { name: "Help" })
+    .first()
+    .waitFor({ timeout: 15000 })
+    .catch(() => {});
   const help = p.getByRole("button", { name: "Help" }).first();
   await help.click();
   await p.getByRole("menuitem", { name: "Keyboard shortcuts" }).click();
-  await sleep(1200);
+  await p
+    .getByRole("dialog")
+    .waitFor({ timeout: 5000 })
+    .catch(() => {});
   R.dialogtrap = { shortcuts: await staysInside(p) };
   await p.keyboard.press("Escape");
-  await sleep(600);
+  await p
+    .getByRole("dialog")
+    .waitFor({ state: "hidden", timeout: 5000 })
+    .catch(() => {});
   await help.click();
   await p.getByRole("menuitem", { name: "How to install" }).click();
-  await sleep(1200);
+  await p
+    .getByRole("dialog")
+    .waitFor({ timeout: 5000 })
+    .catch(() => {});
   R.dialogtrap.install = await staysInside(p);
   await p.keyboard.press("Escape");
-  await sleep(800);
+  await until(() => help.evaluate((el) => el === document.activeElement), 5000);
   R.dialogtrap.installFocusReturned = await help.evaluate((el) => el === document.activeElement);
   const q = await openIssue(c);
   await c.clearCookies({ name: "session-id" });
@@ -1500,7 +1657,7 @@ if (cases.includes("dialogtrap")) {
     .getByRole("dialog")
     .waitFor({ timeout: 15000 })
     .catch(() => {});
-  await sleep(800);
+  await until(() => q.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')), 5000);
   R.dialogtrap.session = await staysInside(q);
   await c.close();
 }

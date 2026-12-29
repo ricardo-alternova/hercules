@@ -319,7 +319,7 @@ make_state() {
         printf 'sha %s\nbase %s\ntree %s\nchecker %s\n' "$sha" "$base" "$tree" "$checker_blob"
         printf 'started 2026-12-24T00:00:00Z finished 2026-12-24T00:00:01Z host cores=1 mem=1MiB elapsed=1s\n'
         printf 'logs %s\n' "$dir"
-        printf '%s\n%s\n' "$check_line" "$verdict"
+        printf '%s\n%s\n%s\n' "$check_line" "check lint-diff ok 1s oxlint=1.51.0 | base=$base" "$verdict"
     } > "$dir/record.txt"
 }
 tree_C=$(git -C "$repo" rev-parse "$C^{tree}")
@@ -332,6 +332,8 @@ make_state equal_base "$C" "$C" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
 make_state wrong_checker "$C" "$B" "$tree_C" "$zero" "verdict PASS" "$ok_line"
 make_state wrong_tree "$C" "$B" "$zero" "$checker_C" "verdict PASS" "$ok_line"
 make_state fail_check "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "check unit FAIL 45s turbo=2.10.11 |"
+make_state missing_lint "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
+sed -i '/^check lint-diff /d' "$hook_tmp/state-missing_lint/hercules/checks/$C/record.txt"
 make_state pending_check "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "check unit PENDING 0s version= | Docker unavailable"
 make_state verdict_fail "$C" "$B" "$tree_C" "$checker_C" "verdict FAIL" "$ok_line"
 make_state verdict_pending "$C" "$B" "$tree_C" "$checker_C" "verdict PENDING" "$ok_line"
@@ -395,7 +397,14 @@ TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-unreadable" \
 [[ $r_tags == 0 ]] && grep -q 'refs/tags/hook-annot' "$hook_tmp/tags.out" && grep -q 'refs/tags/hook-light' "$hook_tmp/tags.out" && pass "annotated and lightweight tags allowed" || fail "annotated and lightweight tags allowed"
 [[ $r_wc != 0 ]] && grep -q 'has checker 0000.*, expected .*; rerun the gate from that commit: bash hercules/checks/check.sh WORK' "$hook_tmp/wrong_checker.out" && pass "wrong checker refused" || fail "wrong checker refused"
 [[ $r_wt != 0 ]] && grep -q 'has tree 0000.*, expected .*; rerun the gate from that commit: bash hercules/checks/check.sh WORK' "$hook_tmp/wrong_tree.out" && pass "wrong tree refused" || fail "wrong tree refused"
-[[ $r_fc != 0 ]] && grep -q "has check line 'check unit FAIL .*', expected ok" "$hook_tmp/fail_check.out" && pass "FAIL check line refused" || fail "FAIL check line refused"
+if [[ $r_fc != 0 ]] && grep -q "has check line 'check unit FAIL .*', expected ok" "$hook_tmp/fail_check.out" &&
+    ! (cd "$repo" && printf 'refs/heads/main %s refs/heads/main %s\n' "$C" "$B" |
+        XDG_STATE_HOME="$hook_tmp/state-missing_lint" bash "$checker" --pre-push) > "$hook_tmp/missing_lint.out" 2>&1 &&
+    grep -q 'lacks a passing lint-diff check' "$hook_tmp/missing_lint.out"; then
+    pass "FAIL or missing lint-diff check line refused"
+else
+    fail "FAIL or missing lint-diff check line refused"
+fi
 [[ $r_pc != 0 ]] && grep -q "has check line 'check unit PENDING .*', expected ok" "$hook_tmp/pending_check.out" && pass "PENDING check line refused" || fail "PENDING check line refused"
 [[ $r_vf != 0 ]] && grep -q "ends with 'verdict FAIL', not 'verdict PASS'" "$hook_tmp/verdict_fail.out" && pass "FAIL verdict refused" || fail "FAIL verdict refused"
 [[ $r_vp != 0 ]] && grep -q "ends with 'verdict PENDING', not 'verdict PASS'" "$hook_tmp/verdict_pending.out" && pass "PENDING verdict refused" || fail "PENDING verdict refused"
@@ -620,7 +629,7 @@ if compat_test; then pass "compat lane fails safe and selection"; else fail "com
 
 compat_build_test() (
     local dir=$tmp/compat-build
-    mkdir -p "$dir/work"
+    mkdir -p "$dir/work" "$dir/rec"
     cd "$dir" || exit 1
     source <(sed -n '/^compat_build_and_run() {/,/^}/p' "$checker")
     bash() {
@@ -646,6 +655,7 @@ compat_build_test() (
     EXIT_RESULT='EXIT PASS (synthetic, 12 steps)'
     SI4_RESULT='SI-4 PASS: telemetry on, 10 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2'
     compat_build_and_run || return 1
+    [[ -e $rec/compat-images.done ]] || return 1
     for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt compare-parity.txt; do
         cmp -s "$work/compat/$name" "$rec/compat/$name" || return 1
     done
@@ -2154,6 +2164,10 @@ const context = {
       fetched(url);
       if (options?.maxRedirects !== 0) console.log("UNGUARDED REDIRECTS");
       if (url.endsWith("/modules/")) return response(200, {}, [{ id: "m" }]);
+      if (url.startsWith("http://127.0.0.1:1/api/workspaces/")) {
+        if (process.env.GUARD_CASE === "page-unread") return response(404);
+        return response(200, {}, { description_html: "<p>and human words and a human edit</p>" });
+      }
       if (process.env.GUARD_CASE === "redirect" && url.endsWith("/auth/get-csrf-token/")) {
         return response(302, { location: "https://outside.example/redirect" });
       }
@@ -2167,7 +2181,7 @@ const context = {
   async newPage() {
     const url = { page: "https://outside.example/beacon", stored }[process.env.GUARD_CASE];
     if (url) for (const callback of listeners) callback({ url: () => url });
-    if (["contrast", "low-contrast", "low-custom", ...WALK_CASES].includes(process.env.GUARD_CASE)) return page;
+    if (["contrast", "low-contrast", "low-custom", "page-unread", ...WALK_CASES].includes(process.env.GUARD_CASE)) return page;
     throw new Error("stub browser stops here");
   },
 };
@@ -2211,6 +2225,13 @@ for spec in "restore-first:Restore is not the first Tab stop in the version pane
         pass "exit browser fails the keyboard walk: ${spec%%:*}"
     fi
 done
+# W7.4a: the page edit is awaited by reading the stored page, never a fixed delay; an unreadable page fails at once.
+if output=$(browser_guard_test page-unread) || [[ $output != *'EXIT FAIL product: page read returned HTTP 404'* || $output == *EDITED* ]]; then
+    fail "exit browser fails when the edited page cannot be read back"
+    printf '%s\n' "$output" | tail -3
+else
+    pass "exit browser fails when the edited page cannot be read back"
+fi
 if output=$(browser_guard_test low-contrast) || [[ $output != *'EXIT FAIL product: contrast light --border-subtle-1 (non-text) 2.9'* ]]; then
     fail "exit browser rejects insufficient control border contrast"
 else
@@ -2831,6 +2852,82 @@ if draft_storage_guard "$root/apps/web/lib/session.ts" "$root/apps/web/lib/unsav
     pass "session drafts are kept in memory"
 else
     fail "session drafts are kept in memory"
+fi
+
+# W7.4a: the walks wait for the event each case asserts. A fixed sleep stays only where the window itself is the
+# assertion, marked «kept:» on its line or the line above; until()'s poll interval is the one other sleep.
+unmarked_sleeps() {
+    awk '/sleep\(|waitForTimeout\(/ && !/kept:/ && prev !~ /kept:/ && !/^ *await sleep\(100\);$/ && !/^const sleep =/ {print FILENAME ":" FNR ": " $0} {prev = $0}' "$@"
+}
+printf 'await sleep(2500);\nawait page.waitForTimeout(13000);\n' > "$tmp/unmarked-sleep.mjs"
+if [[ -z $(unmarked_sleeps "$root/hercules/agent/faults.mjs" "$root/hercules/agent/si6.mjs" "$root/hercules/agent/human.mjs") &&
+      $(unmarked_sleeps "$tmp/unmarked-sleep.mjs" | wc -l) == 2 ]]; then
+    pass "walks wait for events; every fixed sleep left is marked kept with its reason"
+else
+    fail "walks wait for events; every fixed sleep left is marked kept with its reason"
+    unmarked_sleeps "$root/hercules/agent/faults.mjs" "$root/hercules/agent/si6.mjs" "$root/hercules/agent/human.mjs" | head -5
+fi
+
+# W7.4a: the lane schedule. compat starts with the API lane, before the host lane ends; the HERC-UNIT-001 retry waits
+# for the API lane only; the gate waits for both background lanes before the verdict.
+schedule_test() (
+    local log=$tmp/schedule.log
+    : > "$log"
+    note() { printf '%s\n' "$1" >> "$log"; }
+    api_lane() { note api-start; sleep 0.3; note api-end; }
+    compat_lane() { note compat-start; sleep 0.6; note compat-end; }
+    rec=$tmp/schedule-rec; mkdir -p "$rec"
+    host_lane() { note host-start; sleep 0.1; note host-end; }
+    unit_retry() { note retry; }
+    eval "$(sed -n '/^step=checks$/,/^compat_pid=$/p' "$checker")"
+    note verdict
+    [[ -e $rec/compat-images.done ]] && note images-marked
+    cat "$log"
+)
+order=$(schedule_test | tr '\n' ' ')
+pos() { local i=0 w; for w in $order; do [[ $w == "$1" ]] && { echo "$i"; return; }; i=$((i+1)); done; echo 99; }
+if (( $(pos compat-start) < $(pos host-end) && $(pos api-end) < $(pos retry) && $(pos retry) < $(pos compat-end) &&
+      $(pos compat-end) < $(pos verdict) && $(pos images-marked) < 99 )); then
+    pass "compat runs beside the API lane; the unit retry waits for the API lane; the verdict waits for both"
+else
+    fail "compat runs beside the API lane; the unit retry waits for the API lane; the verdict waits for both"
+    echo "$order"
+fi
+
+# W7.4a: lint-diff lints every file added, changed or renamed in BASE..SHA (new path), never a deleted file or one
+# outside the range, and calls no linter for an empty list (oxlint with no paths would lint the whole tree).
+lint_diff_test() (
+    local repo=$tmp/lint-diff
+    git init -q "$repo" && cd "$repo" || exit 1
+    git config user.email t@example.test && git config user.name t
+    printf 'a\n' > keep.ts && printf 'b\n' > gone.ts && printf 'c\n' > move.ts && printf 'd\n' > outside.ts && printf 'e\n' > notes.md
+    git add -A && git commit -qm base
+    base=$(git rev-parse HEAD)
+    printf 'a2\n' > keep.ts && git rm -q gone.ts && git mv move.ts moved.mjs && printf 'n\n' > new.tsx && printf 'e2\n' > notes.md
+    git add -A && git commit -qm change
+    sha=$(git rev-parse HEAD)
+    pnpm=(stub_pnpm)
+    stub_pnpm() { printf '%s\n' "$*" >> "$tmp/lint-diff.args"; }
+    eval "$(sed -n '/^lint_diff() {$/,/^}$/p' "$checker")"
+    : > "$tmp/lint-diff.args"
+    lint_diff
+    base=$sha
+    lint_diff
+    cat "$tmp/lint-diff.args"
+)
+lint_out=$(lint_diff_test 2>&1)
+if [[ $lint_out == $'files=3\nfiles=0\nexec oxlint --deny-warnings -- keep.ts moved.mjs new.tsx' ]]; then
+    pass "lint-diff lints added, changed and renamed files in BASE..SHA only"
+else
+    fail "lint-diff lints added, changed and renamed files in BASE..SHA only"
+    printf '%s\n' "$lint_out"
+fi
+
+# W7.4a, HERC-SEMGREP-001: the scan gives each rule 30 s per file, so host load cannot leave it unclean.
+if grep -Eq -- '--timeout 30 --severity ERROR' "$checker"; then
+    pass "semgrep allows each rule 30 s per file"
+else
+    fail "semgrep allows each rule 30 s per file"
 fi
 
 exit $result

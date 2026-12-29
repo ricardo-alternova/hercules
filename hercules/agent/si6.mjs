@@ -20,6 +20,20 @@ const password = process.env.EXIT_PASSWORD;
 const WS = "w2-north";
 const blocked = new Set();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// W7.4a: wait for the event a check asserts, never a fixed delay (see faults.mjs); «// kept:» marks a window that is
+// itself the assertion. A page that navigates during sign-out makes evaluate throw; until() observes again.
+async function until(check, bound) {
+  const end = Date.now() + bound;
+  for (;;) {
+    // oxlint-disable-next-line no-await-in-loop -- one observation at a time
+    const value = await Promise.resolve()
+      .then(check)
+      .catch(() => false);
+    if (value || Date.now() >= end) return value;
+    // oxlint-disable-next-line no-await-in-loop -- the poll interval
+    await sleep(100);
+  }
+}
 const args = [
   "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
   "--proxy-server=http://127.0.0.1:1",
@@ -165,7 +179,8 @@ async function signOut(page) {
   });
   const r = await seen;
   await page.waitForLoadState("networkidle");
-  await sleep(1500);
+  // Clear-Site-Data is applied once the response commits: the origin's databases are gone.
+  await until(() => page.evaluate(async () => !(await indexedDB.databases()).length), 5000);
   return (await r.allHeaders())["clear-site-data"] || "-";
 }
 let projectId;
@@ -206,7 +221,7 @@ try {
     db.close();
   }, PLANT);
   await a.reload({ waitUntil: "networkidle" });
-  await sleep(1000);
+  await until(async () => !(await idb(a, [PLANT])).hits.length, 5000);
   check("a planted leftover page database is deleted on start", !(await idb(a, [PLANT])).hits.length);
 
   // 2. Owner on both origins: a private page with a marker, and offline text on a shared page whose tab is closed.
@@ -234,7 +249,7 @@ try {
     saved = await api(c, A, "GET", privatePath);
     if (saved.status !== 200) throw new Error(`Owner could not read the private page on origin A: ${saved.status}`);
     if (saved.body.includes(PRIVATE)) break;
-    await sleep(750);
+    await sleep(750); // kept: the poll interval of this 30 s bounded wait
   } while (Date.now() < saveDeadline);
   if (!saved.body.includes(PRIVATE)) throw new Error("Origin A did not save the private marker within 30 seconds");
   const otherOrigin = await api(c, B, "GET", privatePath);
@@ -246,11 +261,11 @@ try {
   await b.locator(".document-editor .ProseMirror").first().getByText(PRIVATE, { exact: false }).waitFor();
   const shared = await c.newPage();
   await shared.goto(pageUrl(A, sharedId), { waitUntil: "networkidle" });
-  await sleep(3000);
+  await until(async () => sockets.size > 0 && !(await shared.locator("body").innerText()).includes("Syncing…"), 15000);
   if (!sockets.size) throw new Error("No live socket to cut");
   await setOffline(c, true);
   await typeInPage(shared, OFFLINE);
-  await sleep(2000);
+  await sleep(2000); // kept: offline text must stay off the server through this window
   await shared.close();
   await setOffline(c, false);
   const whileSignedIn = { A: await idb(a, [PRIVATE, OFFLINE]), B: await idb(b, [PRIVATE]) };
@@ -281,10 +296,10 @@ try {
   c = await open();
   a = c.pages()[0] || (await c.newPage());
   await a.goto(A + "/", { waitUntil: "networkidle" });
-  await sleep(1000);
+  await sleep(1000); // kept: nothing may be written to storage after a restart; the window is the assertion
   const bAfter = await c.newPage();
   await bAfter.goto(B + "/", { waitUntil: "networkidle" });
-  await sleep(1000);
+  await sleep(1000); // kept: as above, for origin B
   const afterRestart = { A: await idb(a, [PRIVATE, OFFLINE]), B: await idb(bAfter, [PRIVATE]) };
   check(
     "after a restart neither origin holds the owner's page content",
@@ -295,9 +310,9 @@ try {
   // 5. The next person on origin A: no private marker, and the owner's offline text is not written under their session.
   await signIn(c, A, "member.w2@hercules.test");
   await a.goto(pageUrl(A, sharedId), { waitUntil: "networkidle" });
-  await sleep(8000);
+  await sleep(8000); // kept: the next person's editor must not show the owner's text at any point in this window
   const editorText = await a.locator(".document-editor .ProseMirror").first().innerText();
-  await sleep(12000);
+  await sleep(12000); // kept: nor may their session save it (live debounce 10 s); the window is the assertion
   const serverPage = await api(c, A, "GET", `/api/workspaces/${WS}/projects/${projectId}/pages/${sharedId}/`);
   check(
     "the owner's offline text is neither shown to nor saved by the next person",
@@ -306,7 +321,7 @@ try {
   );
   const memberRead = await api(c, A, "GET", `/api/workspaces/${WS}/projects/${projectId}/pages/${privateId}/`);
   await a.goto(pageUrl(A, privateId), { waitUntil: "networkidle" });
-  await sleep(3000);
+  await sleep(3000); // kept: the private marker must not render for the next person; no end event marks a refusal
   const memberSees = {
     status: memberRead.status,
     dom: (await a.locator("body").innerText()).includes(PRIVATE),
@@ -323,7 +338,7 @@ try {
   await signOut(bAfter);
   await signIn(c, B, "guest.w2@hercules.test");
   await bAfter.goto(B + "/", { waitUntil: "networkidle" });
-  await sleep(1500);
+  await sleep(1500); // kept: nothing of the owner's may appear in origin B's storage in this window
   check("origin B holds nothing of the owner's for the guest", !(await idb(bAfter, [PRIVATE])).hits.length);
   // 7. Resume a background tab with a description that still cannot be saved.
   await signIn(c, A, "owner.w2@hercules.test");
@@ -362,7 +377,7 @@ try {
   // 8. Another same-origin tab stores its live changes and leaves when this tab signs out.
   const sibling = await c.newPage();
   let opened = false;
-  let closed = false;
+  let browserClosedAt;
   let socketClosed;
   const closing = new Promise((resolve) => {
     socketClosed = resolve;
@@ -371,7 +386,7 @@ try {
     if (!socket.url().includes("/live/")) return;
     opened = true;
     socket.on("close", () => {
-      closed = true;
+      browserClosedAt ??= Date.now();
       socketClosed();
     });
   });
@@ -380,34 +395,41 @@ try {
   const siblingMarker = `SI6SIBLING${stamp}`;
   await typeInPage(sibling, siblingMarker);
   await a.bringToFront();
-  const beforeSignOut = new Date().toISOString();
   const documentStart = await sibling.evaluate(() => performance.timeOrigin);
   const afterClick = Date.now();
+  const beforeSignOut = new Date(afterClick).toISOString();
   await a.getByText("Sign out", { exact: true }).click();
   await sibling.waitForURL(A + "/?signed_out=other_tab", { timeout: 5000 });
   const elapsed = Date.now() - afterClick;
   const replaced = (await sibling.evaluate(() => performance.timeOrigin)) !== documentStart;
   // The old document's socket-close event can reach Playwright after the new document commits: wait for it within
-  // what is left of the 3 seconds.
+  // what is left of the 3 seconds. kept: bounded by the 3 s the check allows.
   await Promise.race([closing, sleep(Math.max(0, 3000 - (Date.now() - afterClick)))]);
-  const closedIn = Date.now() - afterClick;
+  const closedIn = browserClosedAt === undefined ? undefined : browserClosedAt - afterClick;
+  // Under load Playwright can deliver the old document's close event after 3 s although the socket closed in time
+  // (HERC-COMPAT-003). On the compat copy the live server's own log line, timestamped by Docker on this host, is the
+  // direct record of when the socket closed; either observation within 3 s satisfies the check.
+  let serverClosedIn;
+  if (process.env.MCP_PROJECT) {
+    const closeLine = async () => {
+      const line = execFileSync(
+        "docker",
+        ["logs", "--timestamps", "--since", beforeSignOut, `${process.env.MCP_PROJECT}-live-1`],
+        { encoding: "utf8" }
+      )
+        .split("\n")
+        .find((text) => text.includes(sharedId) && text.includes("Connection to") && text.includes("closed."));
+      return line && { ms: Date.parse(line.split(" ")[0]) - afterClick };
+    };
+    serverClosedIn = (await until(closeLine, 5000))?.ms;
+    check("the live server logged the other tab's socket closing", serverClosedIn !== undefined);
+  }
+  const closedInTime = [closedIn, serverClosedIn].some((ms) => ms !== undefined && ms >= 0 && ms <= 3000);
   check(
     "another tab replaces its document and closes the live socket within 3 seconds",
-    elapsed <= 3000 && opened && closed && closedIn <= 3000 && replaced,
-    `${elapsed}ms, socket closed by ${closedIn}ms`
+    elapsed <= 3000 && opened && closedInTime && replaced,
+    `${elapsed}ms, socket closed by ${closedIn ?? "-"}ms (browser) ${serverClosedIn ?? "-"}ms (live server log)`
   );
-  if (process.env.MCP_PROJECT) {
-    await sleep(300);
-    const liveLog = execFileSync("docker", ["logs", "--since", beforeSignOut, `${process.env.MCP_PROJECT}-live-1`], {
-      encoding: "utf8",
-    });
-    check(
-      "the live server logged the other tab's socket closing",
-      liveLog
-        .split("\n")
-        .some((line) => line.includes(sharedId) && line.includes("Connection to") && line.includes("closed."))
-    );
-  }
   const cleared = await sibling.evaluate(
     async (marker) =>
       !JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes(marker) &&
