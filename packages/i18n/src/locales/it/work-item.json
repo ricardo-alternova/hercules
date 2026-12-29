@@ -83,7 +83,7 @@
       "placeholder": "Aggiungi commento",
       "create": {
         "success": "Commento creato con successo",
-        "error": "Creazione del commento fallita. Per favore, riprova più tardi."
+        "error": "Il commento non è stato pubblicato. Il testo è ancora nel campo."
       },
       "update": {
         "success": "Commento aggiornato con successo",
@@ -172,12 +172,15 @@
       "saving": "Salvataggio…",
       "saved": "Salvato",
       "unsaved": "Non salvato",
-      "unsaved-tooltip": "Le ultime modifiche non sono ancora salvate. Verranno salvate quando tornerai online. Tieni aperta questa scheda."
+      "unsaved-tooltip": "Le ultime modifiche non sono ancora salvate. Continueremo a provare finché questa scheda resta aperta.",
+      "update-pending": "Un aggiornamento verrà caricato quando le modifiche saranno salvate."
     },
     "attachment-upload": {
       "retry": "Riprova",
       "remove": "Rimuovi",
-      "failed": "Caricamento non riuscito"
+      "failed": "Caricamento non riuscito",
+      "remove-failed": "Rimozione non riuscita",
+      "dismiss": "Chiudi"
     }
   },
   "sub_work_item": {

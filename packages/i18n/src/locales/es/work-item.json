@@ -83,7 +83,7 @@
       "placeholder": "Agregar comentario",
       "create": {
         "success": "Comentario creado correctamente",
-        "error": "Error al crear el comentario. Por favor, inténtalo más tarde."
+        "error": "Tu comentario no se publicó. Tu texto sigue en el cuadro."
       },
       "update": {
         "success": "Comentario actualizado correctamente",
@@ -172,12 +172,15 @@
       "saving": "Guardando…",
       "saved": "Guardado",
       "unsaved": "Sin guardar",
-      "unsaved-tooltip": "Tus últimos cambios aún no se guardaron. Se guardarán cuando vuelvas a tener conexión. Mantén esta pestaña abierta."
+      "unsaved-tooltip": "Tus últimos cambios aún no se guardaron. Seguiremos intentándolo mientras esta pestaña esté abierta.",
+      "update-pending": "Se cargará una actualización cuando se guarden tus cambios."
     },
     "attachment-upload": {
       "retry": "Reintentar",
       "remove": "Eliminar",
-      "failed": "Error al subir"
+      "failed": "Error al subir",
+      "remove-failed": "No se pudo eliminar",
+      "dismiss": "Descartar"
     }
   },
   "sub_work_item": {

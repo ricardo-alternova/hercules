@@ -142,6 +142,36 @@ class IssueAttachmentV2Endpoint(BaseAPIView):
         # The URL issue must belong to the URL workspace + project (404 otherwise).
         Issue.objects.get(pk=issue_id, workspace=workspace, project_id=project_id)
 
+        # A retry of the caller's own upload: a fresh signature for the same record, never a second one.
+        # A record that is already uploaded needs no upload (its confirmation was lost).
+        asset_id = request.data.get("asset_id")
+        if asset_id:
+            asset = FileAsset.objects.get(
+                pk=asset_id,
+                workspace=workspace,
+                project_id=project_id,
+                issue_id=issue_id,
+                entity_type=FileAsset.EntityTypeContext.ISSUE_ATTACHMENT,
+                created_by=request.user,
+            )
+            attachment = IssueAttachmentSerializer(asset).data
+            upload_data = None
+            if not attachment["is_uploaded"]:
+                upload_data = S3Storage(request=request).generate_presigned_post(
+                    object_name=asset.asset.name,
+                    file_type=asset.attributes.get("type"),
+                    file_size=asset.size,
+                )
+            return Response(
+                {
+                    "upload_data": upload_data,
+                    "asset_id": str(asset.id),
+                    "attachment": attachment,
+                    "asset_url": asset.asset_url,
+                },
+                status=status.HTTP_200_OK,
+            )
+
         # asset key
         asset_key = f"{workspace.id}/{uuid.uuid4().hex}-{name}"
 
@@ -182,9 +212,14 @@ class IssueAttachmentV2Endpoint(BaseAPIView):
         issue_attachment = FileAsset.objects.get(
             pk=pk, workspace__slug=slug, project_id=project_id, issue_id=issue_id
         )
+        # An upload that never finished had no creation activity, so it gets no deletion activity.
+        uploaded = FileAsset.objects.filter(pk=issue_attachment.pk, is_uploaded=True).exists()
         issue_attachment.is_deleted = True
         issue_attachment.deleted_at = timezone.now()
         issue_attachment.save()
+
+        if not uploaded:
+            return Response(status=status.HTTP_204_NO_CONTENT)
 
         issue_activity.delay(
             type="attachment.activity.deleted",

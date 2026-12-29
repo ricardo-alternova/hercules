@@ -83,7 +83,7 @@
       "placeholder": "Adaugă comentariu",
       "create": {
         "success": "Comentariu adăugat cu succes",
-        "error": "Adăugarea comentariului a eșuat. Te rugăm să încerci mai târziu."
+        "error": "Comentariul nu a fost publicat. Textul este încă în casetă."
       },
       "update": {
         "success": "Comentariu actualizat cu succes",
@@ -172,12 +172,15 @@
       "saving": "Se salvează…",
       "saved": "Salvat",
       "unsaved": "Nesalvat",
-      "unsaved-tooltip": "Ultimele modificări nu sunt încă salvate. Se vor salva când reveniți online. Lăsați această filă deschisă."
+      "unsaved-tooltip": "Ultimele modificări nu sunt încă salvate. Vom continua să încercăm cât timp această filă este deschisă.",
+      "update-pending": "O actualizare se va încărca după ce modificările sunt salvate."
     },
     "attachment-upload": {
       "retry": "Reîncearcă",
       "remove": "Elimină",
-      "failed": "Încărcare eșuată"
+      "failed": "Încărcare eșuată",
+      "remove-failed": "Eliminare eșuată",
+      "dismiss": "Închide"
     }
   },
   "sub_work_item": {

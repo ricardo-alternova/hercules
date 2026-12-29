@@ -83,7 +83,7 @@
       "placeholder": "Thêm bình luận",
       "create": {
         "success": "Đã tạo bình luận thành công",
-        "error": "Không thể tạo bình luận. Vui lòng thử lại sau."
+        "error": "Bình luận của bạn chưa được đăng. Văn bản vẫn còn trong ô."
       },
       "update": {
         "success": "Đã cập nhật bình luận thành công",
@@ -172,12 +172,15 @@
       "saving": "Đang lưu…",
       "saved": "Đã lưu",
       "unsaved": "Chưa lưu",
-      "unsaved-tooltip": "Thay đổi mới nhất của bạn chưa được lưu. Chúng sẽ được lưu khi bạn có mạng trở lại. Hãy giữ thẻ này mở."
+      "unsaved-tooltip": "Thay đổi mới nhất của bạn chưa được lưu. Chúng tôi sẽ tiếp tục thử khi thẻ này còn mở.",
+      "update-pending": "Bản cập nhật sẽ tải sau khi thay đổi của bạn được lưu."
     },
     "attachment-upload": {
       "retry": "Thử lại",
       "remove": "Xóa",
-      "failed": "Tải lên thất bại"
+      "failed": "Tải lên thất bại",
+      "remove-failed": "Không thể xóa",
+      "dismiss": "Đóng"
     }
   },
   "sub_work_item": {

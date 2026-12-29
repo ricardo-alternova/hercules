@@ -6,7 +6,7 @@
 
 // hocuspocus
 import { Connection } from "@hocuspocus/server";
-import type { Extension, Hocuspocus, Document } from "@hocuspocus/server";
+import type { Extension, Hocuspocus, Document, onStatelessPayload } from "@hocuspocus/server";
 import { getSchema } from "@tiptap/core";
 import { LIVE_STORE_NOW } from "@plane/editor/lib";
 import type { JSONContent } from "@tiptap/core";
@@ -33,6 +33,9 @@ const titleSchema = getSchema(TITLE_EDITOR_EXTENSIONS);
 /**
  * Hocuspocus extension for synchronizing document titles
  */
+/** Each store-now request's title outcome: true when the title is stored or nothing was pending. */
+export const titleStores = new WeakMap<onStatelessPayload, Promise<boolean>>();
+
 export class TitleSyncExtension implements Extension {
   // Maps document names to their observers and update managers
   private titleObservers: Map<string, (events: Y.YEvent<any>[]) => void> = new Map();
@@ -149,11 +152,12 @@ export class TitleSyncExtension implements Extension {
   }
 
   /**
-   * Before a sign-out the page asks to store now (lib/stateless.ts answers after every extension):
-   * save a pending title with the session that typed it.
+   * Before a sign-out the page asks to store now: save a pending title with the session that typed it.
+   * lib/stateless.ts runs after every extension and waits for this outcome within its deadline.
    */
-  async onStateless({ payload, documentName }: { payload: string; documentName: string }) {
-    if (payload === LIVE_STORE_NOW) await this.titleUpdateManagers.get(documentName)?.forceSave();
+  async onStateless(data: onStatelessPayload) {
+    if (data.payload !== LIVE_STORE_NOW || data.connection.readOnly) return;
+    titleStores.set(data, this.titleUpdateManagers.get(data.documentName)?.forceSave() ?? Promise.resolve(true));
   }
 
   /**

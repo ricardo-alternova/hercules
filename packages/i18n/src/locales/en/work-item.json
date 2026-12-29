@@ -83,7 +83,7 @@
       "placeholder": "Add comment",
       "create": {
         "success": "Comment created successfully",
-        "error": "Comment creation failed. Please try again later."
+        "error": "Your comment wasn't posted. Your text is still in the box."
       },
       "update": {
         "success": "Comment updated successfully",
@@ -172,12 +172,15 @@
       "saving": "Saving…",
       "saved": "Saved",
       "unsaved": "Unsaved",
-      "unsaved-tooltip": "Your latest changes aren't saved yet. They'll save when you're back online. Keep this tab open."
+      "unsaved-tooltip": "Your latest changes aren't saved yet. We'll keep trying while this tab is open.",
+      "update-pending": "An update will load once your changes are saved."
     },
     "attachment-upload": {
       "retry": "Retry",
       "remove": "Remove",
-      "failed": "Upload failed"
+      "failed": "Upload failed",
+      "remove-failed": "Couldn't remove",
+      "dismiss": "Dismiss"
     }
   },
   "sub_work_item": {

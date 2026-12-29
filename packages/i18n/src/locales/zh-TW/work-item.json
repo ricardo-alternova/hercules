@@ -83,7 +83,7 @@
       "placeholder": "新增留言",
       "create": {
         "success": "留言建立成功",
-        "error": "留言建立失敗。請稍後再試。"
+        "error": "你的留言未發布。文字仍在輸入框中。"
       },
       "update": {
         "success": "留言更新成功",
@@ -172,12 +172,15 @@
       "saving": "儲存中…",
       "saved": "已儲存",
       "unsaved": "未儲存",
-      "unsaved-tooltip": "你最近的變更尚未儲存。恢復連線後會自動儲存。請保持此分頁開啟。"
+      "unsaved-tooltip": "你最近的變更尚未儲存。只要此分頁保持開啟，我們會繼續嘗試儲存。",
+      "update-pending": "你的變更儲存後將載入更新。"
     },
     "attachment-upload": {
       "retry": "重試",
       "remove": "移除",
-      "failed": "上傳失敗"
+      "failed": "上傳失敗",
+      "remove-failed": "無法移除",
+      "dismiss": "關閉"
     }
   },
   "sub_work_item": {

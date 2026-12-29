@@ -1019,8 +1019,6 @@ semgrep typescript.react.portability.i18next.i18next-key-format apps/web/compone
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/attachment-item-list.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/attachment-item-list.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/attachment-item-list.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/attachment-item-list.tsx
-semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/attachment-item-list.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/attachment-list-item.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/attachment/delete-attachment-modal.tsx
 semgrep typescript.react.portability.i18next.i18next-key-format apps/web/components/issues/create-issue-toast-action-items.tsx

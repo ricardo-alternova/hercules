@@ -61,15 +61,10 @@ export const IssueAttachmentActionButton = observer(function IssueAttachmentActi
         if (!currentFile || !workspaceSlug) return;
 
         setIsLoading(true);
+        // A failed upload keeps its row, which says so and offers Retry.
         attachmentOperations
           .create(currentFile)
-          .catch(() => {
-            setToast({
-              type: "error",
-              title: "Error!",
-              message: "File could not be attached. Try uploading again.",
-            });
-          })
+          .catch(() => undefined)
           .finally(() => {
             handleFetchPropertyActivities();
             setLastWidgetAction("attachments");
@@ -102,7 +97,11 @@ export const IssueAttachmentActionButton = observer(function IssueAttachmentActi
   });
 
   if (customButton) {
-    const button = cloneElement(customButton, { onClick: open, disabled: isLoading || disabled });
+    const button = cloneElement(customButton, {
+      onClick: open,
+      disabled: isLoading || disabled,
+      "data-attachments-add": "",
+    } as Partial<typeof customButton.props>);
     return (
       // the wrapper keeps files dropped on the button working
       <span {...getRootProps({ className: "inline-flex", onClick: (e) => e.stopPropagation() })}>
@@ -113,13 +112,14 @@ export const IssueAttachmentActionButton = observer(function IssueAttachmentActi
   }
 
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- keeps the button's click from toggling the section header; the button handles keys.
     <div
       onClick={(e) => {
         // TODO: Remove extra div and move event propagation to button
         e.stopPropagation();
       }}
     >
-      <button {...getRootProps()} type="button" disabled={disabled}>
+      <button {...getRootProps()} type="button" disabled={disabled} data-attachments-add="">
         <input {...getInputProps()} />
         <AddOutline className="size-3.5" />
       </button>

@@ -83,7 +83,7 @@
       "placeholder": "Pridať komentár",
       "create": {
         "success": "Komentár bol úspešne vytvorený",
-        "error": "Vytvorenie komentára zlyhalo. Skúste to prosím neskôr."
+        "error": "Komentár nebol uverejnený. Text zostal v poli."
       },
       "update": {
         "success": "Komentár bol úspešne aktualizovaný",
@@ -172,12 +172,15 @@
       "saving": "Ukladá sa…",
       "saved": "Uložené",
       "unsaved": "Neuložené",
-      "unsaved-tooltip": "Posledné zmeny ešte nie sú uložené. Uložia sa, keď budete znova online. Nechajte túto kartu otvorenú."
+      "unsaved-tooltip": "Posledné zmeny ešte nie sú uložené. Budeme to skúšať, kým je táto karta otvorená.",
+      "update-pending": "Aktualizácia sa načíta, keď sa vaše zmeny uložia."
     },
     "attachment-upload": {
       "retry": "Skúsiť znova",
       "remove": "Odstrániť",
-      "failed": "Nahrávanie zlyhalo"
+      "failed": "Nahrávanie zlyhalo",
+      "remove-failed": "Odstránenie zlyhalo",
+      "dismiss": "Zavrieť"
     }
   },
   "sub_work_item": {

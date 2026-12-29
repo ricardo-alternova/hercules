@@ -155,14 +155,15 @@ export const IssueView = observer(function IssueView(props: IIssueView) {
               "0px 4px 8px 0px rgba(0, 0, 0, 0.12), 0px 6px 12px 0px rgba(16, 24, 40, 0.12), 0px 1px 16px 0px rgba(16, 24, 40, 0.12)",
           }}
         >
-          {isError ? (
+          {/* A failed revalidation keeps a loaded work item (and any unsaved text in it) on screen. */}
+          {isError && !issue ? (
             <div className="relative h-full w-full overflow-hidden">
               <IssuePeekOverviewError removeRoutePeekId={removeRoutePeekId} />
             </div>
           ) : (
             isLoading && <IssuePeekOverviewLoader removeRoutePeekId={removeRoutePeekId} />
           )}
-          {!isLoading && !isError && issue && (
+          {!isLoading && issue && (
             <>
               {/* header */}
               <IssuePeekOverviewHeader

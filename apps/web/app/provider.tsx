@@ -8,6 +8,7 @@ import { lazy, Suspense } from "react";
 import { SWRConfig } from "swr";
 // Plane Imports
 import { WEB_SWR_CONFIG } from "@plane/constants";
+import { isSessionExpired } from "@/lib/session";
 import { TranslationProvider } from "@plane/i18n";
 import { PlaneToastProvider } from "@plane/blocks/toast";
 // mobx store provider
@@ -25,6 +26,9 @@ const StoreWrapper = lazy(function StoreWrapper() {
 const InstanceWrapper = lazy(function InstanceWrapper() {
   return import("@/lib/wrappers/instance-wrapper");
 });
+
+// While the session is expired nothing revalidates: a 401 would replace screens holding unsaved text.
+const SWR_CONFIG = { ...WEB_SWR_CONFIG, isPaused: isSessionExpired };
 
 export interface IAppProvider {
   children: React.ReactNode;
@@ -44,7 +48,7 @@ export function AppProvider(props: IAppProvider) {
             <StoreWrapper>
               <InstanceWrapper>
                 <Suspense>
-                  <SWRConfig value={WEB_SWR_CONFIG}>{children}</SWRConfig>
+                  <SWRConfig value={SWR_CONFIG}>{children}</SWRConfig>
                 </Suspense>
               </InstanceWrapper>
             </StoreWrapper>

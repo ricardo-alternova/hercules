@@ -83,7 +83,7 @@
       "placeholder": "댓글 추가",
       "create": {
         "success": "댓글이 성공적으로 생성되었습니다",
-        "error": "댓글 생성 실패. 나중에 다시 시도해주세요."
+        "error": "댓글이 게시되지 않았습니다. 입력한 텍스트는 입력란에 그대로 있습니다."
       },
       "update": {
         "success": "댓글이 성공적으로 업데이트되었습니다",
@@ -172,12 +172,15 @@
       "saving": "저장 중…",
       "saved": "저장됨",
       "unsaved": "저장 안 됨",
-      "unsaved-tooltip": "최근 변경 사항이 아직 저장되지 않았습니다. 다시 온라인이 되면 저장됩니다. 이 탭을 열어 두세요."
+      "unsaved-tooltip": "최근 변경 사항이 아직 저장되지 않았습니다. 이 탭이 열려 있는 동안 계속 시도합니다.",
+      "update-pending": "변경 사항이 저장되면 업데이트가 로드됩니다."
     },
     "attachment-upload": {
       "retry": "다시 시도",
       "remove": "제거",
-      "failed": "업로드 실패"
+      "failed": "업로드 실패",
+      "remove-failed": "제거하지 못함",
+      "dismiss": "닫기"
     }
   },
   "sub_work_item": {

@@ -83,7 +83,7 @@
       "placeholder": "Dodaj komentarz",
       "create": {
         "success": "Komentarz utworzono pomyślnie",
-        "error": "Nie udało się utworzyć komentarza. Spróbuj później."
+        "error": "Komentarz nie został opublikowany. Tekst nadal jest w polu."
       },
       "update": {
         "success": "Komentarz zaktualizowano pomyślnie",
@@ -172,12 +172,15 @@
       "saving": "Zapisywanie…",
       "saved": "Zapisano",
       "unsaved": "Niezapisane",
-      "unsaved-tooltip": "Ostatnie zmiany nie są jeszcze zapisane. Zapiszą się, gdy wrócisz do sieci. Nie zamykaj tej karty."
+      "unsaved-tooltip": "Ostatnie zmiany nie są jeszcze zapisane. Będziemy próbować, dopóki ta karta jest otwarta.",
+      "update-pending": "Aktualizacja wczyta się, gdy Twoje zmiany zostaną zapisane."
     },
     "attachment-upload": {
       "retry": "Ponów",
       "remove": "Usuń",
-      "failed": "Przesyłanie nie powiodło się"
+      "failed": "Przesyłanie nie powiodło się",
+      "remove-failed": "Nie udało się usunąć",
+      "dismiss": "Zamknij"
     }
   },
   "sub_work_item": {

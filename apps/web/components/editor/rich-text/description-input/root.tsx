@@ -18,7 +18,7 @@ import { RichTextEditor } from "@/components/editor/rich-text";
 // hooks
 import { useEditorAsset } from "@/hooks/store/use-editor-asset";
 import { useWorkspace } from "@/hooks/store/use-workspace";
-import { isSessionExpired, subscribeSession } from "@/lib/session";
+import { isSameAccount, isSessionExpired, subscribeSession } from "@/lib/session";
 import { clearUnsaved, setUnsaved } from "@/lib/unsaved-work";
 // plane web services
 import { WorkspaceService } from "@/services/workspace.service";
@@ -26,6 +26,8 @@ import { WorkspaceService } from "@/services/workspace.service";
 import { DescriptionInputLoader } from "./loader";
 // services init
 const workspaceService = new WorkspaceService();
+// How often unsaved text is sent again while the tab is open and online.
+const RETRY_MS = 30_000;
 
 type TFormData = {
   id: string;
@@ -135,6 +137,11 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
   const owner = useId();
   const revision = useRef(0);
   const saving = useRef<Promise<void> | undefined>(undefined);
+  // Set after a failed save: the text is sent again only under the account that typed it.
+  const failed = useRef(false);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const saveNowRef = useRef<() => Promise<void>>(() => Promise.resolve());
+  const mounted = useRef(false);
   // ref to track last saved content (to skip onChange when content hasn't actually changed)
   const lastSavedContent = useRef(initialValue?.trim() === "" ? "<p></p>" : (initialValue ?? "<p></p>"));
   // store hooks
@@ -201,6 +208,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
   const saveNow = useCallback(async () => {
     if (!hasUnsavedChanges.current || isSessionExpired()) return;
     saving.current ??= (async () => {
+      if (failed.current && !(await isSameAccount())) return;
       statusRef.current("submitting");
       try {
         // Serialize saves so an older request cannot overwrite the latest edit.
@@ -216,19 +224,30 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
           return;
         }
         hasUnsavedChanges.current = false;
+        failed.current = false;
+        clearTimeout(retryTimer.current);
         clearUnsaved(owner);
         statusRef.current("submitted");
       } catch {
+        failed.current = true;
         statusRef.current("unsaved");
+        // Keep trying while the tab is open; going online or coming back to the tab tries at once.
+        clearTimeout(retryTimer.current);
+        if (mounted.current)
+          retryTimer.current = setTimeout(() => {
+            if (navigator.onLine) void saveNowRef.current();
+          }, RETRY_MS);
       }
     })().finally(() => {
       saving.current = undefined;
     });
     return saving.current;
   }, [owner, getValues]);
+  saveNowRef.current = saveNow;
   const debouncedFormSave = useMemo(() => debounce(saveNow, 1500), [saveNow]);
 
   useEffect(() => {
+    mounted.current = true;
     const retryWhenVisible = () => {
       if (document.visibilityState === "visible") void saveNow();
     };
@@ -242,6 +261,8 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
       window.removeEventListener("online", saveNow);
       document.removeEventListener("visibilitychange", retryWhenVisible);
       debouncedFormSave.cancel();
+      mounted.current = false;
+      clearTimeout(retryTimer.current);
       void saveNow().finally(() => clearUnsaved(owner));
     };
   }, [debouncedFormSave, owner, saveNow]);

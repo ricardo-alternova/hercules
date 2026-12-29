@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { whenSaved } from "./unsaved-work";
+import { hasUnsaved, markUpdatePending, whenSaved } from "./unsaved-work";
 
 // Error signatures produced when a deploy removes hashed assets that an open tab
 // still references (stale-tab version skew).
@@ -63,7 +63,8 @@ export const recoverFromStaleAsset = (): boolean => {
     isRecoveringFromStaleAsset = false;
     return false;
   }
-  // A reload drops text the server does not have yet: wait until it is stored.
+  // A reload drops text the server does not have yet: wait until it is stored, and say so meanwhile.
+  if (hasUnsaved()) markUpdatePending();
   void whenSaved().then(() => window.location.reload());
   return true;
 };

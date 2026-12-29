@@ -81,6 +81,16 @@ def test_unavailable_redis_only_affects_keyed_requests(create_endpoint, monkeypa
     assert create(body).status_code == 201
 
 
+@pytest.mark.django_db(transaction=True)
+def test_lease_lost_after_commit_answers_with_the_created_record(create_endpoint, monkeypatch):
+    create, body, *_ = create_endpoint
+    # The create commits, then recording its key finds the lease gone.
+    monkeypatch.setattr("plane.mcp.idempotency.FINISH_LEASE", "return 0")
+    response = create(body, uuid4().hex)
+    assert response.status_code == 201, response.data
+    assert response.data["id"]
+
+
 def test_key_length_is_bounded(create_endpoint):
     create, body, *_ = create_endpoint
     assert create(body, "x" * 129).status_code == 400

@@ -4,12 +4,13 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { observer } from "mobx-react";
 import { useForm, Controller } from "react-hook-form";
 import { v4 as uuidv4 } from "uuid";
 // plane imports
 import { CommentBox } from "@plane/blocks/comment-box";
+import { setToast } from "@plane/blocks/toast";
 import type { EditorRefApi } from "@plane/editor";
 import { useTranslation } from "@plane/i18n";
 import type { TIssueComment, TCommentsOperations } from "@plane/types";
@@ -20,7 +21,8 @@ import { IssueCommentToolbar } from "@/components/editor/lite-text/toolbar";
 // hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import useReloadConfirmations from "@/hooks/use-reload-confirmation";
-import { clearUnsaved, setUnsaved } from "@/lib/unsaved-work";
+import { isSameAccount } from "@/lib/session";
+import { clearUnsaved, isUpdatePending, onlyDraftsUnsaved, subscribeUnsaved, setUnsaved } from "@/lib/unsaved-work";
 // services
 import { FileService } from "@/services/file.service";
 
@@ -34,6 +36,8 @@ type TCommentCreate = {
 
 // services
 const fileService = new FileService();
+// The update-pending notice is shown once per tab.
+let updateAnnounced = false;
 
 export const CommentCreate = observer(function CommentCreate(props: TCommentCreate) {
   const { workspaceSlug, entityId, activityOperations, projectId, onSubmitCallback } = props;
@@ -65,6 +69,8 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
 
   const onSubmit = async (formData: Partial<TIssueComment>) => {
     try {
+      // A comment that failed to post is sent again only under the account that typed it.
+      if (idempotency.current && !(await isSameAccount())) return;
       if (!idempotency.current || formData.comment_html !== idempotency.current.html) {
         idempotency.current = { html: formData.comment_html, key: uuidv4() };
       }
@@ -105,6 +111,13 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
     else setUnsaved(owner);
     return () => clearUnsaved(owner);
   }, [entityId, isEmpty]);
+  // A new version waits for this comment: say so once, since no Unsaved badge carries it.
+  const updatePending = useSyncExternalStore(subscribeUnsaved, isUpdatePending, () => false);
+  useEffect(() => {
+    if (!updatePending || isEmpty || !onlyDraftsUnsaved() || updateAnnounced) return;
+    updateAnnounced = true;
+    setToast({ type: "info", title: t("issue.description-status.update-pending") });
+  }, [updatePending, isEmpty, t]);
   const canSubmit = !isEmpty && isEditorReady && !!editorRef.current?.isEditorReadyToDiscard();
 
   return (

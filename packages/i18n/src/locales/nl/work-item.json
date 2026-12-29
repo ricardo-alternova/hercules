@@ -83,7 +83,7 @@
       "placeholder": "Reactie toevoegen",
       "create": {
         "success": "Reactie succesvol aangemaakt",
-        "error": "Aanmaken van reactie mislukt. Probeer het later opnieuw."
+        "error": "Je reactie is niet geplaatst. Je tekst staat nog in het vak."
       },
       "update": {
         "success": "Reactie succesvol bijgewerkt",
@@ -172,12 +172,15 @@
       "saving": "Opslaan…",
       "saved": "Opgeslagen",
       "unsaved": "Niet opgeslagen",
-      "unsaved-tooltip": "Je laatste wijzigingen zijn nog niet opgeslagen. Ze worden opgeslagen zodra je weer online bent. Laat dit tabblad open."
+      "unsaved-tooltip": "Je laatste wijzigingen zijn nog niet opgeslagen. We blijven het proberen zolang dit tabblad openstaat.",
+      "update-pending": "Een update wordt geladen zodra je wijzigingen zijn opgeslagen."
     },
     "attachment-upload": {
       "retry": "Opnieuw proberen",
       "remove": "Verwijderen",
-      "failed": "Uploaden mislukt"
+      "failed": "Uploaden mislukt",
+      "remove-failed": "Verwijderen mislukt",
+      "dismiss": "Sluiten"
     }
   },
   "sub_work_item": {

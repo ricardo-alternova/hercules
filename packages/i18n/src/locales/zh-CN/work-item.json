@@ -83,7 +83,7 @@
       "placeholder": "添加评论",
       "create": {
         "success": "评论创建成功",
-        "error": "评论创建失败。请稍后重试。"
+        "error": "你的评论未发布。文字仍在输入框中。"
       },
       "update": {
         "success": "评论更新成功",
@@ -172,12 +172,15 @@
       "saving": "正在保存…",
       "saved": "已保存",
       "unsaved": "未保存",
-      "unsaved-tooltip": "你最近的更改尚未保存。恢复联网后会自动保存。请保持此标签页打开。"
+      "unsaved-tooltip": "你最近的更改尚未保存。只要此标签页保持打开，我们会继续尝试保存。",
+      "update-pending": "你的更改保存后将加载更新。"
     },
     "attachment-upload": {
       "retry": "重试",
       "remove": "移除",
-      "failed": "上传失败"
+      "failed": "上传失败",
+      "remove-failed": "无法移除",
+      "dismiss": "关闭"
     }
   },
   "sub_work_item": {

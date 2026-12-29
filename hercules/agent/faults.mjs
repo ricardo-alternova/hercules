@@ -2,10 +2,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 const expected = {
-  expiry: { dialogShown: true, urlStayed: true, textKept: true, dialogClosed: true, invalidShown: true, saved: true },
-  expiryother: { dialogShown: true, editorShowsText: false, signedInAsMember: true, savedOnServer: false },
+  expiry: {
+    dialogShown: true,
+    urlStayed: true,
+    textKept: true,
+    dialogClosed: true,
+    invalidShown: true,
+    saved: true,
+    focusInEditor: true,
+  },
+  expiryother: {
+    dialogShown: true,
+    editorShowsText: false,
+    signedInAsMember: true,
+    savedOnServer: false,
+    notice: true,
+  },
   expirycode: { noPassword: true, requested: true, codeSubmitted: true, saved: true },
-  expiryoauth: { noPassword: true, warning: true, noForm: true, unsaved: true },
+  expiryoauth: { noPassword: true, warning: true, noForm: true, noDescription: true, unsaved: true },
   othertab: {
     tabBUrl: "/?signed_out=other_tab",
     documentReplaced: true,
@@ -16,7 +30,7 @@ const expected = {
     tabBUrl: "/?signed_out=other_tab_unsaved",
     documentReplaced: true,
     leftInTime: true,
-    banner: "You signed out in another tab. Text you typed after that wasn't saved.",
+    banner: "You signed out in another tab. Some text in this tab wasn't saved.",
   },
   livestore: { editors: 2, beforeSignOut: { title: false, body: false }, after16s: { title: true, body: true } },
 
@@ -55,6 +69,8 @@ const expected = {
     removeShown: true,
     visibleAdded: 0,
     recordsAdded: 0,
+    focusKept: true,
+    deletionActivities: 0,
   },
   stale: {
     reloadedWhileUnsaved: false,
@@ -69,6 +85,27 @@ const expected = {
     editorKeepsTextAfterRevalidation: true,
     savedWhenServerBack: true,
   },
+  uploadexpired: { retryShown: true, resigned: 1, visibleAdded: 1, recordsAdded: 1 },
+  remove403: { removeFailedShown: true, dismissShown: true, rowGone: true, focusKept: true },
+  remove404: { removeFailedShown: true, dismissShown: true, rowGone: true, focusKept: true },
+  uploadlostremove: { listedAfterRefresh: true, rowsShownAfterRemove: 0, countBackToStart: true, recordsAdded: 0 },
+  composerswitch: {
+    keptOnFirst: true,
+    prompted: false,
+    otherItemEmpty: true,
+    otherItemCommentDisabled: true,
+    firstItemEmptyOnReturn: true,
+  },
+  crossaccount: { unsavedShown: true, savedOnServer: false, savedAsMember: false, notice: true },
+  expbg: { dialogShown: true, notFoundShown: false, textKept: true, saved: true },
+  expbgpeek: { dialogShown: true, notFoundShown: false, textKept: true, saved: true },
+  dialog844: { signInInView: true, closedAfterSignIn: true },
+  layout768: { nameVisible: true, removeInsideRow: true, badgeClearOfCrumbs: true },
+  unsavedreach: { reachedByTab: true, tooltipOnFocus: true, tooltipOnTap: true, statusText: true },
+  updatenotice: { withUnsaved: true, commentOnlyToast: true },
+  linkunsaved: { prompted: true, stayedWithText: true, savedAfterStay: true },
+  offlinedialog: { offlineError: true, textKept: true, closed: true, saved: true },
+  retry30: { unsavedShown: true, notSavedBefore: true, savedAfter30s: true, badgeCleared: true },
 };
 // W6.3 fault tests on a disposable copy: one case per research Q3 row plus the W6.3 cases.
 // Usage: PW_FILE=<password file> DB=<db container> node faults.mjs BASE case[,case]
@@ -339,6 +376,24 @@ if (cases.includes("dup")) {
   await c.close();
 }
 
+const attachmentFile = (name) => ({
+  name: `${name}-${stamp}.txt`,
+  mimeType: "text/plain",
+  buffer: Buffer.from("synthetic attachment " + stamp),
+});
+const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.width && a.y < b.y + b.h && b.y < a.y + a.height;
+// A new deploy removed a chunk this tab needs.
+const preload = (p) =>
+  p.evaluate(() => {
+    sessionStorage.removeItem("__plane_chunk_reload");
+    window.dispatchEvent(new Event("vite:preloadError", { cancelable: true }));
+  });
+const failedRow = (p, text = "Upload failed") => p.getByRole("status").filter({ hasText: text });
+const focusOnControl = (p) =>
+  p.evaluate(() => {
+    const active = document.activeElement;
+    return !!active && active !== document.body && active.matches("button, a[href]");
+  });
 // Q3 row 7: upload cut at /uploads, then retry; and the upload succeeds but the confirmation is lost.
 async function attachmentRows() {
   return +sql(
@@ -377,7 +432,12 @@ async function uploadCase(name, failRoute, remove = false) {
     .filter({ hasText: "Upload failed" })
     .getByRole("button", { name: remove ? "Remove" : "Retry", exact: true });
   const shown = await action.isVisible().catch(() => false);
-  if (shown) await action.click();
+  const since = new Date().toISOString();
+  if (shown && remove) {
+    // Keyboard: Remove keeps focus on a control in the list (ruling 198 adversarial (3)).
+    await action.focus();
+    await p.keyboard.press("Enter");
+  } else if (shown) await action.click();
   else await p.locator('input[type="file"]').first().setInputFiles(file);
   await sleep(4000);
   R[name] = {
@@ -385,6 +445,13 @@ async function uploadCase(name, failRoute, remove = false) {
     visibleAdded: (await attachmentsVisible()) - visibleBefore,
     recordsAdded: (await attachmentRows()) - rowsBefore,
   };
+  if (remove) {
+    R[name].focusKept = await focusOnControl(p);
+    // Ruling 197 (4): an upload that never finished leaves no deletion activity.
+    R[name].deletionActivities = +sql(
+      `select count(*) from issue_activities where issue_id='${ISSUE}' and field='attachment' and verb='deleted' and created_at >= '${since}'`
+    );
+  }
   await c.close();
 }
 if (cases.includes("upload"))
@@ -531,6 +598,7 @@ if (cases.includes("expiry")) {
     await sleep(5000);
     R.expiry.dialogClosed = !(await dialog.isVisible().catch(() => false));
     R.expiry.urlStayed &&= p.url() === originalURL;
+    R.expiry.focusInEditor = await p.evaluate(() => !!document.activeElement?.closest(".ProseMirror"));
   }
   R.expiry.saved = (await count(issuePath, M)) > 0;
   await c.close();
@@ -553,6 +621,10 @@ if (cases.includes("expiryother")) {
     const activeUser = await c.request.get(base + "/api/users/me/", { maxRedirects: 0 });
     R.expiryother.signedInAsMember = activeUser.ok() && (await activeUser.json()).email === MEMBER;
     R.expiryother.editorShowsText = (await descText(p)).includes(M);
+    R.expiryother.notice = await p
+      .getByText("You signed in as a different account. Unsaved text was discarded.")
+      .isVisible()
+      .catch(() => false);
   }
   R.expiryother.savedOnServer = (await count(issuePath, M)) > 0;
   await c.close();
@@ -598,14 +670,15 @@ async function sessionMethod(method) {
   await dialog.waitFor({ timeout: 10000 });
   const noPassword = (await dialog.locator("#session-password").count()) === 0;
   if (oauthOnly) {
-    const link = dialog.getByRole("link", { name: "Go to the sign-in page" });
+    const leave = dialog.getByRole("button", { name: "Go to the sign-in page" });
     const warning = await dialog.getByText("Text that isn't saved will be lost.", { exact: false }).isVisible();
     const noForm = (await dialog.getByRole("button", { name: "Sign in", exact: true }).count()) === 0;
-    await link.click();
+    const noDescription = !(await dialog.getByText("Your session ended.", { exact: false }).isVisible());
+    await leave.click();
     await p.waitForURL((url) => url.pathname === "/" && url.searchParams.has("next_path"));
-    R[method] = { noPassword, warning, noForm, unsaved: (await count(issuePath, marker)) === 0 };
+    R[method] = { noPassword, warning, noForm, noDescription, unsaved: (await count(issuePath, marker)) === 0 };
   } else {
-    await dialog.getByRole("button", { name: "Sign in with unique code" }).click();
+    await dialog.getByRole("button", { name: "Email me a code" }).click();
     await dialog.locator("#session-code").fill("12345678");
     await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
     await dialog.waitFor({ state: "hidden", timeout: 10000 });
@@ -685,6 +758,503 @@ if (cases.includes("livestore")) {
   await sleep(16000);
   const after = await page();
   R.livestore.after16s = { title: (after.name || "").includes(T), body: (after.description_html || "").includes(M) };
+  await c.close();
+}
+// W6.3 fix-verify (rulings 195 to 199).
+// Ruling 195 (2): storage refuses the cached signature (expired); Retry signs the same record again.
+if (cases.includes("uploadexpired")) {
+  const c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await openIssue(c);
+  const rowsBefore = await attachmentRows(),
+    visibleBefore = await attachmentsVisible();
+  let expired;
+  let resigned = 0;
+  await p.route(/\/attachments\/$/, (r) => {
+    if (r.request().method() === "POST" && r.request().postDataJSON()?.asset_id) resigned++;
+    return r.continue();
+  });
+  await p.route(/\/uploads\/?/, (r) => {
+    if (r.request().method() !== "POST") return r.continue();
+    const form = r.request().postDataBuffer()?.toString("latin1") ?? "";
+    const policy = /name="policy"\r\n\r\n([^\r]+)/i.exec(form)?.[1];
+    expired ??= policy;
+    if (policy !== expired) return r.continue();
+    return r.fulfill({
+      status: 403,
+      contentType: "application/xml",
+      body: "<Error><Code>AccessDenied</Code><Message>Invalid according to Policy: Policy expired.</Message></Error>",
+    });
+  });
+  await p.locator('input[type="file"]').first().setInputFiles(attachmentFile("uploadexpired"));
+  await sleep(4000);
+  const retry = failedRow(p).getByRole("button", { name: "Retry", exact: true });
+  const retryShown = await retry.isVisible().catch(() => false);
+  if (retryShown) await retry.click({ timeout: 5000 }).catch(() => {});
+  await sleep(4000);
+  R.uploadexpired = {
+    retryShown,
+    resigned,
+    visibleAdded: (await attachmentsVisible()) - visibleBefore,
+    recordsAdded: (await attachmentRows()) - rowsBefore,
+  };
+  await c.close();
+}
+// Ruling 195 (2): removing the failed upload is refused (403) or finds nothing (404); Dismiss clears the row.
+async function removeRefused(name, status) {
+  const c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await openIssue(c);
+  let failUpload = true;
+  await p.route(/\/uploads\/?/, (r) => {
+    if (r.request().method() !== "POST" || !failUpload) return r.continue();
+    failUpload = false;
+    return r.abort("connectionreset");
+  });
+  await p.route(/\/attachments\/[0-9a-f-]+\/$/, (r) =>
+    r.request().method() === "DELETE"
+      ? r.fulfill({ status, contentType: "application/json", body: '{"error":"synthetic"}' })
+      : r.continue()
+  );
+  const file = attachmentFile(name);
+  await p.locator('input[type="file"]').first().setInputFiles(file);
+  await sleep(4000);
+  await failedRow(p)
+    .getByRole("button", { name: "Remove", exact: true })
+    .click()
+    .catch(() => {});
+  await sleep(1500);
+  const refused = failedRow(p, "Couldn't remove");
+  const dismiss = refused.getByRole("button", { name: "Dismiss", exact: true });
+  R[name] = {
+    removeFailedShown: await refused.isVisible().catch(() => false),
+    dismissShown: await dismiss.isVisible().catch(() => false),
+  };
+  if (R[name].dismissShown) {
+    await dismiss.focus();
+    await p.keyboard.press("Enter");
+    await sleep(1000);
+  }
+  R[name].rowGone = (await p.getByText(file.name).count()) === 0;
+  R[name].focusKept = await focusOnControl(p);
+  await c.close();
+}
+if (cases.includes("remove403")) await removeRefused("remove403", 403);
+if (cases.includes("remove404")) await removeRefused("remove404", 404);
+// Ruling 197 (1): the confirmation is lost, a refresh lists the record, then Remove: row and count both go.
+if (cases.includes("uploadlostremove")) {
+  const c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await openIssue(c);
+  const rowsBefore = await attachmentRows();
+  let lose = true;
+  await p.route(/\/attachments\/[0-9a-f-]+\/$/, async (r) => {
+    if (r.request().method() !== "PATCH" || !lose) return r.continue();
+    lose = false;
+    await r.fetch();
+    await r.abort("connectionreset");
+  });
+  const file = attachmentFile("uploadlostremove");
+  const header = async () =>
+    +(await p
+      .locator("button[aria-expanded]")
+      .filter({ hasText: "Attachments" })
+      .locator("span.text-tertiary")
+      .first()
+      .innerText()
+      .catch(() => "0"));
+  // The header counts records the server holds (pending ones too, ruling 193 (4)); Remove takes it back to the start.
+  const countBefore = await header();
+  await p.locator('input[type="file"]').first().setInputFiles(file);
+  await sleep(4000);
+  await background(p);
+  await sleep(3000);
+  const listedAfterRefresh = (await p.getByText(file.name).count()) >= 2;
+  await failedRow(p)
+    .getByRole("button", { name: "Remove", exact: true })
+    .click()
+    .catch(() => {});
+  await sleep(3000);
+  R.uploadlostremove = {
+    listedAfterRefresh,
+    rowsShownAfterRemove: await p.getByText(file.name).count(),
+    countBackToStart: (await header()) === countBefore,
+    recordsAdded: (await attachmentRows()) - rowsBefore,
+  };
+  await c.close();
+}
+// Ruling 195 (3): a failed comment on one item never shows under another item in the peek.
+if (cases.includes("composerswitch")) {
+  const M = "COMPOSERSWITCH" + stamp,
+    c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await c.newPage();
+  let prompts = 0;
+  p.on("dialog", (d) => {
+    prompts++;
+    return d.accept();
+  });
+  await p.goto(`${base}/${WS}/projects/${P}/issues/`, { waitUntil: "networkidle" });
+  await sleep(2500);
+  const peek = async (name) => {
+    await p
+      .getByText(name, { exact: true })
+      .first()
+      .click({ timeout: 10000 })
+      .catch(() => {});
+    await sleep(2500);
+  };
+  await peek("Atlas item 02");
+  await peek("Atlas item 03");
+  await peek("Atlas item 02");
+  await p.route(/\/comments\/$/, (r) => (r.request().method() === "POST" ? r.abort("connectionreset") : r.continue()));
+  const box = p.locator("[id^=add_comment_] .ProseMirror");
+  await box.click({ timeout: 10000 }).catch(() => {});
+  await p.keyboard.insertText(M);
+  await clickComment(p);
+  await sleep(2000);
+  const boxText = () => box.innerText({ timeout: 5000 }).catch(() => "");
+  const keptOnFirst = (await boxText()).includes(M);
+  await peek("Atlas item 03");
+  const button = p.getByRole("button", { name: "Comment", exact: true });
+  R.composerswitch = {
+    keptOnFirst,
+    prompted: prompts > 0,
+    otherItemEmpty: !(await boxText()).includes(M),
+    otherItemCommentDisabled: await button.isDisabled().catch(() => false),
+  };
+  // Peek rows are not links, so nothing asks; the first item's composer starts empty again.
+  await peek("Atlas item 02");
+  R.composerswitch.firstItemEmptyOnReturn = !(await boxText()).includes(M);
+  await c.close();
+}
+// Ruling 196 (1): the owner's save failed; the owner's session ends and a member signs in in another tab.
+if (cases.includes("crossaccount")) {
+  const M = "CROSSACCOUNT" + stamp,
+    c = await ctx(OWNER),
+    p = await openIssue(c),
+    mode = { on: true };
+  await failPatch(p, mode);
+  await typeDesc(p, M);
+  await sleep(3500);
+  const unsavedShown = await bodyHas(p, "Unsaved");
+  await signIn(c, base, MEMBER);
+  mode.on = false;
+  await background(p);
+  await sleep(6000);
+  R.crossaccount = {
+    unsavedShown,
+    savedOnServer: (await count(issuePath, M)) > 0,
+    savedAsMember:
+      sql(
+        `select count(*) from issues i join users u on u.id = i.updated_by_id where i.id = '${ISSUE}' and u.email = '${MEMBER}' and i.description_html like '%${M}%'`
+      ) !== "0",
+    notice: await p
+      .getByText("You signed in as a different account. Unsaved text was discarded.")
+      .isVisible()
+      .catch(() => false),
+  };
+  await c.close();
+}
+// Ruling 198 adversarial (1): a revalidation while the session is expired keeps the item and its text.
+async function expiredRevalidation(name, open) {
+  const M = name.toUpperCase() + stamp,
+    c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await c.newPage();
+  await open(p);
+  await c.clearCookies({ name: "session-id" });
+  await typeDesc(p, M);
+  await sleep(4000);
+  const dialog = p.getByRole("dialog");
+  const dialogShown = await dialog.isVisible().catch(() => false);
+  await background(p);
+  await p.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await sleep(3000);
+  R[name] = {
+    dialogShown,
+    notFoundShown: await bodyHas(p, "does not exist"),
+    textKept: (await descText(p)).includes(M),
+  };
+  if (dialogShown) {
+    await dialog
+      .locator("#session-password")
+      .fill(password, { timeout: 5000 })
+      .catch(() => {});
+    await dialog
+      .getByRole("button", { name: "Sign in", exact: true })
+      .click({ timeout: 5000 })
+      .catch(() => {});
+    await sleep(5000);
+  }
+  R[name].saved = (await count(issuePath, M)) > 0;
+  await c.close();
+}
+if (cases.includes("expbg"))
+  await expiredRevalidation("expbg", async (p) => {
+    await p.goto(`${base}/${WS}/browse/ATL-1/`, { waitUntil: "networkidle" });
+    await sleep(2500);
+  });
+if (cases.includes("expbgpeek"))
+  await expiredRevalidation("expbgpeek", async (p) => {
+    await p.goto(`${base}/${WS}/projects/${P}/issues/`, { waitUntil: "networkidle" });
+    await sleep(2500);
+    await p
+      .getByText("Atlas item 01", { exact: true })
+      .first()
+      .click({ timeout: 10000 })
+      .catch(() => {});
+    await sleep(2500);
+  });
+// Ruling 198 design (1): phone landscape keeps Sign in reachable in the session dialog.
+if (cases.includes("dialog844")) {
+  const c = await ctx(OWNER, { width: 844, height: 390 }),
+    p = await openIssue(c);
+  await c.clearCookies({ name: "session-id" });
+  await typeDesc(p, "DIALOG844" + stamp);
+  const dialog = p.getByRole("dialog");
+  await dialog.waitFor({ timeout: 10000 }).catch(() => {});
+  const submit = dialog.getByRole("button", { name: "Sign in", exact: true });
+  const box = await submit.boundingBox().catch(() => null);
+  R.dialog844 = { signInInView: !!box && box.y >= 0 && box.y + box.height <= 390 };
+  await dialog
+    .locator("#session-password")
+    .fill(password, { timeout: 5000 })
+    .catch(() => {});
+  await submit.click({ timeout: 5000 }).catch(() => {});
+  await sleep(4000);
+  R.dialog844.closedAfterSignIn = !(await dialog.isVisible().catch(() => false));
+  await c.close();
+}
+// Ruling 198 design (2), (3): at 768 the failed upload row and the Unsaved badge stay clear.
+if (cases.includes("layout768")) {
+  const c = await ctx(OWNER, { width: 768, height: 1024 }),
+    p = await openIssue(c),
+    mode = { on: true };
+  await p.route(/\/uploads\/?/, (r) => (r.request().method() === "POST" ? r.abort("connectionreset") : r.continue()));
+  const file = attachmentFile("layout768");
+  await p.locator('input[type="file"]').first().setInputFiles(file);
+  await sleep(4000);
+  const name = p.getByText(file.name).first();
+  const remove = failedRow(p).getByRole("button", { name: "Remove", exact: true });
+  const nameBox = await name.boundingBox().catch(() => null);
+  const removeBox = await remove.boundingBox().catch(() => null);
+  const rowBox = await failedRow(p)
+    .locator("xpath=..")
+    .boundingBox()
+    .catch(() => null);
+  await failPatch(p, mode);
+  await typeDesc(p, "LAYOUT768" + stamp);
+  await sleep(3500);
+  // The whole badge, not only its label.
+  const badge = await p
+    .getByRole("status")
+    .filter({ hasText: "Unsaved" })
+    .boundingBox()
+    .catch(() => null);
+  // Every crumb's visible box (clipped by overflow-hidden ancestors) next to the badge.
+  const crumbs = await p.evaluate(() => {
+    const status = [...document.querySelectorAll("[role=status]")].find((e) => e.textContent?.includes("Unsaved"));
+    const row = status?.closest(".justify-between");
+    return [...(row?.querySelectorAll("a, button, span") ?? [])]
+      .filter((e) => !status.contains(e) && e.children.length === 0 && e.textContent.trim())
+      .map((e) => {
+        let { left, top, right, bottom } = e.getBoundingClientRect();
+        for (let a = e.parentElement; a; a = a.parentElement) {
+          if (getComputedStyle(a).overflowX === "visible") continue;
+          const r = a.getBoundingClientRect();
+          left = Math.max(left, r.left);
+          right = Math.min(right, r.right);
+          top = Math.max(top, r.top);
+          bottom = Math.min(bottom, r.bottom);
+        }
+        return { x: left, y: top, w: Math.max(0, right - left), h: Math.max(0, bottom - top) };
+      });
+  });
+  R.layout768 = {
+    nameVisible: !!nameBox && nameBox.width > 40,
+    removeInsideRow: !!removeBox && !!rowBox && removeBox.x + removeBox.width <= rowBox.x + rowBox.width + 0.5,
+    badgeClearOfCrumbs:
+      !!badge && crumbs.length > 0 && crumbs.every((crumb) => crumb.w === 0 || !overlaps(badge, crumb)),
+  };
+  await c.close();
+}
+// Ruling 198 design (4) and ruling 199 (3): the Unsaved explanation by keyboard, by tap and for screen readers.
+if (cases.includes("unsavedreach")) {
+  const explanation = "Your latest changes aren't saved yet. We'll keep trying while this tab is open.";
+  const c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await openIssue(c),
+    mode = { on: true };
+  await failPatch(p, mode);
+  await typeDesc(p, "UNSAVEDREACH" + stamp);
+  await sleep(3500);
+  let reached = false;
+  await p.locator("body").click({ position: { x: 5, y: 5 } });
+  for (let i = 0; i < 60 && !reached; i++) {
+    // oxlint-disable-next-line no-await-in-loop -- one key at a time, checking focus after each
+    await p.keyboard.press("Tab");
+    // oxlint-disable-next-line no-await-in-loop -- one key at a time, checking focus after each
+    reached = await p.evaluate(
+      () => !!document.activeElement?.closest("[role=status]")?.textContent?.includes("Unsaved")
+    );
+  }
+  await sleep(800);
+  const tooltipOnFocus = await p
+    .getByRole("tooltip")
+    .filter({ hasText: explanation })
+    .isVisible()
+    .catch(() => false);
+  await p.keyboard.press("Escape");
+  await p.locator("body").click({ position: { x: 5, y: 5 } });
+  await sleep(500);
+  const touch = await ctx(OWNER),
+    t = await openIssue(touch),
+    touchMode = { on: true };
+  await failPatch(t, touchMode);
+  await typeDesc(t, "UNSAVEDTAP" + stamp);
+  await sleep(3500);
+  await t
+    .getByText("Unsaved", { exact: true })
+    .tap()
+    .catch(() => {});
+  await sleep(800);
+  R.unsavedreach = {
+    reachedByTab: reached,
+    tooltipOnFocus,
+    tooltipOnTap: await t
+      .getByRole("tooltip")
+      .filter({ hasText: explanation })
+      .isVisible()
+      .catch(() => false),
+    statusText: (
+      await p
+        .getByRole("status")
+        .filter({ hasText: "Unsaved" })
+        .innerText({ timeout: 5000 })
+        .catch(() => "")
+    ).includes(explanation),
+  };
+  await touch.close();
+  await c.close();
+}
+// Ruling 198 design (6), ruling 199: a waiting update says so, with Unsaved text and with only an unsent comment.
+if (cases.includes("updatenotice")) {
+  const sentence = "An update will load once your changes are saved.";
+  const c = await ctx(OWNER),
+    p = await openIssue(c),
+    mode = { on: true };
+  await failPatch(p, mode);
+  await typeDesc(p, "UPDATENOTICE" + stamp);
+  await sleep(3500);
+  await preload(p);
+  await sleep(1000);
+  const withUnsaved = (
+    await p
+      .getByRole("status")
+      .filter({ hasText: "Unsaved" })
+      .innerText()
+      .catch(() => "")
+  ).includes(sentence);
+  await c.close();
+  const d = await ctx(OWNER),
+    q = await openIssue(d);
+  await typeComment(q, "UPDATENOTICECOMMENT" + stamp);
+  await sleep(500);
+  await preload(q);
+  await sleep(1500);
+  R.updatenotice = { withUnsaved, commentOnlyToast: await bodyHas(q, sentence) };
+  await d.close();
+}
+// The walks the audit did not cover: a link away with Unsaved, offline with the dialog open.
+if (cases.includes("linkunsaved")) {
+  const M = "LINKUNSAVED" + stamp,
+    c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await c.newPage(),
+    mode = { on: true };
+  const prompts = [];
+  p.on("dialog", (d) => {
+    prompts.push(d.type());
+    return prompts.length === 1 ? d.dismiss() : d.accept();
+  });
+  await p.goto(`${base}/${WS}/browse/ATL-2/`, { waitUntil: "networkidle" });
+  await sleep(2500);
+  await p.route(
+    (u) => u.pathname === `/api/workspaces/${WS}/projects/${P}/issues/f0a78a1f-9e40-4016-ad05-68c12017722f/`,
+    (r) => (r.request().method() === "PATCH" && mode.on ? r.fulfill({ status: 503, body: "{}" }) : r.continue())
+  );
+  await typeDesc(p, M);
+  await sleep(3500);
+  // An in-app link to another work item.
+  await p.evaluate(() => {
+    const a = document.createElement("a");
+    a.href = "/w2-north/browse/ATL-1/";
+    a.textContent = "synthetic link";
+    a.id = "synthetic-link";
+    document.body.append(a);
+  });
+  await p
+    .locator("#synthetic-link")
+    .click({ timeout: 5000 })
+    .catch(() => {});
+  await sleep(1500);
+  const stayed = p.url().endsWith("/browse/ATL-2/") && (await descText(p)).includes(M);
+  mode.on = false;
+  await background(p);
+  await sleep(4000);
+  R.linkunsaved = { prompted: prompts.length > 0, stayedWithText: stayed, savedAfterStay: await bodyHas(p, "Saved") };
+  await c.close();
+}
+if (cases.includes("offlinedialog")) {
+  const M = "OFFLINEDIALOG" + stamp,
+    c = await ctx(OWNER),
+    p = await openIssue(c);
+  await c.clearCookies({ name: "session-id" });
+  await typeDesc(p, M);
+  const dialog = p.getByRole("dialog");
+  await dialog.waitFor({ timeout: 10000 }).catch(() => {});
+  await c.setOffline(true);
+  await dialog
+    .locator("#session-password")
+    .fill(password, { timeout: 5000 })
+    .catch(() => {});
+  await dialog
+    .getByRole("button", { name: "Sign in", exact: true })
+    .click({ timeout: 5000 })
+    .catch(() => {});
+  await sleep(2000);
+  const offlineError = await dialog
+    .getByText("Something went wrong. Please try again.")
+    .isVisible()
+    .catch(() => false);
+  await c.setOffline(false);
+  await dialog
+    .getByRole("button", { name: "Sign in", exact: true })
+    .click({ timeout: 5000 })
+    .catch(() => {});
+  await sleep(5000);
+  R.offlinedialog = {
+    offlineError,
+    textKept: (await descText(p)).includes(M),
+    closed: !(await dialog.isVisible().catch(() => false)),
+    saved: (await count(issuePath, M)) > 0,
+  };
+  await c.close();
+}
+// Ruling 199 (3): while online, unsaved text is sent again every 30 s with no online or visibility event.
+if (cases.includes("retry30")) {
+  const M = "RETRY30" + stamp,
+    c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await openIssue(c),
+    mode = { on: true };
+  await failPatch(p, mode);
+  await typeDesc(p, M);
+  await sleep(3500);
+  const unsavedShown = await bodyHas(p, "Unsaved");
+  mode.on = false;
+  await sleep(20000);
+  const notSavedBefore = (await count(issuePath, M)) === 0;
+  await sleep(15000);
+  R.retry30 = {
+    unsavedShown,
+    notSavedBefore,
+    savedAfter30s: (await count(issuePath, M)) > 0,
+    badgeCleared: !(await bodyHas(p, "Unsaved")),
+  };
   await c.close();
 }
 console.log(JSON.stringify(R, null, 2));

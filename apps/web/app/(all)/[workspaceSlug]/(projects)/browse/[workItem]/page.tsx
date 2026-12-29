@@ -79,7 +79,8 @@ export const IssueDetailsPage = observer(function IssueDetailsPage({ params }: R
     return () => window.removeEventListener("resize", handleToggleIssueDetailSidebar);
   }, [issueDetailSidebarCollapsed, toggleIssueDetailSidebar]);
 
-  if (error && !isLoading && error.status === 403) {
+  // A failed revalidation keeps a loaded work item (and any unsaved text in it) on screen.
+  if (error && !isLoading && !issue && error.status === 403) {
     return (
       <EmptyStateDetailed
         align="center"
@@ -98,7 +99,7 @@ export const IssueDetailsPage = observer(function IssueDetailsPage({ params }: R
     );
   }
 
-  if (error && !isLoading) {
+  if (error && !isLoading && !issue) {
     return (
       <EmptyStateDetailed
         align="center"

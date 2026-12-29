@@ -8,6 +8,7 @@
 // The session as this tab sees it: expiry (a 401 on a private screen) and sign-out in this origin's
 // other tabs. Memory and BroadcastChannel only; nothing is written to storage.
 import { flushSync } from "react-dom";
+import { API_BASE_URL } from "@plane/constants";
 import { hasUnsaved, saveUnsaved } from "./unsaved-work";
 
 type TMessage =
@@ -20,6 +21,10 @@ type TMessage =
 const STORE_TIMEOUT_MS = 3000;
 // How long a sign-out waits for the other tabs to say they are storing.
 const ANSWER_MS = 250;
+// How long a retry waits to learn who is signed in; well inside a sign-out's wait.
+const ACCOUNT_CHECK_MS = 1000;
+// After a reload as a different account: text from the previous account was discarded.
+export const OTHER_ACCOUNT_PARAM = "signed_in";
 
 const randomId = () => Math.random().toString(36).slice(2);
 const tab = randomId();
@@ -31,12 +36,26 @@ const channel =
 let expired = false;
 let leaving = false;
 let pendingLiveStore = false;
+// The account this screen was loaded for: text on it belongs to that account.
+let account: string | undefined;
+// What had focus when the session ended, for a same-account sign-in to return to.
+let focusAtExpiry: HTMLElement | null = null;
 // Set while a private screen is mounted (the session dialog subscribes); public screens ignore all of this.
 const listeners = new Set<(expired: boolean) => void>();
 const otherTabListeners = new Set<() => void>();
 
+// On demand, so the API client does not pull in the editor; its chunk is in memory whenever a page is open.
+const liveDocuments = () => import("@plane/editor").catch(() => null);
+
 export const isSessionExpired = () => expired;
 export const isSessionLeaving = () => leaving;
+export const setSessionAccount = (id: string | undefined) => {
+  account = id;
+};
+export const focusBeforeExpiry = (): HTMLElement | null => {
+  if (!focusAtExpiry?.isConnected) return null;
+  return focusAtExpiry;
+};
 
 /** Unmount the private screen and its leave prompts before discarding the session's drafts. */
 export const discardSession = (next: string) => {
@@ -70,8 +89,44 @@ const setExpired = (value: boolean) => {
 /** A private request answered 401. False when no private screen is mounted to ask the user to sign in. */
 export const expireSession = (): boolean => {
   if (listeners.size === 0) return false;
+  if (!expired && document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
+    focusAtExpiry = document.activeElement;
   setExpired(true);
   return true;
+};
+
+/** A different account is signed in: reload this screen as that account, saying when text was discarded. */
+export const switchAccount = async () => {
+  const editor = await liveDocuments();
+  const next = new URL(window.location.href);
+  if (hasUnsaved() || editor?.hasUnsyncedLiveChanges()) next.searchParams.set(OTHER_ACCOUNT_PARAM, "other_account");
+  discardSession(next.toString());
+};
+
+/**
+ * Before text on this screen is sent again: is the account that typed it still the one signed in?
+ * Another account means the text is discarded (the screen reloads as that account); no answer means not now.
+ */
+export const isSameAccount = async (): Promise<boolean> => {
+  if (!account) return true;
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/users/me/`, {
+      credentials: "include",
+      cache: "no-store",
+      signal: AbortSignal.timeout(ACCOUNT_CHECK_MS),
+    });
+    if (response.status === 401) {
+      expireSession();
+      return false;
+    }
+    if (!response.ok) return false;
+    const { id } = (await response.json()) as { id?: string };
+    if (id === account) return true;
+    if (id) void switchAccount();
+    return false;
+  } catch {
+    return false;
+  }
 };
 
 /** The same account signed in again: pending saves retry. */
@@ -79,9 +134,6 @@ export const restoreSession = (announce: boolean) => {
   setExpired(false);
   if (announce) channel?.postMessage({ type: "signed-in" } satisfies TMessage);
 };
-
-// On demand, so the API client does not pull in the editor; its chunk is in memory whenever a page is open.
-const liveDocuments = () => import("@plane/editor").catch(() => null);
 
 // Give the server time to store pages and pending descriptions while the current session is valid.
 const storeBeforeSignOut = async () => {
@@ -148,7 +200,7 @@ const sessionEnded = async () => {
   for (let attempt = 0; attempt < 20; attempt++) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- one check at a time
-      const response = await fetch("/api/users/me/", { credentials: "include", cache: "no-store" });
+      const response = await fetch(`${API_BASE_URL}/api/users/me/`, { credentials: "include", cache: "no-store" });
       if (response.status === 401) return true;
     } catch {
       return true;

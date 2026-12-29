@@ -10,6 +10,8 @@ type TSave = (() => Promise<void>) | undefined;
 
 const unsaved = new Map<string, TSave>();
 const listeners = new Set<() => void>();
+// A new version is waiting for this text to be stored before it reloads.
+let updatePending = false;
 
 const notify = () => listeners.forEach((listener) => listener());
 
@@ -24,6 +26,24 @@ export const clearUnsaved = (owner: string) => {
 };
 
 export const hasUnsaved = () => unsaved.size > 0;
+
+/** Only drafts nobody sent (an unsent comment) are holding things up. */
+export const onlyDraftsUnsaved = () => [...unsaved.values()].every((save) => !save);
+
+export const subscribeUnsaved = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+export const isUpdatePending = () => updatePending;
+
+/** A reload for a new version waits until nothing is unsaved. */
+export const markUpdatePending = () => {
+  updatePending = true;
+  notify();
+};
 
 /** Tries every pending save once. Resolves true when something is still not stored. */
 export const saveUnsaved = async () => {

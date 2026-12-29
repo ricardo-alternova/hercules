@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { useRef } from "react";
 import { observer } from "mobx-react";
 // ui
 import { IconButton } from "@makeplane/propel/components/icon-button";
@@ -24,6 +25,19 @@ type Props = {
   uploadStatus: TAttachmentUploadStatus;
 };
 
+// After a failed upload's row goes away: the next control in the list, else the Attachments add button.
+const focusAfterRemoval = (row: HTMLElement) => {
+  const following = [
+    ...(row.parentElement?.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]") ?? []),
+  ].find(
+    (control) => !row.contains(control) && row.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING
+  );
+  return () => {
+    if (row.isConnected) return;
+    (following?.isConnected ? following : document.querySelector<HTMLElement>("[data-attachments-add]"))?.focus();
+  };
+};
+
 export const IssueAttachmentsUploadItem = observer(function IssueAttachmentsUploadItem(props: Props) {
   // props
   const { uploadStatus } = props;
@@ -34,34 +48,52 @@ export const IssueAttachmentsUploadItem = observer(function IssueAttachmentsUplo
   // hooks
   const { isMobile } = usePlatformOS();
   const { t } = useTranslation();
+  const rowRef = useRef<HTMLDivElement>(null);
+
+  const remove = async (row: HTMLElement | null) => {
+    const restoreFocus = row ? focusAfterRemoval(row) : undefined;
+    await uploadStatus.dismiss?.();
+    // React removes the row on its next render.
+    requestAnimationFrame(() => restoreFocus?.());
+  };
 
   return (
     <div
-      className={`${uploadStatus.failed ? "" : "pointer-events-none "}flex h-11 items-center justify-between gap-3 bg-surface-2 pr-2 pl-9`}
+      ref={rowRef}
+      className={`${uploadStatus.failed ? "" : "pointer-events-none "}flex min-h-11 flex-wrap items-center justify-between gap-x-3 bg-surface-2 py-1 pr-2 pl-9`}
     >
-      <div className="flex items-center gap-3 truncate text-body-xs-regular">
+      {/* The name keeps at least this width; a narrow row puts the status on its own line. */}
+      <div className="flex min-w-0 flex-1 basis-32 items-center gap-3 text-body-xs-regular">
         <div className="flex-shrink-0">{fileIcon}</div>
         <Tooltip label={fileName} layout="stacked" disabled={isMobile}>
           <p className="truncate font-medium text-secondary">{fileName}</p>
         </Tooltip>
       </div>
       {uploadStatus.failed ? (
-        <div className="flex flex-shrink-0 items-center gap-1" role="status">
-          <span className="text-body-xs-medium text-danger-primary">{t("issue.attachment-upload.failed")}</span>
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1" role="status">
+          <span className="min-w-0 text-body-xs-medium text-danger-primary">
+            {uploadStatus.removeFailed
+              ? t("issue.attachment-upload.remove-failed")
+              : t("issue.attachment-upload.failed")}
+          </span>
           {/* Icon buttons leave the file name room on a phone. */}
+          {!uploadStatus.removeFailed && (
+            <IconButton
+              variant="ghost"
+              size="sm"
+              aria-label={t("issue.attachment-upload.retry")}
+              icon={<RefreshOutline className="size-4" />}
+              onClick={() => void uploadStatus.retry?.()}
+            />
+          )}
           <IconButton
             variant="ghost"
             size="sm"
-            aria-label={t("issue.attachment-upload.retry")}
-            icon={<RefreshOutline className="size-4" />}
-            onClick={() => void uploadStatus.retry?.()}
-          />
-          <IconButton
-            variant="ghost"
-            size="sm"
-            aria-label={t("issue.attachment-upload.remove")}
+            aria-label={
+              uploadStatus.removeFailed ? t("issue.attachment-upload.dismiss") : t("issue.attachment-upload.remove")
+            }
             icon={<CloseOutline className="size-4" />}
-            onClick={() => void uploadStatus.dismiss?.()}
+            onClick={() => void remove(rowRef.current)}
           />
         </div>
       ) : (

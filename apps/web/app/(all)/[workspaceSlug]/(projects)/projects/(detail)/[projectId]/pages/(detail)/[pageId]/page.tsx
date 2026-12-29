@@ -75,6 +75,7 @@ function PageDetailsPage({ params }: Route.ComponentProps) {
     }
   );
   // page root handlers
+  /* oxlint-disable no-shadow -- version and link handlers receive their page independently of the open one. */
   const pageRootHandlers: TPageRootHandlers = useMemo(
     () => ({
       create: createPage,
@@ -100,6 +101,7 @@ function PageDetailsPage({ params }: Route.ComponentProps) {
     }),
     [createPage, fetchEntityCallback, id, updateDescription, workspaceSlug, projectId]
   );
+  /* oxlint-enable no-shadow */
   // page root config
   const pageRootConfig: TPageRootConfig = useMemo(
     () => ({
@@ -157,7 +159,8 @@ function PageDetailsPage({ params }: Route.ComponentProps) {
       </div>
     );
 
-  if (pageDetailsError || !canCurrentUserAccessPage)
+  // A failed revalidation keeps a loaded page (and any unsaved text in it) on screen.
+  if ((pageDetailsError && !page?.id) || !canCurrentUserAccessPage)
     return (
       <div className="flex h-full w-full flex-col items-center justify-center">
         <h3 className="text-center text-body-md-semibold">Page not found</h3>

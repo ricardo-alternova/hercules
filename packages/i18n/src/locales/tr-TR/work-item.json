@@ -83,7 +83,7 @@
       "placeholder": "Yorum ekle",
       "create": {
         "success": "Yorum başarıyla oluşturuldu",
-        "error": "Yorum oluşturulamadı. Lütfen daha sonra tekrar deneyin."
+        "error": "Yorumunuz gönderilmedi. Metniniz hâlâ kutuda."
       },
       "update": {
         "success": "Yorum başarıyla güncellendi",
@@ -172,12 +172,15 @@
       "saving": "Kaydediliyor…",
       "saved": "Kaydedildi",
       "unsaved": "Kaydedilmedi",
-      "unsaved-tooltip": "Son değişiklikleriniz henüz kaydedilmedi. Yeniden çevrimiçi olduğunuzda kaydedilecek. Bu sekmeyi açık tutun."
+      "unsaved-tooltip": "Son değişiklikleriniz henüz kaydedilmedi. Bu sekme açık kaldığı sürece denemeye devam edeceğiz.",
+      "update-pending": "Değişiklikleriniz kaydedildiğinde bir güncelleme yüklenecek."
     },
     "attachment-upload": {
       "retry": "Tekrar dene",
       "remove": "Kaldır",
-      "failed": "Yükleme başarısız"
+      "failed": "Yükleme başarısız",
+      "remove-failed": "Kaldırılamadı",
+      "dismiss": "Kapat"
     }
   },
   "sub_work_item": {

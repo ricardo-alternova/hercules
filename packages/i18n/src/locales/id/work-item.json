@@ -83,7 +83,7 @@
       "placeholder": "Tambah komentar",
       "create": {
         "success": "Komentar berhasil dibuat",
-        "error": "Gagal membuat komentar. Silakan coba lagi nanti."
+        "error": "Komentar Anda tidak terkirim. Teks Anda masih ada di kotak."
       },
       "update": {
         "success": "Komentar berhasil diperbarui",
@@ -172,12 +172,15 @@
       "saving": "Menyimpan…",
       "saved": "Tersimpan",
       "unsaved": "Belum tersimpan",
-      "unsaved-tooltip": "Perubahan terakhir Anda belum tersimpan. Akan tersimpan saat Anda kembali online. Biarkan tab ini terbuka."
+      "unsaved-tooltip": "Perubahan terakhir Anda belum tersimpan. Kami akan terus mencoba selama tab ini terbuka.",
+      "update-pending": "Pembaruan akan dimuat setelah perubahan Anda tersimpan."
     },
     "attachment-upload": {
       "retry": "Coba lagi",
       "remove": "Hapus",
-      "failed": "Unggahan gagal"
+      "failed": "Unggahan gagal",
+      "remove-failed": "Gagal menghapus",
+      "dismiss": "Tutup"
     }
   },
   "sub_work_item": {

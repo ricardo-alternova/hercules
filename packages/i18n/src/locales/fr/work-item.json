@@ -83,7 +83,7 @@
       "placeholder": "Ajouter un commentaire",
       "create": {
         "success": "Commentaire créé avec succès",
-        "error": "Échec de la création du commentaire. Veuillez réessayer plus tard."
+        "error": "Votre commentaire n'a pas été publié. Votre texte est toujours dans le champ."
       },
       "update": {
         "success": "Commentaire mis à jour avec succès",
@@ -172,12 +172,15 @@
       "saving": "Enregistrement…",
       "saved": "Enregistré",
       "unsaved": "Non enregistré",
-      "unsaved-tooltip": "Vos dernières modifications ne sont pas encore enregistrées. Elles le seront dès que vous serez de nouveau en ligne. Gardez cet onglet ouvert."
+      "unsaved-tooltip": "Vos dernières modifications ne sont pas encore enregistrées. Nous réessaierons tant que cet onglet restera ouvert.",
+      "update-pending": "Une mise à jour se chargera dès que vos modifications seront enregistrées."
     },
     "attachment-upload": {
       "retry": "Réessayer",
       "remove": "Supprimer",
-      "failed": "Échec de l'envoi"
+      "failed": "Échec de l'envoi",
+      "remove-failed": "Échec de la suppression",
+      "dismiss": "Ignorer"
     }
   },
   "sub_work_item": {

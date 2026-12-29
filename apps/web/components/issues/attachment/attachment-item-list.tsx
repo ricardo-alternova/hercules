@@ -75,14 +75,9 @@ export const IssueAttachmentItemList = observer(function IssueAttachmentItemList
         if (!currentFile || !workspaceSlug) return;
 
         setIsUploading(true);
+        // A failed upload keeps its row, which says so and offers Retry.
         createAttachment(currentFile)
-          .catch(() => {
-            setToast({
-              type: "error",
-              title: t("toast.error"),
-              message: t("attachment.error"),
-            });
-          })
+          .catch(() => undefined)
           .finally(() => {
             handleFetchPropertyActivities();
             setIsUploading(false);
@@ -100,7 +95,7 @@ export const IssueAttachmentItemList = observer(function IssueAttachmentItemList
       });
       return;
     },
-    [createAttachment, maxFileSize, workspaceSlug, handleFetchPropertyActivities]
+    [createAttachment, maxFileSize, workspaceSlug, handleFetchPropertyActivities, t]
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -112,8 +107,8 @@ export const IssueAttachmentItemList = observer(function IssueAttachmentItemList
 
   return (
     <>
-      {uploadStatus?.map((uploadStatus) => (
-        <IssueAttachmentsUploadItem key={uploadStatus.id} uploadStatus={uploadStatus} />
+      {uploadStatus?.map((status) => (
+        <IssueAttachmentsUploadItem key={status.id} uploadStatus={status} />
       ))}
       {issueAttachments && (
         <>

@@ -83,7 +83,7 @@
       "placeholder": "Přidat komentář",
       "create": {
         "success": "Komentář úspěšně vytvořen",
-        "error": "Vytvoření komentáře se nezdařilo. Zkuste to prosím později."
+        "error": "Komentář nebyl odeslán. Text zůstal v poli."
       },
       "update": {
         "success": "Komentář úspěšně aktualizován",
@@ -172,12 +172,15 @@
       "saving": "Ukládání…",
       "saved": "Uloženo",
       "unsaved": "Neuloženo",
-      "unsaved-tooltip": "Poslední změny ještě nejsou uložené. Uloží se, až budete znovu online. Nechte tuto kartu otevřenou."
+      "unsaved-tooltip": "Poslední změny ještě nejsou uložené. Budeme to zkoušet, dokud je tato karta otevřená.",
+      "update-pending": "Aktualizace se načte, jakmile se vaše změny uloží."
     },
     "attachment-upload": {
       "retry": "Zkusit znovu",
       "remove": "Odebrat",
-      "failed": "Nahrání se nezdařilo"
+      "failed": "Nahrání se nezdařilo",
+      "remove-failed": "Odebrání se nezdařilo",
+      "dismiss": "Zavřít"
     }
   },
   "sub_work_item": {

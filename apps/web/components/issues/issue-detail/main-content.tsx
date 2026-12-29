@@ -104,7 +104,8 @@ export const IssueMainContent = observer(function IssueMainContent(props: Props)
       <div className="flex flex-col gap-4 pb-6">
         <div className="flex flex-col gap-5">
           <div className="flex h-6 items-center justify-between gap-4">
-            <div className="flex min-h-6 min-w-0 flex-1 items-center gap-1.5 text-body-xs-medium">
+            {/* Clipped: on a narrow column the crumbs end before the Unsaved badge instead of running under it. */}
+            <div className="flex min-h-6 min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-body-xs-medium">
               {issue.parent_id && (
                 <>
                   <IssueParentDetail

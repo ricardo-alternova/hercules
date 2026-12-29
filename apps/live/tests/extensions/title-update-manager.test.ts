@@ -57,4 +57,18 @@ describe("TitleUpdateManager", () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(mockGetPageService).toHaveBeenCalledTimes(1);
   });
+
+  it("reports whether a forced save stored the title", async () => {
+    mockGetPageService.mockClear().mockReturnValue({ updatePageProperties: mockUpdatePageProperties });
+    const manager = new TitleUpdateManager("doc-3", 5000);
+    expect(await manager.forceSave()).toBe(true);
+
+    mockUpdatePageProperties.mockClear().mockRejectedValueOnce(new Error("rejected"));
+    manager.scheduleUpdate("Rejected", contextFor("u1"));
+    expect(await manager.forceSave()).toBe(false);
+
+    mockUpdatePageProperties.mockResolvedValue({});
+    manager.scheduleUpdate("Stored", contextFor("u1"));
+    expect(await manager.forceSave()).toBe(true);
+  });
 });

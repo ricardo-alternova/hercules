@@ -9,15 +9,11 @@ import { action, computed, makeObservable, observable, runInAction } from "mobx"
 import { computedFn } from "mobx-utils";
 import { v4 as uuidv4 } from "uuid";
 // types
-import type {
-  TIssueAttachment,
-  TIssueAttachmentMap,
-  TIssueAttachmentIdMap,
-  TIssueAttachmentUploadResponse,
-  TIssueServiceType,
-} from "@plane/types";
+import type { TIssueAttachment, TIssueAttachmentMap, TIssueAttachmentIdMap, TIssueServiceType } from "@plane/types";
 // services
 import { IssueAttachmentService } from "@/services/issue";
+import type { TIssueAttachmentUpload } from "@/services/issue/issue_attachment.service";
+import { isSameAccount } from "@/lib/session";
 import type { IIssueRootStore } from "../root.store";
 import type { IIssueDetail } from "./root.store";
 
@@ -29,6 +25,8 @@ export type TAttachmentUploadStatus = {
   type: string;
   // Set when an attempt failed.
   failed?: boolean;
+  // Set when removing the failed upload failed; dismiss then clears only this row.
+  removeFailed?: boolean;
   retry?: () => Promise<unknown>;
   dismiss?: () => Promise<void>;
 };
@@ -152,13 +150,17 @@ export class IssueAttachmentStore implements IIssueAttachmentStore {
   createAttachment = async (workspaceSlug: string, projectId: string, issueId: string, file: File) => {
     const tempId = uuidv4();
     // Kept between attempts: a retry reuses the attachment record instead of creating a second one.
-    let signedURLResponse: TIssueAttachmentUploadResponse | undefined;
+    let signedURLResponse: TIssueAttachmentUpload | undefined;
+    // Storage refused the signed URL (expired or rejected): the next attempt signs the same record again.
+    let resign = false;
     let removing = false;
     const dismiss = async () => {
-      if (removing || !this.attachmentsUploadStatusMap[issueId]?.[tempId]?.failed) return;
+      const row = this.attachmentsUploadStatusMap[issueId]?.[tempId];
+      if (removing || !row?.failed) return;
       removing = true;
       try {
-        if (signedURLResponse) {
+        // After a failed removal, Dismiss clears only what this screen holds.
+        if (signedURLResponse && !row.removeFailed) {
           await this.issueAttachmentService.deleteIssueAttachment(
             workspaceSlug,
             projectId,
@@ -168,9 +170,14 @@ export class IssueAttachmentStore implements IIssueAttachmentStore {
         }
         runInAction(() => {
           delete this.attachmentsUploadStatusMap[issueId][tempId];
+          // A list refresh may have loaded the record already (its confirmation was lost).
+          if (signedURLResponse) this.forgetAttachment(issueId, signedURLResponse.asset_id);
         });
       } catch (error) {
         console.error("Error removing failed issue attachment:", error);
+        runInAction(() => {
+          set(this.attachmentsUploadStatusMap, [issueId, tempId, "removeFailed"], true);
+        });
       } finally {
         removing = false;
       }
@@ -185,13 +192,19 @@ export class IssueAttachmentStore implements IIssueAttachmentStore {
           type: file.type,
         });
       });
+      let uploading = false;
       try {
-        signedURLResponse ??= await this.issueAttachmentService.createIssueAttachmentUpload(
-          workspaceSlug,
-          projectId,
-          issueId,
-          file
-        );
+        if (!signedURLResponse || resign) {
+          signedURLResponse = await this.issueAttachmentService.createIssueAttachmentUpload(
+            workspaceSlug,
+            projectId,
+            issueId,
+            file,
+            signedURLResponse?.asset_id
+          );
+          resign = false;
+        }
+        uploading = true;
         const response = await this.issueAttachmentService.finishIssueAttachmentUpload(
           workspaceSlug,
           projectId,
@@ -214,6 +227,8 @@ export class IssueAttachmentStore implements IIssueAttachmentStore {
         return response;
       } catch (error) {
         console.error("Error in uploading issue attachment:", error);
+        // Storage answered (an expired or refused signature); an interrupted upload has no answer.
+        resign ||= uploading && error !== undefined;
         // The row stays, marked failed, with Retry and Remove.
         this.debouncedUpdateProgress.cancel();
         runInAction(() => {
@@ -221,7 +236,10 @@ export class IssueAttachmentStore implements IIssueAttachmentStore {
             ...this.attachmentsUploadStatusMap[issueId][tempId],
             failed: true,
             retry: async () => {
-              if (removing || !this.attachmentsUploadStatusMap[issueId]?.[tempId]?.failed) return;
+              const row = this.attachmentsUploadStatusMap[issueId]?.[tempId];
+              if (removing || !row?.failed || row.removeFailed) return;
+              // Never send this upload under an account other than the one that chose the file.
+              if (!(await isSameAccount())) return;
               await attempt().catch(() => undefined);
             },
             dismiss,
@@ -233,6 +251,17 @@ export class IssueAttachmentStore implements IIssueAttachmentStore {
     return attempt();
   };
 
+  private forgetAttachment = (issueId: string, attachmentId: string) => {
+    update(this.attachments, [issueId], (attachmentIds = []) => {
+      if (attachmentIds.includes(attachmentId)) pull(attachmentIds, attachmentId);
+      return attachmentIds;
+    });
+    delete this.attachmentMap[attachmentId];
+    this.rootIssueStore.issues.updateIssue(issueId, {
+      attachment_count: this.getAttachmentsCountByIssueId(issueId),
+    });
+  };
+
   removeAttachment = async (workspaceSlug: string, projectId: string, issueId: string, attachmentId: string) => {
     const response = await this.issueAttachmentService.deleteIssueAttachment(
       workspaceSlug,
@@ -241,16 +270,7 @@ export class IssueAttachmentStore implements IIssueAttachmentStore {
       attachmentId
     );
 
-    runInAction(() => {
-      update(this.attachments, [issueId], (attachmentIds = []) => {
-        if (attachmentIds.includes(attachmentId)) pull(attachmentIds, attachmentId);
-        return attachmentIds;
-      });
-      delete this.attachmentMap[attachmentId];
-      this.rootIssueStore.issues.updateIssue(issueId, {
-        attachment_count: this.getAttachmentsCountByIssueId(issueId),
-      });
-    });
+    runInAction(() => this.forgetAttachment(issueId, attachmentId));
 
     return response;
   };

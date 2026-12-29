@@ -4,6 +4,7 @@
 # Optional Idempotency-Key for the web app's creates, on the MCP retry store.
 # Without the header a request runs exactly as before.
 
+from django.db import transaction
 from rest_framework import status
 from rest_framework.response import Response
 
@@ -26,11 +27,14 @@ def idempotent_create(request, name, create, replay):
             {"error": "Idempotency-Key must be 1 to 128 characters."}, status=status.HTTP_400_BAD_REQUEST
         )
 
+    committed = []
+
     def write():
         response = create()
         if response.status_code != status.HTTP_201_CREATED:
             # Release the key so a corrected request can use it.
             raise _NotCreated(response)
+        transaction.on_commit(lambda: committed.append(response))
         return response, {"id": str(response.data["id"])}
 
     args = {"idempotency_key": key, "path": request.path, "body": request.data}
@@ -39,6 +43,9 @@ def idempotent_create(request, name, create, replay):
     except _NotCreated as exc:
         return exc.response
     except ToolError as exc:
+        # The create is stored but its key could not be recorded: answer with what was created.
+        if committed:
+            return committed[0]
         headers = {"Retry-After": str(exc.body["retry_after"])} if "retry_after" in exc.body else None
         return Response(exc.body, status=exc.body["http_status"], headers=headers)
     if isinstance(result, Response):

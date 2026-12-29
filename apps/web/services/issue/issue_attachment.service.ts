@@ -14,6 +14,10 @@ import { EIssueServiceType } from "@plane/types";
 import { APIService } from "@/services/api.service";
 import { FileUploadService } from "@/services/file-upload.service";
 
+export type TIssueAttachmentUpload = Omit<TIssueAttachmentUploadResponse, "upload_data"> & {
+  upload_data: TIssueAttachmentUploadResponse["upload_data"] | null;
+};
+
 export class IssueAttachmentService extends APIService {
   private fileUploadService: FileUploadService;
   private serviceType: TIssueServiceType;
@@ -40,17 +44,21 @@ export class IssueAttachmentService extends APIService {
       });
   }
 
-  /** Step 1: the attachment record and a signed upload URL (valid for SIGNED_URL_EXPIRATION, 1 hour by default). */
+  /**
+   * Step 1: the attachment record and a signed upload URL (valid for SIGNED_URL_EXPIRATION, 1 hour by default).
+   * With `assetId`, a fresh signature for that record of the caller's; no upload data when it is already uploaded.
+   */
   async createIssueAttachmentUpload(
     workspaceSlug: string,
     projectId: string,
     issueId: string,
-    file: File
-  ): Promise<TIssueAttachmentUploadResponse> {
+    file: File,
+    assetId?: string
+  ): Promise<TIssueAttachmentUpload> {
     const fileMetaData = await getFileMetaDataForUpload(file);
     return this.post(
       `/api/assets/v2/workspaces/${workspaceSlug}/projects/${projectId}/${this.serviceType}/${issueId}/attachments/`,
-      fileMetaData
+      assetId ? { ...fileMetaData, asset_id: assetId } : fileMetaData
     )
       .then((response) => response?.data)
       .catch((error) => {
@@ -63,16 +71,15 @@ export class IssueAttachmentService extends APIService {
     workspaceSlug: string,
     projectId: string,
     issueId: string,
-    signedURLResponse: TIssueAttachmentUploadResponse,
+    signedURLResponse: TIssueAttachmentUpload,
     file: File,
     uploadProgressHandler?: AxiosRequestConfig["onUploadProgress"]
   ): Promise<TIssueAttachment> {
-    const fileUploadPayload = generateFileUploadPayload(signedURLResponse, file);
-    await this.fileUploadService.uploadFile(
-      signedURLResponse.upload_data.url,
-      fileUploadPayload,
-      uploadProgressHandler
-    );
+    const { upload_data } = signedURLResponse;
+    if (upload_data) {
+      const fileUploadPayload = generateFileUploadPayload({ ...signedURLResponse, upload_data }, file);
+      await this.fileUploadService.uploadFile(upload_data.url, fileUploadPayload, uploadProgressHandler);
+    }
     await this.updateIssueAttachmentUploadStatus(workspaceSlug, projectId, issueId, signedURLResponse.asset_id);
     return signedURLResponse.attachment;
   }

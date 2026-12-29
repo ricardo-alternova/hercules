@@ -83,7 +83,7 @@
       "placeholder": "Kommentar hinzufügen",
       "create": {
         "success": "Kommentar erfolgreich erstellt",
-        "error": "Kommentar konnte nicht erstellt werden. Bitte versuchen Sie es später erneut."
+        "error": "Ihr Kommentar wurde nicht veröffentlicht. Ihr Text steht noch im Feld."
       },
       "update": {
         "success": "Kommentar erfolgreich aktualisiert",
@@ -172,12 +172,15 @@
       "saving": "Wird gespeichert…",
       "saved": "Gespeichert",
       "unsaved": "Nicht gespeichert",
-      "unsaved-tooltip": "Ihre letzten Änderungen sind noch nicht gespeichert. Sie werden gespeichert, sobald Sie wieder online sind. Lassen Sie diesen Tab geöffnet."
+      "unsaved-tooltip": "Ihre letzten Änderungen sind noch nicht gespeichert. Wir versuchen es weiter, solange dieser Tab geöffnet ist.",
+      "update-pending": "Ein Update wird geladen, sobald Ihre Änderungen gespeichert sind."
     },
     "attachment-upload": {
       "retry": "Erneut versuchen",
       "remove": "Entfernen",
-      "failed": "Hochladen fehlgeschlagen"
+      "failed": "Hochladen fehlgeschlagen",
+      "remove-failed": "Entfernen fehlgeschlagen",
+      "dismiss": "Ausblenden"
     }
   },
   "sub_work_item": {

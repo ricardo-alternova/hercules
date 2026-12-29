@@ -72,16 +72,18 @@ export class TitleUpdateManager {
   }
 
   /**
-   * Force save the current title immediately
+   * Force save the current title immediately. Resolves false when a title is still not stored.
    */
-  async forceSave(): Promise<void> {
+  async forceSave(): Promise<boolean> {
     // Ensure we have the current title
     if (!this.lastTitle) {
-      return;
+      return true;
     }
 
     // Use the debounce manager to flush the operation
     await this.debounceManager.flush(this.updateTitle.bind(this));
+    // updateTitle clears lastTitle only when the server took it.
+    return this.lastTitle === null;
   }
 
   /**
