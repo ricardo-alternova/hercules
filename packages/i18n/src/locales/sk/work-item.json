@@ -180,7 +180,8 @@
       "remove": "Odstrániť",
       "failed": "Nahrávanie zlyhalo",
       "remove-failed": "Odstránenie zlyhalo",
-      "dismiss": "Zavrieť"
+      "progress-label": "Priebeh nahrávania",
+      "progress": "Hotovo {progress} %"
     }
   },
   "sub_work_item": {

@@ -180,7 +180,8 @@
       "remove": "Remove",
       "failed": "Upload failed",
       "remove-failed": "Couldn't remove",
-      "dismiss": "Dismiss"
+      "progress-label": "Upload progress",
+      "progress": "{progress}% done"
     }
   },
   "sub_work_item": {

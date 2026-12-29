@@ -111,6 +111,7 @@ export const IssueTitleInput = observer(function IssueTitleInput(props: IssueTit
         textarea.removeEventListener("blur", handleBlur);
       }
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- upstream behaviour: the blur handler reads the latest value prop.
   }, [title, isSubmitting, setIsSubmitting]);
 
   // Save on unmount if there are unsaved changes
@@ -143,13 +144,21 @@ export const IssueTitleInput = observer(function IssueTitleInput(props: IssueTit
     [setIsSubmitting]
   );
 
-  if (disabled) return <div className={cn("whitespace-pre-line", readOnlyClassName)}>{title}</div>;
+  // The work item's title is its level-1 heading; the field's value is the heading's name.
+  if (disabled)
+    return (
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- An h1 cannot hold the title field's markup.
+      <div role="heading" aria-level={1} className={cn("whitespace-pre-line", readOnlyClassName)}>
+        {title}
+      </div>
+    );
 
   return (
     <div className="flex flex-col gap-1.5">
       <div className={cn("relative", containerClassName)}>
         <Field name="title" invalid={title?.length === 0}>
-          <div className="flex w-full">
+          {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- An h1 cannot hold the field's wrapper elements. */}
+          <div role="heading" aria-level={1} className="flex w-full">
             <TextArea
               size="2xl"
               surface="inline"

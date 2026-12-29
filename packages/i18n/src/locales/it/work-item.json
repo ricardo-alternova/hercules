@@ -180,7 +180,8 @@
       "remove": "Rimuovi",
       "failed": "Caricamento non riuscito",
       "remove-failed": "Rimozione non riuscita",
-      "dismiss": "Chiudi"
+      "progress-label": "Avanzamento del caricamento",
+      "progress": "{progress}% completato"
     }
   },
   "sub_work_item": {

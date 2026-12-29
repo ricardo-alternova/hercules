@@ -91,12 +91,13 @@ const expected = {
   uploadlostremove: { listedAfterRefresh: true, rowsShownAfterRemove: 0, countBackToStart: true, recordsAdded: 0 },
   composerswitch: {
     keptOnFirst: true,
-    prompted: false,
+    prompted: true,
     otherItemEmpty: true,
     otherItemCommentDisabled: true,
     firstItemEmptyOnReturn: true,
   },
   crossaccount: { unsavedShown: true, savedOnServer: false, savedAsMember: false, notice: true },
+  crossaccountcomment: { keptAfterFailure: true, posted: 0, notice: true },
   expbg: { dialogShown: true, notFoundShown: false, textKept: true, saved: true },
   expbgpeek: { dialogShown: true, notFoundShown: false, textKept: true, saved: true },
   dialog844: { signInInView: true, closedAfterSignIn: true },
@@ -106,6 +107,18 @@ const expected = {
   linkunsaved: { prompted: true, stayedWithText: true, savedAfterStay: true },
   offlinedialog: { offlineError: true, textKept: true, closed: true, saved: true },
   retry30: { unsavedShown: true, notSavedBefore: true, savedAfter30s: true, badgeCleared: true },
+  peekesc: { unsavedShown: true, stayedOnCancel: true, closedOnLeave: true, savedAfterLeave: true },
+  peekclose: { unsavedShown: true, stayedOnCancel: true, closedOnLeave: true, savedAfterLeave: true },
+  back: { unsavedShown: true, stayedOnCancel: true, leftOnLeave: true, sameDocument: true, savedAfterLeave: true },
+  signoutunsaved: { prompted: true, stillSignedIn: true, textKept: true },
+  stalechunk: {
+    missingChunks: true,
+    textKept: true,
+    reloadedWhileUnsaved: false,
+    saved: true,
+    reloadedAfterSave: true,
+  },
+  dialogtrap: { shortcuts: true, install: true, installFocusReturned: true, session: true },
 };
 // W6.3 fault tests on a disposable copy: one case per research Q3 row plus the W6.3 cases.
 // Usage: PW_FILE=<password file> DB=<db container> node faults.mjs BASE case[,case]
@@ -814,7 +827,8 @@ async function removeRefused(name, status) {
       ? r.fulfill({ status, contentType: "application/json", body: '{"error":"synthetic"}' })
       : r.continue()
   );
-  const file = attachmentFile(name);
+  // The record stays pending on the copy: its name never reads as a not-found page.
+  const file = attachmentFile(status === 404 ? "remove-missing" : "remove-refused");
   await p.locator('input[type="file"]').first().setInputFiles(file);
   await sleep(4000);
   await failedRow(p)
@@ -919,7 +933,7 @@ if (cases.includes("composerswitch")) {
     otherItemEmpty: !(await boxText()).includes(M),
     otherItemCommentDisabled: await button.isDisabled().catch(() => false),
   };
-  // Peek rows are not links, so nothing asks; the first item's composer starts empty again.
+  // Switching the peek asks (accepted here); the first item's composer starts empty again.
   await peek("Atlas item 02");
   R.composerswitch.firstItemEmptyOnReturn = !(await boxText()).includes(M);
   await c.close();
@@ -945,6 +959,37 @@ if (cases.includes("crossaccount")) {
       sql(
         `select count(*) from issues i join users u on u.id = i.updated_by_id where i.id = '${ISSUE}' and u.email = '${MEMBER}' and i.description_html like '%${M}%'`
       ) !== "0",
+    notice: await p
+      .getByText("You signed in as a different account. Unsaved text was discarded.")
+      .isVisible()
+      .catch(() => false),
+  };
+  await c.close();
+}
+// Ruling 203 M10: a comment that failed to post is never sent again once another account has signed in.
+if (cases.includes("crossaccountcomment")) {
+  const M = "CROSSCOMMENT" + stamp,
+    c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await openIssue(c);
+  let fail = true;
+  await p.route(/\/comments\/$/, (r) =>
+    r.request().method() === "POST" && fail ? r.abort("connectionreset") : r.continue()
+  );
+  await typeComment(p, M);
+  await clickComment(p);
+  await sleep(2500);
+  const keptAfterFailure = (
+    await comment(p)
+      .innerText()
+      .catch(() => "")
+  ).includes(M);
+  await signIn(c, base, MEMBER);
+  fail = false;
+  await clickComment(p).catch(() => {});
+  await sleep(6000);
+  R.crossaccountcomment = {
+    keptAfterFailure,
+    posted: await comments(M),
     notice: await p
       .getByText("You signed in as a different account. Unsaved text was discarded.")
       .isVisible()
@@ -1218,7 +1263,7 @@ if (cases.includes("offlinedialog")) {
     .catch(() => {});
   await sleep(2000);
   const offlineError = await dialog
-    .getByText("Something went wrong. Please try again.")
+    .getByText("We couldn't reach the server. Your text is still here. Try again.")
     .isVisible()
     .catch(() => false);
   await c.setOffline(false);
@@ -1255,6 +1300,208 @@ if (cases.includes("retry30")) {
     savedAfter30s: (await count(issuePath, M)) > 0,
     badgeCleared: !(await bodyHas(p, "Unsaved")),
   };
+  await c.close();
+}
+// Ruling 202 (1): the screen goes away by anything but a link while the description is Unsaved: it asks, Cancel keeps
+// the screen and the text, and after leaving the text keeps trying until it is stored.
+async function leaveUnsaved(name, open, leave, left) {
+  const M = name.toUpperCase() + stamp,
+    c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await c.newPage(),
+    mode = { on: true };
+  const prompts = [];
+  p.on("dialog", (d) => {
+    prompts.push(d.type());
+    return prompts.length === 1 ? d.dismiss() : d.accept();
+  });
+  await open(p);
+  await failPatch(p, mode);
+  await typeDesc(p, M);
+  await sleep(3500);
+  const unsavedShown = await bodyHas(p, "Unsaved");
+  await leave(p);
+  await sleep(1500);
+  const stayedOnCancel = prompts.length === 1 && !(await left(p)) && (await descText(p)).includes(M);
+  const timeOrigin = await p.evaluate(() => performance.timeOrigin);
+  await leave(p);
+  await sleep(2000);
+  const leftOnLeave = prompts.length === 2 && (await left(p));
+  const sameDocument = (await p.evaluate(() => performance.timeOrigin)) === timeOrigin;
+  mode.on = false;
+  await p.evaluate(() => window.dispatchEvent(new Event("online")));
+  await sleep(4000);
+  R[name] = {
+    unsavedShown,
+    stayedOnCancel,
+    leftOnLeave,
+    sameDocument,
+    savedAfterLeave: (await count(issuePath, M)) > 0,
+  };
+  await c.close();
+}
+const openPeek = async (p) => {
+  await p.goto(`${base}/${WS}/projects/${P}/issues/`, { waitUntil: "networkidle" });
+  await sleep(2500);
+  await p
+    .getByText("Atlas item 01", { exact: true })
+    .first()
+    .click({ timeout: 10000 })
+    .catch(() => {});
+  await sleep(3000);
+};
+const peekGone = async (p) => (await p.locator(".ProseMirror").count()) === 0;
+for (const [name, leave] of [
+  ["peekesc", (p) => p.keyboard.press("Escape")],
+  [
+    "peekclose",
+    (p) =>
+      p
+        .getByRole("button", { name: "Close the peek view" })
+        .click({ timeout: 5000 })
+        .catch(() => {}),
+  ],
+]) {
+  if (!cases.includes(name)) continue;
+  // oxlint-disable-next-line no-await-in-loop -- one case at a time, like the rest of the walk.
+  await leaveUnsaved(name, openPeek, leave, peekGone);
+  R[name] = {
+    unsavedShown: R[name].unsavedShown,
+    stayedOnCancel: R[name].stayedOnCancel,
+    closedOnLeave: R[name].leftOnLeave,
+    savedAfterLeave: R[name].savedAfterLeave,
+  };
+}
+if (cases.includes("back"))
+  await leaveUnsaved(
+    "back",
+    async (p) => {
+      await openPeek(p);
+      await p
+        .getByRole("link", { name: "Open work item in full screen" })
+        .click({ timeout: 10000 })
+        .catch(() => {});
+      await sleep(3500);
+    },
+    (p) => p.evaluate(() => history.back()),
+    async (p) => !new URL(p.url()).pathname.includes("/browse/")
+  );
+// Ruling 202 (1): signing out in this tab with an unsent comment asks; Cancel keeps the session and the text.
+if (cases.includes("signoutunsaved")) {
+  const M = "SIGNOUTUNSAVED" + stamp,
+    c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await openIssue(c);
+  let prompted = false;
+  p.on("dialog", (d) => {
+    prompted = true;
+    return d.dismiss();
+  });
+  await typeComment(p, M);
+  await p.getByRole("button", { name: "Open user menu" }).click();
+  await p.getByText("Sign out", { exact: true }).click();
+  await sleep(3000);
+  R.signoutunsaved = {
+    prompted,
+    stillSignedIn: (await c.request.get(base + "/api/users/me/")).status() === 200,
+    textKept: (
+      await comment(p)
+        .innerText()
+        .catch(() => "")
+    ).includes(M),
+  };
+  await c.close();
+}
+const chunks = (u) => /\/assets\/.*\.js$/.test(u.pathname);
+// Ruling 202 (2): a new version removed the chunks this tab needs; opening Settings (a lazy screen) fails with a 404.
+// The reload waits for the Unsaved description, which is stored once the server is back.
+if (cases.includes("stalechunk")) {
+  const M = "STALECHUNK" + stamp,
+    c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await c.newPage(),
+    mode = { on: true };
+  let loads = 0;
+  p.on("load", () => loads++);
+  await p.goto(`${base}/${WS}/browse/ATL-1/`, { waitUntil: "networkidle" });
+  await sleep(3000);
+  loads = 0;
+  await failPatch(p, mode);
+  await typeDesc(p, M);
+  await sleep(3500);
+  let missing = 0;
+  await p.route(chunks, (r) => {
+    missing++;
+    return r.fulfill({ status: 404, body: "" });
+  });
+  await p.evaluate(() => sessionStorage.removeItem("__plane_chunk_reload"));
+  await p.getByRole("button", { name: "Open user menu" }).click({ timeout: 10000 });
+  await sleep(800);
+  await p
+    .getByText("Settings", { exact: true })
+    .first()
+    .click({ timeout: 5000 })
+    .catch(() => {});
+  await sleep(3000);
+  const textKept = (await descText(p)).includes(M);
+  const reloadedWhileUnsaved = loads > 0;
+  await p.unroute(chunks);
+  mode.on = false;
+  await p.evaluate(() => window.dispatchEvent(new Event("online")));
+  await sleep(6000);
+  R.stalechunk = {
+    missingChunks: missing > 0,
+    textKept,
+    reloadedWhileUnsaved,
+    saved: (await count(issuePath, M)) > 0,
+    reloadedAfterSave: loads > 0,
+  };
+  await c.close();
+}
+// Ruling 203 ui-states (1): Tab and Shift+Tab, pressed faster than a frame, never reach the page behind a modal dialog
+// (it is inert), and focus is back inside the dialog once the presses settle. Between presses focus can sit on the
+// dialog's own focus guard or on the document for one frame.
+const staysInside = async (p) => {
+  for (const key of ["Tab", "Shift+Tab"]) {
+    for (let i = 0; i < 25; i++) {
+      // oxlint-disable-next-line no-await-in-loop -- key presses in order, with no wait between them.
+      await p.keyboard.press(key);
+      // oxlint-disable-next-line no-await-in-loop -- read where each press left focus.
+      if (await p.evaluate(() => !!document.activeElement?.closest("[data-app-shell]"))) return false;
+    }
+    // oxlint-disable-next-line no-await-in-loop -- let the last press settle.
+    await sleep(200);
+    // oxlint-disable-next-line no-await-in-loop -- focus is back in the dialog.
+    if (!(await p.evaluate(() => !!document.activeElement?.closest('[role="dialog"],[role="alertdialog"]'))))
+      return false;
+  }
+  return true;
+};
+if (cases.includes("dialogtrap")) {
+  const c = await ctx(OWNER, { width: 1440, height: 900 }),
+    p = await c.newPage();
+  await p.goto(`${base}/${WS}/`, { waitUntil: "networkidle" });
+  await sleep(1500);
+  const help = p.getByRole("button", { name: "Help" }).first();
+  await help.click();
+  await p.getByRole("menuitem", { name: "Keyboard shortcuts" }).click();
+  await sleep(1200);
+  R.dialogtrap = { shortcuts: await staysInside(p) };
+  await p.keyboard.press("Escape");
+  await sleep(600);
+  await help.click();
+  await p.getByRole("menuitem", { name: "How to install" }).click();
+  await sleep(1200);
+  R.dialogtrap.install = await staysInside(p);
+  await p.keyboard.press("Escape");
+  await sleep(800);
+  R.dialogtrap.installFocusReturned = await help.evaluate((el) => el === document.activeElement);
+  const q = await openIssue(c);
+  await c.clearCookies({ name: "session-id" });
+  await typeDesc(q, "DIALOGTRAP" + stamp);
+  await q
+    .getByRole("dialog")
+    .waitFor({ timeout: 15000 })
+    .catch(() => {});
+  await sleep(800);
+  R.dialogtrap.session = await staysInside(q);
   await c.close();
 }
 console.log(JSON.stringify(R, null, 2));

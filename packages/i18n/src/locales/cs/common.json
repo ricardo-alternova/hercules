@@ -497,7 +497,8 @@
       "enable": "Povolit",
       "disable": "Zakázat",
       "copy_markdown": "Kopírovat markdown",
-      "add_reaction": "Přidat reakci"
+      "add_reaction": "Přidat reakci",
+      "dismiss": "Zavřít"
     },
     "confirming": "Potvrzování",
     "default": "Výchozí",
@@ -540,7 +541,9 @@
       "failed": "Sdílení se nepodařilo otevřít"
     },
     "confirm": {
-      "discard-comment-and-leave": "Zahodit komentář a odejít?"
+      "discard-comment-and-leave": "Zahodit komentář a odejít?",
+      "unsaved-and-leave": "Vaše poslední změny ještě nejsou uložené. Budeme to zkoušet, dokud je tato karta otevřená. Přesto odejít?",
+      "unsaved-and-sign-out": "Část textu ještě není uložená a po odhlášení se ztratí. Přesto se odhlásit?"
     }
   },
   "form": {

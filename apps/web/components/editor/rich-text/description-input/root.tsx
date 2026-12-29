@@ -19,7 +19,7 @@ import { RichTextEditor } from "@/components/editor/rich-text";
 import { useEditorAsset } from "@/hooks/store/use-editor-asset";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { isSameAccount, isSessionExpired, subscribeSession } from "@/lib/session";
-import { clearUnsaved, setUnsaved } from "@/lib/unsaved-work";
+import { clearUnsaved, detachUnsaved, isUnsaved, setUnsaved } from "@/lib/unsaved-work";
 // plane web services
 import { WorkspaceService } from "@/services/workspace.service";
 // local imports
@@ -142,6 +142,8 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
   const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const saveNowRef = useRef<() => Promise<void>>(() => Promise.resolve());
   const mounted = useRef(false);
+  // The values when the editor went away with text the server does not have: it keeps trying to store them.
+  const snapshot = useRef<TFormData | undefined>(undefined);
   // ref to track last saved content (to skip onChange when content hasn't actually changed)
   const lastSavedContent = useRef(initialValue?.trim() === "" ? "<p></p>" : (initialValue ?? "<p></p>"));
   // store hooks
@@ -217,7 +219,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
           savedRevision = revision.current;
           // The services can reject without an error value, which handleSubmit would drop.
           // oxlint-disable-next-line no-await-in-loop -- newer edits must follow the in-flight save.
-          await submitRef.current(getValues());
+          await submitRef.current(snapshot.current ?? getValues());
         } while (savedRevision !== revision.current && !isSessionExpired());
         if (savedRevision !== revision.current) {
           statusRef.current("unsaved");
@@ -263,9 +265,29 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
       debouncedFormSave.cancel();
       mounted.current = false;
       clearTimeout(retryTimer.current);
-      void saveNow().finally(() => clearUnsaved(owner));
+      if (!hasUnsavedChanges.current) {
+        clearUnsaved(owner);
+        return;
+      }
+      // The screen went away (peek closed, Back, an update reload): the text stays registered and retrying until
+      // it is stored or the tab signs out, without touching the next screen's status.
+      snapshot.current = getValues();
+      statusRef.current = () => {};
+      detachUnsaved(owner);
+      const retry = () => {
+        if (isUnsaved(owner) && navigator.onLine) void saveNow();
+      };
+      const timer = setInterval(() => {
+        if (isUnsaved(owner)) retry();
+        else {
+          clearInterval(timer);
+          window.removeEventListener("online", retry);
+        }
+      }, RETRY_MS);
+      window.addEventListener("online", retry);
+      void saveNow();
     };
-  }, [debouncedFormSave, owner, saveNow]);
+  }, [debouncedFormSave, getValues, owner, saveNow]);
 
   if (!workspaceDetails) return null;
 

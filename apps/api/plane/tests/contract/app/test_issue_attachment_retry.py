@@ -88,3 +88,26 @@ def test_removing_a_pending_upload_queues_no_activity(session_client, attachment
     activity.delay.reset_mock()
     assert session_client.delete(f"{url}{uploaded}/").status_code == 204
     assert [call.kwargs["type"] for call in activity.delay.call_args_list] == ["attachment.activity.deleted"]
+
+
+def test_unfinished_uploads_are_not_counted_or_listed(session_client, attachments, workspace):
+    url, issue = attachments
+    uploaded = session_client.post(url, FILE, format="json").data["asset_id"]
+    assert session_client.patch(f"{url}{uploaded}/").status_code == 204
+    pending = session_client.post(url, FILE, format="json").data["asset_id"]
+    assert not FileAsset.objects.get(pk=pending).is_uploaded
+
+    base = f"/api/workspaces/{workspace.slug}/projects/{issue.project_id}"
+    with mock.patch("plane.app.views.issue.base.recent_visited_task"):
+        detail = session_client.get(f"{base}/issues/{issue.id}/?expand=issue_attachments")
+        listed = session_client.get(f"{base}/issues/list/?issues={issue.id}")
+        by_identifier = session_client.get(
+            f"/api/workspaces/{workspace.slug}/work-items/{issue.project.identifier}-{issue.sequence_id}/"
+        )
+    assert detail.status_code == 200, detail.data
+    assert detail.data["attachment_count"] == 1
+    assert [str(a["id"]) for a in detail.data["issue_attachments"]] == [str(uploaded)]
+    assert listed.status_code == 200, listed.data
+    assert [i["attachment_count"] for i in listed.data] == [1]
+    assert by_identifier.status_code == 200, by_identifier.data
+    assert by_identifier.data["attachment_count"] == 1

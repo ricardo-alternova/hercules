@@ -497,7 +497,8 @@
       "enable": "Enable",
       "disable": "Disable",
       "copy_markdown": "Copy markdown",
-      "add_reaction": "Add reaction"
+      "add_reaction": "Add reaction",
+      "dismiss": "Dismiss"
     },
     "confirming": "Confirming",
     "default": "Default",
@@ -540,7 +541,9 @@
       "failed": "Couldn't open sharing"
     },
     "confirm": {
-      "discard-comment-and-leave": "Discard your comment and leave?"
+      "discard-comment-and-leave": "Discard your comment and leave?",
+      "unsaved-and-leave": "Your latest changes aren't saved yet. We'll keep trying while this tab is open. Leave anyway?",
+      "unsaved-and-sign-out": "Some text isn't saved yet and will be lost if you sign out. Sign out anyway?"
     }
   },
   "form": {

@@ -497,7 +497,8 @@
       "enable": "启用",
       "disable": "禁用",
       "copy_markdown": "复制Markdown",
-      "add_reaction": "添加表情回应"
+      "add_reaction": "添加表情回应",
+      "dismiss": "关闭"
     },
     "confirming": "确认中",
     "default": "默认",
@@ -540,7 +541,9 @@
       "failed": "无法打开分享"
     },
     "confirm": {
-      "discard-comment-and-leave": "放弃评论并离开？"
+      "discard-comment-and-leave": "放弃评论并离开？",
+      "unsaved-and-leave": "你最近的更改尚未保存。只要此标签页保持打开，我们会继续尝试保存。仍要离开吗？",
+      "unsaved-and-sign-out": "部分文本尚未保存，退出登录后将会丢失。仍要退出登录吗？"
     }
   },
   "form": {

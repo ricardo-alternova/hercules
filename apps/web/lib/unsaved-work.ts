@@ -9,6 +9,8 @@
 type TSave = (() => Promise<void>) | undefined;
 
 const unsaved = new Map<string, TSave>();
+// Owners whose editor went away while their text keeps trying to store: no longer on the screen.
+const detached = new Set<string>();
 const listeners = new Set<() => void>();
 // A new version is waiting for this text to be stored before it reloads.
 let updatePending = false;
@@ -22,7 +24,13 @@ export const setUnsaved = (owner: string, save?: TSave) => {
 };
 
 export const clearUnsaved = (owner: string) => {
+  detached.delete(owner);
   if (unsaved.delete(owner)) notify();
+};
+
+/** The editor is gone; its text stays registered and keeps trying, but leaving this screen does not lose it. */
+export const detachUnsaved = (owner: string) => {
+  if (unsaved.has(owner)) detached.add(owner);
 };
 
 export const hasUnsaved = () => unsaved.size > 0;
@@ -36,6 +44,28 @@ export const subscribeUnsaved = (listener: () => void) => {
     listeners.delete(listener);
   };
 };
+
+/** Drops every pending text: this tab signed out, the text cannot be stored any more. */
+export const discardUnsaved = () => {
+  unsaved.clear();
+  detached.clear();
+  notify();
+};
+
+export const isUnsaved = (owner: string) => unsaved.has(owner);
+
+// Asks before the screen goes away, in the user's language; set while a private screen is mounted.
+let askToLeave: (signOut: boolean) => boolean = () => true;
+export const setLeaveConfirmation = (ask: ((signOut: boolean) => boolean) | undefined) => {
+  askToLeave = ask ?? (() => true);
+};
+
+/** Text on this screen that the server does not have yet. */
+export const hasUnsavedOnScreen = () => [...unsaved.keys()].some((owner) => !detached.has(owner));
+
+/** Before the screen goes away (peek close, Back) or the tab signs out: asks while that would lose text. */
+export const confirmLeave = (signOut = false) =>
+  !(signOut ? hasUnsaved() : hasUnsavedOnScreen()) || askToLeave(signOut);
 
 export const isUpdatePending = () => updatePending;
 

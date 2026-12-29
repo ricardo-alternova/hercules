@@ -180,7 +180,8 @@
       "remove": "Вилучити",
       "failed": "Не вдалося завантажити",
       "remove-failed": "Не вдалося вилучити",
-      "dismiss": "Сховати"
+      "progress-label": "Перебіг завантаження",
+      "progress": "Готово {progress}%"
     }
   },
   "sub_work_item": {

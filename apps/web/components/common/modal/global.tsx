@@ -6,6 +6,7 @@
 
 import { lazy, Suspense } from "react";
 import { observer } from "mobx-react";
+import { LayoutErrorBoundary } from "@/components/common/layout-error-boundary";
 
 const ProfileSettingsModal = lazy(() =>
   import("@/components/settings/profile/modal").then((module) => ({
@@ -25,8 +26,10 @@ type TGlobalModalsProps = {
  */
 export const GlobalModals = observer(function GlobalModals(_props: TGlobalModalsProps) {
   return (
-    <Suspense fallback={null}>
-      <ProfileSettingsModal />
-    </Suspense>
+    <LayoutErrorBoundary fallback={null}>
+      <Suspense fallback={null}>
+        <ProfileSettingsModal />
+      </Suspense>
+    </LayoutErrorBoundary>
   );
 });

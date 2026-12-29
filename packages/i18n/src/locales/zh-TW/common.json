@@ -497,7 +497,8 @@
       "enable": "啟用",
       "disable": "停用",
       "copy_markdown": "複製 Markdown",
-      "add_reaction": "新增表情回應"
+      "add_reaction": "新增表情回應",
+      "dismiss": "關閉"
     },
     "confirming": "確認中",
     "default": "預設",
@@ -540,7 +541,9 @@
       "failed": "無法開啟分享"
     },
     "confirm": {
-      "discard-comment-and-leave": "捨棄留言並離開？"
+      "discard-comment-and-leave": "捨棄留言並離開？",
+      "unsaved-and-leave": "你最近的變更尚未儲存。只要此分頁保持開啟，我們會持續嘗試儲存。仍要離開嗎？",
+      "unsaved-and-sign-out": "部分文字尚未儲存，登出後將會遺失。仍要登出嗎？"
     }
   },
   "form": {

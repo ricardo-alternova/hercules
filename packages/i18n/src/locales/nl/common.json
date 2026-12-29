@@ -497,7 +497,8 @@
       "enable": "Inschakelen",
       "disable": "Uitschakelen",
       "copy_markdown": "Markdown kopiëren",
-      "add_reaction": "Emoji-reactie toevoegen"
+      "add_reaction": "Emoji-reactie toevoegen",
+      "dismiss": "Sluiten"
     },
     "confirming": "Bevestigen",
     "default": "Standaard",
@@ -540,7 +541,9 @@
       "failed": "Delen kon niet worden geopend"
     },
     "confirm": {
-      "discard-comment-and-leave": "Je opmerking verwijderen en weggaan?"
+      "discard-comment-and-leave": "Je opmerking verwijderen en weggaan?",
+      "unsaved-and-leave": "Je laatste wijzigingen zijn nog niet opgeslagen. We blijven het proberen zolang dit tabblad open is. Toch verlaten?",
+      "unsaved-and-sign-out": "Een deel van de tekst is nog niet opgeslagen en gaat verloren als je uitlogt. Toch uitloggen?"
     }
   },
   "form": {

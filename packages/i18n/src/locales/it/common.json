@@ -497,7 +497,8 @@
       "enable": "Abilita",
       "disable": "Disabilita",
       "copy_markdown": "Copia markdown",
-      "add_reaction": "Aggiungi una reazione"
+      "add_reaction": "Aggiungi una reazione",
+      "dismiss": "Chiudi"
     },
     "confirming": "Conferma in corso",
     "default": "Predefinito",
@@ -540,7 +541,9 @@
       "failed": "Impossibile aprire la condivisione"
     },
     "confirm": {
-      "discard-comment-and-leave": "Eliminare il commento e uscire?"
+      "discard-comment-and-leave": "Eliminare il commento e uscire?",
+      "unsaved-and-leave": "Le ultime modifiche non sono ancora salvate. Continueremo a provare finché questa scheda è aperta. Uscire comunque?",
+      "unsaved-and-sign-out": "Parte del testo non è ancora salvata e andrà persa se esci dall'account. Uscire comunque?"
     }
   },
   "form": {

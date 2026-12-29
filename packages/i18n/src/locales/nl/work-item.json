@@ -180,7 +180,8 @@
       "remove": "Verwijderen",
       "failed": "Uploaden mislukt",
       "remove-failed": "Verwijderen mislukt",
-      "dismiss": "Sluiten"
+      "progress-label": "Uploadvoortgang",
+      "progress": "{progress}% klaar"
     }
   },
   "sub_work_item": {

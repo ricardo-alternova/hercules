@@ -180,7 +180,8 @@
       "remove": "Odebrat",
       "failed": "Nahrání se nezdařilo",
       "remove-failed": "Odebrání se nezdařilo",
-      "dismiss": "Zavřít"
+      "progress-label": "Průběh nahrávání",
+      "progress": "Hotovo {progress} %"
     }
   },
   "sub_work_item": {

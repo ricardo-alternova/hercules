@@ -9,9 +9,12 @@ import type { ErrorInfo, ReactNode } from "react";
 import { WarningTriangleOutline } from "@makeplane/propel/icons";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@makeplane/propel/components/button";
+import { isStaleAssetError, recoverFromStaleAsset } from "@/lib/stale-asset-error";
 
 type Props = {
   children: ReactNode;
+  /** Shown instead of the retry message (a modal that failed to load shows nothing). */
+  fallback?: ReactNode;
 };
 
 type State = {
@@ -33,6 +36,8 @@ function LayoutErrorFallback({ onRetry }: { onRetry: () => void }) {
 
 // Catches render crashes from a single issue layout (list/kanban/spreadsheet/calendar/gantt)
 // so a bad group/column shape degrades to a local fallback instead of taking down the whole page.
+// Around lazy screens (settings) a chunk removed by a new version stays local too, so the editors on the page and
+// their unsaved text stay mounted while the reload waits for them.
 export class LayoutErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false, retryKey: 0 };
 
@@ -41,6 +46,7 @@ export class LayoutErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    if (import.meta.env.PROD && isStaleAssetError(error)) recoverFromStaleAsset();
     // eslint-disable-next-line no-console
     console.error("Issue layout crashed", error, info);
   }
@@ -51,7 +57,11 @@ export class LayoutErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      return <LayoutErrorFallback onRetry={this.handleRetry} />;
+      return this.props.fallback !== undefined ? (
+        this.props.fallback
+      ) : (
+        <LayoutErrorFallback onRetry={this.handleRetry} />
+      );
     }
     return <Fragment key={this.state.retryKey}>{this.props.children}</Fragment>;
   }

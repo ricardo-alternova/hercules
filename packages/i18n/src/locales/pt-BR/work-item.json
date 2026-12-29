@@ -180,7 +180,8 @@
       "remove": "Remover",
       "failed": "Falha no envio",
       "remove-failed": "Não foi possível remover",
-      "dismiss": "Dispensar"
+      "progress-label": "Progresso do envio",
+      "progress": "{progress}% concluído"
     }
   },
   "sub_work_item": {

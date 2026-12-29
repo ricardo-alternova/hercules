@@ -497,7 +497,8 @@
       "enable": "Bật",
       "disable": "Tắt",
       "copy_markdown": "Sao chép markdown",
-      "add_reaction": "Thêm biểu cảm"
+      "add_reaction": "Thêm biểu cảm",
+      "dismiss": "Đóng"
     },
     "confirming": "Đang xác nhận",
     "default": "Mặc định",
@@ -540,7 +541,9 @@
       "failed": "Không thể mở chia sẻ"
     },
     "confirm": {
-      "discard-comment-and-leave": "Hủy bình luận và rời đi?"
+      "discard-comment-and-leave": "Hủy bình luận và rời đi?",
+      "unsaved-and-leave": "Các thay đổi mới nhất của bạn chưa được lưu. Chúng tôi sẽ tiếp tục thử khi thẻ này còn mở. Vẫn rời đi?",
+      "unsaved-and-sign-out": "Một phần văn bản chưa được lưu và sẽ mất nếu bạn đăng xuất. Vẫn đăng xuất?"
     }
   },
   "form": {

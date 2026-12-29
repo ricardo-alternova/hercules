@@ -497,7 +497,8 @@
       "enable": "Aktifkan",
       "disable": "Nonaktifkan",
       "copy_markdown": "Salin markdown",
-      "add_reaction": "Tambah reaksi"
+      "add_reaction": "Tambah reaksi",
+      "dismiss": "Tutup"
     },
     "confirming": "Mengonfirmasi",
     "default": "Bawaan",
@@ -540,7 +541,9 @@
       "failed": "Tidak dapat membuka berbagi"
     },
     "confirm": {
-      "discard-comment-and-leave": "Buang komentar Anda dan keluar?"
+      "discard-comment-and-leave": "Buang komentar Anda dan keluar?",
+      "unsaved-and-leave": "Perubahan terakhir Anda belum tersimpan. Kami akan terus mencoba selama tab ini terbuka. Tetap keluar?",
+      "unsaved-and-sign-out": "Sebagian teks belum tersimpan dan akan hilang jika Anda keluar. Tetap keluar dari akun?"
     }
   },
   "form": {

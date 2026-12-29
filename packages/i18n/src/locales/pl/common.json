@@ -497,7 +497,8 @@
       "enable": "Włącz",
       "disable": "Wyłącz",
       "copy_markdown": "Kopiuj markdown",
-      "add_reaction": "Dodaj reakcję"
+      "add_reaction": "Dodaj reakcję",
+      "dismiss": "Zamknij"
     },
     "confirming": "Potwierdzanie",
     "default": "Domyślne",
@@ -540,7 +541,9 @@
       "failed": "Nie udało się otworzyć udostępniania"
     },
     "confirm": {
-      "discard-comment-and-leave": "Odrzucić komentarz i wyjść?"
+      "discard-comment-and-leave": "Odrzucić komentarz i wyjść?",
+      "unsaved-and-leave": "Twoje ostatnie zmiany nie są jeszcze zapisane. Będziemy próbować, dopóki ta karta jest otwarta. Mimo to wyjść?",
+      "unsaved-and-sign-out": "Część tekstu nie jest jeszcze zapisana i zostanie utracona po wylogowaniu. Mimo to się wylogować?"
     }
   },
   "form": {

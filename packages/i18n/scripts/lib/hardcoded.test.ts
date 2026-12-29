@@ -179,3 +179,18 @@ test("findNewHits reports the added copy of an existing string, not the old one"
     [above]
   );
 });
+
+test("findNewHits reports a string kept on a rewritten line of the same file", () => {
+  // The rework re-indented the row: the old literal is on a changed line next to the new keys.
+  const kept = hit(104, "% done");
+  assert.deepEqual(
+    findNewHits([hit(46, "% done")], [kept], (h) => h === kept),
+    [kept]
+  );
+  // Moved to another file on an added line: still a move.
+  const moved = { file: "b.tsx", line: 3, text: "% done" };
+  assert.deepEqual(
+    findNewHits([hit(46, "% done")], [moved], (h) => h === moved),
+    []
+  );
+});

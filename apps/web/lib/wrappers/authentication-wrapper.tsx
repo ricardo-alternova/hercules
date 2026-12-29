@@ -17,6 +17,7 @@ import { EPageTypes } from "@/helpers/authentication.helper";
 // hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { SessionExpiredDialog } from "@/components/auth-screens/session-expired-dialog";
+import { LeaveGuard } from "@/components/common/leave-guard";
 import { useUser, useUserProfile, useUserSettings } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
 
@@ -166,6 +167,7 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
           <>
             {children}
             <SessionExpiredDialog onLeave={setLeavingSession} />
+            <LeaveGuard />
           </>
         );
       else {

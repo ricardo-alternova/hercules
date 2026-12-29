@@ -104,7 +104,7 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
   return (
     <div className="flex w-full flex-col gap-5">
       <div className="flex w-full items-center justify-between gap-2">
-        <h5 className="text-body-sm-semibold text-primary">{t("common.properties")}</h5>
+        <h2 className="text-body-sm-semibold text-primary">{t("common.properties")}</h2>
         {showUpdatedMeta && issue.updated_at && (
           <span className="truncate text-caption-sm-regular text-tertiary">
             {t("issue.updated_time_ago", { time: calculateTimeAgo(issue.updated_at) })}

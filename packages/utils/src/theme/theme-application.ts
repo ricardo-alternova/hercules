@@ -142,8 +142,14 @@ export function applyCustomTheme(brandColor: string, neutralColor: string, mode:
   if (mode === "dark") {
     themeElement.style.setProperty(`--txt-tertiary`, activeNeutralPalette["900"]);
     themeElement.style.setProperty(`--txt-placeholder`, activeNeutralPalette["900"]);
-    themeElement.style.setProperty(`--txt-danger-primary`, "var(--red-400)");
+    // The red ramp stays light here: danger text and its subtle fill take the steps the dark ramp maps them to.
+    themeElement.style.setProperty(`--txt-danger-primary`, "var(--red-300)");
     themeElement.style.setProperty(`--txt-danger-secondary`, "var(--red-400)");
+    themeElement.style.setProperty(`--bg-danger-subtle`, "var(--red-1100)");
+    themeElement.style.setProperty(`--bg-danger-subtle-hover`, "var(--red-1000)");
+    themeElement.style.setProperty(`--border-danger-subtle`, "var(--red-1000)");
+    // Accent text (links, mentions on their accent fill) takes a lighter step of the inverted brand ramp.
+    themeElement.style.setProperty(`--txt-accent-primary`, "var(--brand-1000)");
     themeElement.style.setProperty(`--txt-code-inline`, "var(--extended-color-orange-600)");
   } else {
     for (const key of [
@@ -151,6 +157,10 @@ export function applyCustomTheme(brandColor: string, neutralColor: string, mode:
       "--txt-placeholder",
       "--txt-danger-primary",
       "--txt-danger-secondary",
+      "--bg-danger-subtle",
+      "--bg-danger-subtle-hover",
+      "--border-danger-subtle",
+      "--txt-accent-primary",
       "--txt-code-inline",
     ]) {
       themeElement.style.removeProperty(key);
@@ -212,6 +222,10 @@ export function clearCustomTheme(): void {
     "--txt-placeholder",
     "--txt-danger-primary",
     "--txt-danger-secondary",
+    "--bg-danger-subtle",
+    "--bg-danger-subtle-hover",
+    "--border-danger-subtle",
+    "--txt-accent-primary",
     "--txt-code-inline",
   ]) {
     themeElement.style.removeProperty(key);

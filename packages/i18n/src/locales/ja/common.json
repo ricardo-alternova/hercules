@@ -497,7 +497,8 @@
       "enable": "有効化",
       "disable": "無効化",
       "copy_markdown": "マークダウンをコピー",
-      "add_reaction": "リアクションを追加"
+      "add_reaction": "リアクションを追加",
+      "dismiss": "閉じる"
     },
     "confirming": "確認中",
     "default": "デフォルト",
@@ -540,7 +541,9 @@
       "failed": "共有を開けませんでした"
     },
     "confirm": {
-      "discard-comment-and-leave": "コメントを破棄して移動しますか？"
+      "discard-comment-and-leave": "コメントを破棄して移動しますか？",
+      "unsaved-and-leave": "最新の変更はまだ保存されていません。このタブが開いている間は保存を試み続けます。移動しますか？",
+      "unsaved-and-sign-out": "保存されていないテキストがあり、サインアウトすると失われます。サインアウトしますか？"
     }
   },
   "form": {

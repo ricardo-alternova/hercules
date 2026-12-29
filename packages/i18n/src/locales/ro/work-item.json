@@ -180,7 +180,8 @@
       "remove": "Elimină",
       "failed": "Încărcare eșuată",
       "remove-failed": "Eliminare eșuată",
-      "dismiss": "Închide"
+      "progress-label": "Progresul încărcării",
+      "progress": "{progress}% finalizat"
     }
   },
   "sub_work_item": {

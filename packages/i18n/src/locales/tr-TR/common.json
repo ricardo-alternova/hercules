@@ -497,7 +497,8 @@
       "enable": "Etkinleştir",
       "disable": "Devre dışı bırak",
       "copy_markdown": "Markdown'ı kopyala",
-      "add_reaction": "Tepki ekle"
+      "add_reaction": "Tepki ekle",
+      "dismiss": "Kapat"
     },
     "confirming": "Onaylanıyor",
     "default": "Varsayılan",
@@ -540,7 +541,9 @@
       "failed": "Paylaşım açılamadı"
     },
     "confirm": {
-      "discard-comment-and-leave": "Yorumunuz silinsin ve sayfadan çıkılsın mı?"
+      "discard-comment-and-leave": "Yorumunuz silinsin ve sayfadan çıkılsın mı?",
+      "unsaved-and-leave": "Son değişiklikleriniz henüz kaydedilmedi. Bu sekme açık olduğu sürece denemeye devam edeceğiz. Yine de ayrılmak istiyor musunuz?",
+      "unsaved-and-sign-out": "Metnin bir kısmı henüz kaydedilmedi ve çıkış yaparsanız kaybolacak. Yine de çıkış yapılsın mı?"
     }
   },
   "form": {

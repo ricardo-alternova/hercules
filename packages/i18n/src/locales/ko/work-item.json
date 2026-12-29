@@ -180,7 +180,8 @@
       "remove": "제거",
       "failed": "업로드 실패",
       "remove-failed": "제거하지 못함",
-      "dismiss": "닫기"
+      "progress-label": "업로드 진행률",
+      "progress": "{progress}% 완료"
     }
   },
   "sub_work_item": {

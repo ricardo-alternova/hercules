@@ -180,7 +180,8 @@
       "remove": "Удалить",
       "failed": "Не удалось загрузить",
       "remove-failed": "Не удалось удалить",
-      "dismiss": "Скрыть"
+      "progress-label": "Ход загрузки",
+      "progress": "Готово {progress}%"
     }
   },
   "sub_work_item": {

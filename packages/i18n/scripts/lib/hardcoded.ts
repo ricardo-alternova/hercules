@@ -187,8 +187,11 @@ export function scanSource(file: string, source: string): Hit[] {
  * rather than by file and line keeps strings that only moved, within or across files, out of the result.
  * Hits on unchanged lines claim base matches first, so a new copy of an existing string is reported
  * on the line the change added, not on the old copy.
+ * A string on a line the change rewrote, in a file that already had it, was kept rather than moved, and is reported:
+ * whoever rewrites the line translates it (a reworked upload row once kept «% done» beside its new keys).
  */
 export function findNewHits(base: Hit[], current: Hit[], isChanged: (hit: Hit) => boolean = () => false): Hit[] {
+  const kept = (hit: Hit) => isChanged(hit) && base.some((old) => old.file === hit.file && old.text === hit.text);
   const remaining = new Map<string, number>();
   for (const hit of base) remaining.set(hit.text, (remaining.get(hit.text) ?? 0) + 1);
   const isNew = (hit: Hit) => {
@@ -197,6 +200,8 @@ export function findNewHits(base: Hit[], current: Hit[], isChanged: (hit: Hit) =
     remaining.set(hit.text, left - 1);
     return false;
   };
-  const added = new Set([...current.filter((hit) => !isChanged(hit)), ...current.filter(isChanged)].filter(isNew));
+  const added = new Set(
+    [...current.filter((hit) => !isChanged(hit)), ...current.filter(isChanged)].filter((hit) => kept(hit) || isNew(hit))
+  );
   return current.filter((hit) => added.has(hit));
 }

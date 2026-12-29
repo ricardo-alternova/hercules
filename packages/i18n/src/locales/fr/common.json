@@ -497,7 +497,8 @@
       "enable": "Activer",
       "disable": "Désactiver",
       "copy_markdown": "Copier le markdown",
-      "add_reaction": "Ajouter une réaction"
+      "add_reaction": "Ajouter une réaction",
+      "dismiss": "Ignorer"
     },
     "confirming": "Confirmation",
     "default": "Par défaut",
@@ -540,7 +541,9 @@
       "failed": "Impossible d'ouvrir le partage"
     },
     "confirm": {
-      "discard-comment-and-leave": "Abandonner votre commentaire et quitter ?"
+      "discard-comment-and-leave": "Abandonner votre commentaire et quitter ?",
+      "unsaved-and-leave": "Vos dernières modifications ne sont pas encore enregistrées. Nous continuerons d'essayer tant que cet onglet est ouvert. Quitter quand même ?",
+      "unsaved-and-sign-out": "Une partie du texte n'est pas encore enregistrée et sera perdue si vous vous déconnectez. Se déconnecter quand même ?"
     }
   },
   "form": {

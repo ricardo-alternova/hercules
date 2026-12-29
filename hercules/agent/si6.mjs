@@ -363,11 +363,16 @@ try {
   const sibling = await c.newPage();
   let opened = false;
   let closed = false;
+  let socketClosed;
+  const closing = new Promise((resolve) => {
+    socketClosed = resolve;
+  });
   sibling.on("websocket", (socket) => {
     if (!socket.url().includes("/live/")) return;
     opened = true;
     socket.on("close", () => {
       closed = true;
+      socketClosed();
     });
   });
   await sibling.goto(pageUrl(A, sharedId), { waitUntil: "networkidle" });
@@ -382,10 +387,14 @@ try {
   await sibling.waitForURL(A + "/?signed_out=other_tab", { timeout: 5000 });
   const elapsed = Date.now() - afterClick;
   const replaced = (await sibling.evaluate(() => performance.timeOrigin)) !== documentStart;
+  // The old document's socket-close event can reach Playwright after the new document commits: wait for it within
+  // what is left of the 3 seconds.
+  await Promise.race([closing, sleep(Math.max(0, 3000 - (Date.now() - afterClick)))]);
+  const closedIn = Date.now() - afterClick;
   check(
     "another tab replaces its document and closes the live socket within 3 seconds",
-    elapsed <= 3000 && opened && closed && replaced,
-    `${elapsed}ms`
+    elapsed <= 3000 && opened && closed && closedIn <= 3000 && replaced,
+    `${elapsed}ms, socket closed by ${closedIn}ms`
   );
   if (process.env.MCP_PROJECT) {
     await sleep(300);

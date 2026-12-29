@@ -497,7 +497,8 @@
       "enable": "Habilitar",
       "disable": "Deshabilitar",
       "copy_markdown": "Copiar markdown",
-      "add_reaction": "Agregar una reacción"
+      "add_reaction": "Agregar una reacción",
+      "dismiss": "Descartar"
     },
     "confirming": "Confirmando",
     "default": "Predeterminado",
@@ -540,7 +541,9 @@
       "failed": "No se pudo abrir el menú para compartir"
     },
     "confirm": {
-      "discard-comment-and-leave": "¿Descartar tu comentario y salir?"
+      "discard-comment-and-leave": "¿Descartar tu comentario y salir?",
+      "unsaved-and-leave": "Tus últimos cambios aún no se han guardado. Seguiremos intentándolo mientras esta pestaña esté abierta. ¿Salir de todos modos?",
+      "unsaved-and-sign-out": "Parte del texto aún no se ha guardado y se perderá si cierras sesión. ¿Cerrar sesión de todos modos?"
     }
   },
   "form": {

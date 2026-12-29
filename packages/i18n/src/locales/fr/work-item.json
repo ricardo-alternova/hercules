@@ -180,7 +180,8 @@
       "remove": "Supprimer",
       "failed": "Échec de l'envoi",
       "remove-failed": "Échec de la suppression",
-      "dismiss": "Ignorer"
+      "progress-label": "Progression du téléversement",
+      "progress": "{progress} % terminé"
     }
   },
   "sub_work_item": {

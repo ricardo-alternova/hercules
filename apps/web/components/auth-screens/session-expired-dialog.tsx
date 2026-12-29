@@ -25,6 +25,7 @@ import { useInstance } from "@/hooks/store/use-instance";
 import { useUser } from "@/hooks/store/user";
 import {
   OTHER_ACCOUNT_PARAM,
+  currentUserId,
   discardSession,
   focusBeforeExpiry,
   isSessionExpired,
@@ -38,14 +39,6 @@ import {
 import { AuthService } from "@/services/auth.service";
 
 const authService = new AuthService();
-
-// Who is signed in now, without the API client's 401 handling.
-const signedInUserId = async (): Promise<string | undefined> => {
-  const response = await fetch(`${API_BASE_URL}/api/users/me/`, { credentials: "include", cache: "no-store" });
-  if (!response.ok) return undefined;
-  const user = (await response.json()) as { id?: string };
-  return user.id;
-};
 
 // Focus after a same-account sign-in: where it was when the session ended, else the description.
 const focusAfterSignIn = () => focusBeforeExpiry() ?? document.querySelector<HTMLElement>(".ProseMirror");
@@ -133,7 +126,7 @@ export const SessionExpiredDialog = observer(function SessionExpiredDialog({
   useEffect(
     () =>
       subscribeOtherTabSignIn(() => {
-        void signedInUserId()
+        void currentUserId()
           .then((userId) => userId && resume(userId, false))
           .catch(() => undefined);
       }),
@@ -163,7 +156,7 @@ export const SessionExpiredDialog = observer(function SessionExpiredDialog({
         redirect: "manual",
         body: fields,
       });
-      const userId = await signedInUserId();
+      const userId = await currentUserId();
       if (userId) resume(userId, true);
       else setError(withCode ? "code" : "credentials");
     } catch {
@@ -183,7 +176,7 @@ export const SessionExpiredDialog = observer(function SessionExpiredDialog({
             placement="inline"
             variant="info"
             title={t("auth.session-expired.other-account")}
-            dismissLabel={t("issue.attachment-upload.dismiss")}
+            dismissLabel={t("common.actions.dismiss")}
             onDismiss={() => setOtherAccountNotice(false)}
           />
         </div>
@@ -239,7 +232,7 @@ export const SessionExpiredDialog = observer(function SessionExpiredDialog({
                         <InputField
                           size="lg"
                           orientation="vertical"
-                          label={t("auth.session-expired.code")}
+                          label={t("auth.common.unique_code.label")}
                           description={t("auth.common.unique_code.paste_code")}
                           id="session-code"
                           name="code"
@@ -272,7 +265,7 @@ export const SessionExpiredDialog = observer(function SessionExpiredDialog({
                           setError(undefined);
                         }}
                       >
-                        {withCode ? t("auth.session-expired.use-password") : t("auth.session-expired.use-code")}
+                        {withCode ? t("auth.session-expired.use-password") : t("auth.common.sign_in_with_unique_code")}
                       </button>
                     )}
                   </div>
@@ -302,7 +295,7 @@ export const SessionExpiredDialog = observer(function SessionExpiredDialog({
                   variant="primary"
                   size="lg"
                   stretch="auto"
-                  label={needsCode ? t("auth.session-expired.send-code") : t("auth.session-expired.submit")}
+                  label={needsCode ? t("auth.session-expired.send-code") : t("auth.common.sign_in")}
                   loading={isSubmitting}
                   disabled={!email || (!needsCode && !(withCode ? code : password)) || isSubmitting}
                 />

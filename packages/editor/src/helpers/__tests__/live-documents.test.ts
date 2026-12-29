@@ -60,4 +60,20 @@ describe("storing open pages before sign-out", () => {
     reply(LIVE_STORED);
     await expect(result).resolves.toBe(true);
   });
+
+  test("a page not yet synced with changes counts as not stored", async () => {
+    const { provider } = openDocument(true);
+    provider.isSynced = false;
+    await expect(storeLiveDocuments(20)).resolves.toBe(true);
+    expect(provider.sendStateless).not.toHaveBeenCalled();
+  });
+
+  test("with several pages open, one that failed to store is reported", async () => {
+    const stored = openDocument();
+    const failed = openDocument();
+    const result = storeLiveDocuments(20);
+    stored.reply(LIVE_STORED);
+    failed.reply(LIVE_STORE_FAILED);
+    await expect(result).resolves.toBe(true);
+  });
 });

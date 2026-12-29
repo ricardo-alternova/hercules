@@ -180,7 +180,8 @@
       "remove": "Kaldır",
       "failed": "Yükleme başarısız",
       "remove-failed": "Kaldırılamadı",
-      "dismiss": "Kapat"
+      "progress-label": "Yükleme ilerlemesi",
+      "progress": "%{progress} tamamlandı"
     }
   },
   "sub_work_item": {

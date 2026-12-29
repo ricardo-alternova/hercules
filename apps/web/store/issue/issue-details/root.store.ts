@@ -5,6 +5,7 @@
  */
 
 import { action, computed, makeObservable, observable } from "mobx";
+import { confirmLeave } from "@/lib/unsaved-work";
 // types
 import type {
   TIssue,
@@ -241,7 +242,11 @@ export class IssueDetail implements IIssueDetail {
   // actions
   setRelationKey = (relationKey: TIssueRelationTypes | null) => (this.relationKey = relationKey);
   setIssueCrudOperationState = (state: TIssueCrudOperationState) => (this.issueCrudOperationState = state);
-  setPeekIssue = (peekIssue: TPeekIssue | undefined) => (this.peekIssue = peekIssue);
+  setPeekIssue = (peekIssue: TPeekIssue | undefined) => {
+    // Closing or switching the peek takes its editors away: ask while text is not stored.
+    if (this.peekIssue && peekIssue?.issueId !== this.peekIssue.issueId && !confirmLeave()) return;
+    this.peekIssue = peekIssue;
+  };
   toggleCreateIssueModal = (value: boolean) => (this.isCreateIssueModalOpen = value);
   toggleIssueLinkModal = (value: boolean) => (this.isIssueLinkModalOpen = value);
   toggleParentIssueModal = (issueId: string | null) => (this.isParentIssueModalOpen = issueId);
@@ -255,8 +260,8 @@ export class IssueDetail implements IIssueDetail {
     this.openWidgets = state;
     if (this.lastWidgetAction) this.lastWidgetAction = null;
   };
-  setLastWidgetAction = (action: TWorkItemWidgets) => {
-    this.openWidgets = [action];
+  setLastWidgetAction = (widget: TWorkItemWidgets) => {
+    this.openWidgets = [widget];
   };
   toggleOpenWidget = (state: TWorkItemWidgets) => {
     if (this.openWidgets && this.openWidgets.includes(state))

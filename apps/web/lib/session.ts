@@ -104,23 +104,29 @@ export const switchAccount = async () => {
 };
 
 /**
+ * Who is signed in now, without the API client's 401 handling: null when nobody is, undefined when the server gave
+ * no answer. Rejects when the request fails.
+ */
+export const currentUserId = async (signal?: AbortSignal): Promise<string | null | undefined> => {
+  const response = await fetch(`${API_BASE_URL}/api/users/me/`, { credentials: "include", cache: "no-store", signal });
+  if (response.status === 401) return null;
+  if (!response.ok) return undefined;
+  const { id } = (await response.json()) as { id?: string };
+  return id;
+};
+
+/**
  * Before text on this screen is sent again: is the account that typed it still the one signed in?
  * Another account means the text is discarded (the screen reloads as that account); no answer means not now.
  */
 export const isSameAccount = async (): Promise<boolean> => {
   if (!account) return true;
   try {
-    const response = await fetch(`${API_BASE_URL}/api/users/me/`, {
-      credentials: "include",
-      cache: "no-store",
-      signal: AbortSignal.timeout(ACCOUNT_CHECK_MS),
-    });
-    if (response.status === 401) {
+    const id = await currentUserId(AbortSignal.timeout(ACCOUNT_CHECK_MS));
+    if (id === null) {
       expireSession();
       return false;
     }
-    if (!response.ok) return false;
-    const { id } = (await response.json()) as { id?: string };
     if (id === account) return true;
     if (id) void switchAccount();
     return false;
@@ -200,8 +206,7 @@ const sessionEnded = async () => {
   for (let attempt = 0; attempt < 20; attempt++) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- one check at a time
-      const response = await fetch(`${API_BASE_URL}/api/users/me/`, { credentials: "include", cache: "no-store" });
-      if (response.status === 401) return true;
+      if ((await currentUserId()) === null) return true;
     } catch {
       return true;
     }

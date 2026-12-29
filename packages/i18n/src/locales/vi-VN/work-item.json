@@ -180,7 +180,8 @@
       "remove": "Xóa",
       "failed": "Tải lên thất bại",
       "remove-failed": "Không thể xóa",
-      "dismiss": "Đóng"
+      "progress-label": "Tiến trình tải lên",
+      "progress": "Đã xong {progress}%"
     }
   },
   "sub_work_item": {

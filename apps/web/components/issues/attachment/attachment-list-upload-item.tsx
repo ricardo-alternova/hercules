@@ -89,9 +89,7 @@ export const IssueAttachmentsUploadItem = observer(function IssueAttachmentsUplo
           <IconButton
             variant="ghost"
             size="sm"
-            aria-label={
-              uploadStatus.removeFailed ? t("issue.attachment-upload.dismiss") : t("issue.attachment-upload.remove")
-            }
+            aria-label={uploadStatus.removeFailed ? t("common.actions.dismiss") : t("issue.attachment-upload.remove")}
             icon={<CloseOutline className="size-4" />}
             onClick={() => void remove(rowRef.current)}
           />
@@ -99,9 +97,16 @@ export const IssueAttachmentsUploadItem = observer(function IssueAttachmentsUplo
       ) : (
         <div className="flex flex-shrink-0 items-center gap-2">
           <span className="flex-shrink-0">
-            <CircularProgress value={uploadStatus.progress} size="md" variant="brand" aria-label="Upload progress" />
+            <CircularProgress
+              value={uploadStatus.progress}
+              size="md"
+              variant="brand"
+              aria-label={t("issue.attachment-upload.progress-label")}
+            />
           </span>
-          <div className="flex-shrink-0 text-body-xs-medium">{uploadStatus.progress}% done</div>
+          <div className="flex-shrink-0 text-body-xs-medium">
+            {t("issue.attachment-upload.progress", { progress: uploadStatus.progress })}
+          </div>
         </div>
       )}
     </div>

@@ -1,13 +1,17 @@
 // Copyright (c) 2026 the Hercules contributors
 // SPDX-License-Identifier: AGPL-3.0-only
-import assert from "node:assert/strict";
-import test from "node:test";
+/* global expect, test */
 import {
   clearUnsaved,
+  confirmLeave,
+  detachUnsaved,
+  discardUnsaved,
+  hasUnsaved,
   isUpdatePending,
   markUpdatePending,
   onlyDraftsUnsaved,
   saveUnsaved,
+  setLeaveConfirmation,
   setUnsaved,
   subscribeUnsaved,
   whenSaved,
@@ -23,10 +27,10 @@ test("a reload waits until all pending text is cleared", async () => {
   });
   clearUnsaved("description");
   await Promise.resolve();
-  assert.equal(ready, false);
+  expect(ready).toBe(false);
   clearUnsaved("comment");
   await reload;
-  assert.equal(ready, true);
+  expect(ready).toBe(true);
 });
 
 test("saving retries descriptions and counts unsent comments", async () => {
@@ -34,24 +38,45 @@ test("saving retries descriptions and counts unsent comments", async () => {
     clearUnsaved("description");
   });
   setUnsaved("comment");
-  assert.equal(await saveUnsaved(), true);
+  expect(await saveUnsaved()).toBe(true);
   clearUnsaved("comment");
-  assert.equal(await saveUnsaved(), false);
+  expect(await saveUnsaved()).toBe(false);
 });
 
 test("a waiting update is announced, and unsent comments are told apart from failed saves", () => {
   let calls = 0;
   const unsubscribe = subscribeUnsaved(() => calls++);
   setUnsaved("comment");
-  assert.equal(onlyDraftsUnsaved(), true);
+  expect(onlyDraftsUnsaved()).toBe(true);
   setUnsaved("description", async () => undefined);
-  assert.equal(onlyDraftsUnsaved(), false);
-  assert.equal(isUpdatePending(), false);
+  expect(onlyDraftsUnsaved()).toBe(false);
+  expect(isUpdatePending()).toBe(false);
   markUpdatePending();
-  assert.equal(isUpdatePending(), true);
-  assert.equal(calls, 3);
+  expect(isUpdatePending()).toBe(true);
+  expect(calls).toBe(3);
   unsubscribe();
   clearUnsaved("comment");
   clearUnsaved("description");
-  assert.equal(calls, 3);
+  expect(calls).toBe(3);
+});
+
+test("leaving asks only while text is not stored, and signing out drops what is left", () => {
+  const asked = [];
+  setLeaveConfirmation((signOut) => {
+    asked.push(signOut);
+    return false;
+  });
+  expect(confirmLeave()).toBe(true);
+  setUnsaved("description", async () => undefined);
+  expect(confirmLeave()).toBe(false);
+  expect(confirmLeave(true)).toBe(false);
+  expect(asked).toEqual([false, true]);
+  // The editor went away and its text keeps retrying: leaving another screen does not ask; signing out does.
+  detachUnsaved("description");
+  expect(confirmLeave()).toBe(true);
+  expect(confirmLeave(true)).toBe(false);
+  expect(asked).toEqual([false, true, true]);
+  discardUnsaved();
+  expect(hasUnsaved()).toBe(false);
+  setLeaveConfirmation(undefined);
 });

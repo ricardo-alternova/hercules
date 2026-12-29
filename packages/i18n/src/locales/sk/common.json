@@ -497,7 +497,8 @@
       "enable": "Povoliť",
       "disable": "Zakázať",
       "copy_markdown": "Kopírovať markdown",
-      "add_reaction": "Pridať reakciu"
+      "add_reaction": "Pridať reakciu",
+      "dismiss": "Zavrieť"
     },
     "confirming": "Potvrdzovanie",
     "default": "Predvolené",
@@ -540,7 +541,9 @@
       "failed": "Zdieľanie sa nepodarilo otvoriť"
     },
     "confirm": {
-      "discard-comment-and-leave": "Zahodiť komentár a odísť?"
+      "discard-comment-and-leave": "Zahodiť komentár a odísť?",
+      "unsaved-and-leave": "Vaše posledné zmeny ešte nie sú uložené. Budeme to skúšať, kým je táto karta otvorená. Napriek tomu odísť?",
+      "unsaved-and-sign-out": "Časť textu ešte nie je uložená a po odhlásení sa stratí. Napriek tomu sa odhlásiť?"
     }
   },
   "form": {

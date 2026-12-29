@@ -67,10 +67,11 @@ export const IssueDetailsPage = observer(function IssueDetailsPage({ params }: R
 
   useEffect(() => {
     const handleToggleIssueDetailSidebar = () => {
-      if (window && window.innerWidth < 768) {
+      // The sidebar docks from lg (1024 px); below that it is an overlay, closed by default.
+      if (window && window.innerWidth < 1024) {
         toggleIssueDetailSidebar(true);
       }
-      if (window && issueDetailSidebarCollapsed && window.innerWidth >= 768) {
+      if (window && issueDetailSidebarCollapsed && window.innerWidth >= 1024) {
         toggleIssueDetailSidebar(false);
       }
     };

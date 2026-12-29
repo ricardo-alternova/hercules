@@ -84,11 +84,37 @@ function useKeyboardAwareShell() {
   }, []);
 }
 
+// An open modal dialog makes the page behind it inert (AGENTS.md overlay rule). Base UI only hides the page from
+// assistive technology and moves focus back from its focus guards on the next frame, so a fast Tab reached the page.
+function useInertBehindModal() {
+  useEffect(() => {
+    const update = () => {
+      const shell = document.querySelector<HTMLElement>("[data-app-shell]");
+      if (!shell) return;
+      shell.inert =
+        !!shell.closest('[aria-hidden="true"]') &&
+        !!document.querySelector(
+          '[role="dialog"][data-open]:not([data-app-shell] *), [role="alertdialog"][data-open]:not([data-app-shell] *)'
+        );
+    };
+    const observer = new MutationObserver(update);
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["aria-hidden", "data-open"],
+    });
+    update();
+    return () => observer.disconnect();
+  }, []);
+}
+
 // Pathless layout route wrapping every route (see app/routes.ts). Providers, the store
 // layer, and app chrome live here instead of root.tsx so they stay out of the SPA-mode
 // server build — see the note in app/root.tsx.
 export default function AppShellLayout() {
   useKeyboardAwareShell();
+  useInertBehindModal();
   return (
     <AppProvider>
       <div

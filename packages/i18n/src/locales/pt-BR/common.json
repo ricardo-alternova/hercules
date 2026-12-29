@@ -497,7 +497,8 @@
       "enable": "Habilitar",
       "disable": "Desabilitar",
       "copy_markdown": "Copiar markdown",
-      "add_reaction": "Adicionar reação"
+      "add_reaction": "Adicionar reação",
+      "dismiss": "Dispensar"
     },
     "confirming": "Confirmando",
     "default": "Padrão",
@@ -540,7 +541,9 @@
       "failed": "Não foi possível abrir o compartilhamento"
     },
     "confirm": {
-      "discard-comment-and-leave": "Descartar seu comentário e sair?"
+      "discard-comment-and-leave": "Descartar seu comentário e sair?",
+      "unsaved-and-leave": "Suas últimas alterações ainda não foram salvas. Continuaremos tentando enquanto esta aba estiver aberta. Sair mesmo assim?",
+      "unsaved-and-sign-out": "Parte do texto ainda não foi salva e será perdida se você sair. Sair mesmo assim?"
     }
   },
   "form": {

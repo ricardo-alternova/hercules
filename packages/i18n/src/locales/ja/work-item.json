@@ -180,7 +180,8 @@
       "remove": "削除",
       "failed": "アップロードに失敗しました",
       "remove-failed": "削除できませんでした",
-      "dismiss": "閉じる"
+      "progress-label": "アップロードの進行状況",
+      "progress": "{progress}% 完了"
     }
   },
   "sub_work_item": {

@@ -24,6 +24,7 @@ import { ProfileStore } from "@/store/user/profile.store";
 import type { IUserSettingsStore } from "./settings.store";
 import { UserSettingsStore } from "./settings.store";
 import { announceSignOut, prepareSignOut } from "@/lib/session";
+import { confirmLeave, discardUnsaved } from "@/lib/unsaved-work";
 
 type TUserErrorStatus = {
   status: string;
@@ -262,9 +263,12 @@ export class UserStore implements IUserStore {
    * @returns {Promise<void>}
    */
   signOut = async (): Promise<void> => {
+    if (!confirmLeave(true)) return;
     await prepareSignOut();
     await this.authService.signOut(API_BASE_URL);
     announceSignOut();
+    // The session is gone: text kept for retrying can no longer be stored.
+    discardUnsaved();
     this.store.resetOnSignOut();
   };
 

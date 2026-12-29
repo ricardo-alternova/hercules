@@ -16,6 +16,7 @@ import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { useNotification } from "@/hooks/store/notifications/use-notification";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useWorkspace } from "@/hooks/store/use-workspace";
+import { confirmLeave } from "@/lib/unsaved-work";
 // local imports
 import { NotificationContent } from "./content";
 import { NotificationOption } from "./options";
@@ -47,6 +48,8 @@ export const NotificationItem = observer(function NotificationItem(props: TNotif
 
   const handleNotificationIssuePeekOverview = async () => {
     if (workspaceSlug && projectId && issueId && !isSnoozeStateModalOpen && !customSnoozeModal) {
+      // One question for the whole switch: Cancel keeps the open work item and its unsaved text.
+      if (!confirmLeave()) return;
       setPeekIssue(undefined);
       setCurrentSelectedNotificationId(notificationId);
 

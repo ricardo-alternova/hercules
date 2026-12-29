@@ -37,7 +37,8 @@ async function stableVerdict(page, userId) {
     await page.waitForTimeout(700);
     const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 4000));
     let verdict = "ok";
-    if (/page not found|doesn't exist|does not exist|404/i.test(text)) verdict = "NOTFOUND";
+    // The not-found screens' own words, not any «404» (a file name on the page can hold one).
+    if (/page not found|doesn't exist|does not exist/i.test(text)) verdict = "NOTFOUND";
     else if (/don't have access|not authorized|no access|permission|isn't available to you/i.test(text))
       verdict = "DENIED";
     else if (/something went wrong|unexpected error/i.test(text)) verdict = "ERROR";

@@ -497,7 +497,8 @@
       "enable": "Activează",
       "disable": "Dezactivează",
       "copy_markdown": "Copiază markdown",
-      "add_reaction": "Adaugă o reacție"
+      "add_reaction": "Adaugă o reacție",
+      "dismiss": "Închide"
     },
     "confirming": "Se confirmă",
     "default": "Implicit",
@@ -540,7 +541,9 @@
       "failed": "Partajarea nu a putut fi deschisă"
     },
     "confirm": {
-      "discard-comment-and-leave": "Renunțați la comentariu și părăsiți pagina?"
+      "discard-comment-and-leave": "Renunțați la comentariu și părăsiți pagina?",
+      "unsaved-and-leave": "Ultimele modificări nu sunt încă salvate. Vom continua să încercăm cât timp această filă este deschisă. Pleci oricum?",
+      "unsaved-and-sign-out": "O parte din text nu este încă salvată și se va pierde dacă te deconectezi. Te deconectezi oricum?"
     }
   },
   "form": {

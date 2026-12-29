@@ -180,7 +180,8 @@
       "remove": "ამოღება",
       "failed": "ატვირთვა ვერ მოხერხდა",
       "remove-failed": "ამოღება ვერ მოხერხდა",
-      "dismiss": "დახურვა"
+      "progress-label": "ატვირთვის პროგრესი",
+      "progress": "{progress}% დასრულდა"
     }
   },
   "sub_work_item": {

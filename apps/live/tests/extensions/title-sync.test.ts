@@ -60,3 +60,17 @@ describe("title saves use the editing connection's credential", () => {
     expect(change(null)).not.toHaveBeenCalled();
   });
 });
+
+describe("store-now before a sign-out", () => {
+  it("forces the title store only for a connection that may write", async () => {
+    const ext = new TitleSyncExtension() as any;
+    const forceSave = vi.fn().mockResolvedValue(true);
+    ext.titleUpdateManagers.set("page", { forceSave });
+    const ask = (readOnly: boolean) =>
+      ext.onStateless({ payload: "hercules:store-now", documentName: "page", connection: { readOnly } });
+    await ask(true);
+    expect(forceSave).not.toHaveBeenCalled();
+    await ask(false);
+    expect(forceSave).toHaveBeenCalledTimes(1);
+  });
+});

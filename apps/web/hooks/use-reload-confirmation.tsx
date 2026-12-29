@@ -6,6 +6,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+// One confirmation per leave: a peek cleared by the in-place link that asked does not ask again.
+let leftAt = Number.NEGATIVE_INFINITY;
+/** Asks before the screen goes away (a link, Back, a peek close, sign-out). */
+export const askToLeave = (message: string) => {
+  if (performance.now() - leftAt < 1000) return true;
+  if (!confirm(message)) return false;
+  leftAt = performance.now();
+  return true;
+};
+
 //TODO: remove temp flag isActive later and use showAlert as the source of truth
 const useReloadConfirmations = (isActive = true, message?: string, defaultShowAlert = false, onLeave?: () => void) => {
   const [showAlert, setShowAlert] = useState(defaultShowAlert);
@@ -43,7 +53,7 @@ const useReloadConfirmations = (isActive = true, message?: string, defaultShowAl
       const isAnchorTargetBlank = anchorElement.getAttribute("target") === "_blank";
       if (isAnchorTargetBlank) return;
       // show confirm dialog
-      const isLeaving = confirm(alertMessage);
+      const isLeaving = askToLeave(alertMessage);
       if (isLeaving) {
         onLeave?.();
       } else {

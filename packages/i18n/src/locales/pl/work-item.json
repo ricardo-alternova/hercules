@@ -180,7 +180,8 @@
       "remove": "Usuń",
       "failed": "Przesyłanie nie powiodło się",
       "remove-failed": "Nie udało się usunąć",
-      "dismiss": "Zamknij"
+      "progress-label": "Postęp przesyłania",
+      "progress": "Ukończono {progress}%"
     }
   },
   "sub_work_item": {

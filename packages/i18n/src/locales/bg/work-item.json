@@ -180,7 +180,8 @@
       "remove": "Премахни",
       "failed": "Неуспешно качване",
       "remove-failed": "Неуспешно премахване",
-      "dismiss": "Скрий"
+      "progress-label": "Напредък на качването",
+      "progress": "{progress}% готово"
     }
   },
   "sub_work_item": {

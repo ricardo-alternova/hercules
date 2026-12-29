@@ -497,7 +497,8 @@
       "enable": "Aktivieren",
       "disable": "Deaktivieren",
       "copy_markdown": "Markdown kopieren",
-      "add_reaction": "Reaktion hinzufügen"
+      "add_reaction": "Reaktion hinzufügen",
+      "dismiss": "Ausblenden"
     },
     "confirming": "Wird bestätigt",
     "default": "Standard",
@@ -540,7 +541,9 @@
       "failed": "Teilen konnte nicht geöffnet werden"
     },
     "confirm": {
-      "discard-comment-and-leave": "Kommentar verwerfen und verlassen?"
+      "discard-comment-and-leave": "Kommentar verwerfen und verlassen?",
+      "unsaved-and-leave": "Ihre letzten Änderungen sind noch nicht gespeichert. Wir versuchen es weiter, solange dieser Tab geöffnet ist. Trotzdem verlassen?",
+      "unsaved-and-sign-out": "Ein Teil des Textes ist noch nicht gespeichert und geht beim Abmelden verloren. Trotzdem abmelden?"
     }
   },
   "form": {

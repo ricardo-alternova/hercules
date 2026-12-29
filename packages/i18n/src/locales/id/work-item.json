@@ -180,7 +180,8 @@
       "remove": "Hapus",
       "failed": "Unggahan gagal",
       "remove-failed": "Gagal menghapus",
-      "dismiss": "Tutup"
+      "progress-label": "Kemajuan unggahan",
+      "progress": "{progress}% selesai"
     }
   },
   "sub_work_item": {

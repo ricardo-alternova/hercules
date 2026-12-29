@@ -180,7 +180,8 @@
       "remove": "移除",
       "failed": "上传失败",
       "remove-failed": "无法移除",
-      "dismiss": "关闭"
+      "progress-label": "上传进度",
+      "progress": "已完成 {progress}%"
     }
   },
   "sub_work_item": {

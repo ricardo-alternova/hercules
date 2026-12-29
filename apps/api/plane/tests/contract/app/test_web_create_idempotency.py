@@ -5,8 +5,9 @@ from uuid import uuid4
 
 import pytest
 from redis.exceptions import ConnectionError
+from rest_framework.test import APIClient
 
-from plane.db.models import Issue, Project, ProjectMember, State
+from plane.db.models import Issue, Project, ProjectMember, State, User, WorkspaceMember
 from plane.mcp.idempotency import idempotent
 
 pytestmark = [pytest.mark.contract, pytest.mark.django_db]
@@ -31,6 +32,13 @@ def create_endpoint(request, session_client, workspace, create_user, mock_celery
         headers = {} if key is None else {"HTTP_IDEMPOTENCY_KEY": key}
         return session_client.post(path, payload, format="json", **headers)
 
+    def create_as(user, payload, key):
+        ProjectMember.objects.get_or_create(project=project, member=user, workspace=workspace, defaults={"role": 20})
+        client = APIClient()
+        client.force_authenticate(user=user)
+        return client.post(path, payload, format="json", HTTP_IDEMPOTENCY_KEY=key)
+
+    create.as_user = create_as
     return create, body, changed, request.param, str(create_user.id), path
 
 
@@ -105,3 +113,16 @@ def test_web_scope_does_not_share_mcp_leases(create_endpoint):
     response = create(body, key)
     assert response.status_code == 201, response.data
     assert response.data["id"] != "synthetic"
+
+
+def test_a_key_shared_by_two_users_never_replays_the_other_users_record(create_endpoint, workspace):
+    create, body, *_ = create_endpoint
+    other = User.objects.create(email=f"other-{uuid4().hex[:8]}@example.com", username=uuid4().hex[:12])
+    WorkspaceMember.objects.create(workspace=workspace, member=other, role=20)
+    key = uuid4().hex
+    first = create(body, key)
+    assert first.status_code == 201, first.data
+    theirs = create.as_user(other, body, key)
+    assert theirs.status_code == 201, theirs.data
+    assert theirs.data["id"] != first.data["id"]
+    assert "Idempotent-Replayed" not in theirs

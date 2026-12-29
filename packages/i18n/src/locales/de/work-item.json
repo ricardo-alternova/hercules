@@ -180,7 +180,8 @@
       "remove": "Entfernen",
       "failed": "Hochladen fehlgeschlagen",
       "remove-failed": "Entfernen fehlgeschlagen",
-      "dismiss": "Ausblenden"
+      "progress-label": "Upload-Fortschritt",
+      "progress": "{progress} % erledigt"
     }
   },
   "sub_work_item": {
