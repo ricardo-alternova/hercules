@@ -36,5 +36,7 @@ The unmodified source is commit `940e27cb8a31c153d9a96cc17934235c0149c9c8` of ht
 - 2026-12-28: Work-item descriptions keep text that could not be saved, show Unsaved and save it once the connection or server is back; comments clear only after they are posted; a failed attachment upload can be retried; an update waits for unsaved text before reloading; reconnecting no longer reloads the screen.
 - 2026-12-28: The web app can send an Idempotency-Key with comment and work-item creation, so a retried request returns the first result. Clients that do not send it are unaffected.
 - 2026-12-28: When a session ends, a sign-in dialog keeps the open screen and its text when the same account signs in again; signing out in one tab stores open pages first and signs out the browser's other tabs.
+- 2026-12-29: Leaving a work item with unsaved description text or an unsent comment asks first, whether by a link, closing the peek, Back, signing out or closing the tab; text that could not be saved keeps retrying after its screen closes.
+- 2026-12-29: Work-item attachment counts and attachment lists leave out uploads that never finished.
 
 Each later change is listed here with its date; the commit history has the details.

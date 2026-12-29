@@ -2098,7 +2098,7 @@ browser_guard_test() (
     cp -- "$root/hercules/agent/human.mjs" "$root/hercules/agent/stored-urls.txt" "$dir/"
     printf '{"name":"playwright-core","type":"module","exports":"./index.mjs"}\n' > "$dir/node_modules/playwright-core/package.json"
     cat > "$dir/node_modules/playwright-core/index.mjs" <<'JS_STUB'
-const WALK_CASES = ["restore-first", "inert-focus", "drag-handle", "phone-inert"];
+const WALK_CASES = ["restore-first", "inert-focus", "drag-handle", "phone-inert", "properties-load"];
 const stored = "https://images.unsplash.com/photo-1691230995681-480d86cbc135?auto=format&fit=crop&q=80&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&w=870&q=80";
 const listeners = [];
 const noop = async () => {};
@@ -2117,6 +2117,7 @@ const make = (desc) => {
   const locator = { first: () => locator, locator: (selector) => make(`${desc} ${selector}`), filter: () => locator,
     and: (other) => make(`${desc} & ${other.desc}`), getByRole: (role, options) => make(`${desc} role=${role}:${options?.name}`),
     count: async () => count(desc), evaluate: noop, focus: noop, press: noop, waitFor: noop, click: noop, tap: noop, elementHandle: noop,
+    boundingBox: async () => ({ x: 0, y: 0 }),
     getAttribute: async () => "/p?version=v", desc };
   return locator;
 };
@@ -2124,8 +2125,9 @@ const page = {
   goto: noop, waitForURL: noop, url: () => "http://127.0.0.1:1/p", getByText: (text) => make(`text=${text}`),
   getByRole: (role, options) => make(`role=${role}:${options?.name}`), locator: (selector) => make(selector),
   waitForFunction: noop, waitForTimeout: noop, route: noop, unroute: noop, reload: noop,
-  keyboard: { press: noop, type: noop, insertText: noop },
-  evaluate: async (fn, theme) => fn.toString().includes("shareCalls") ? [
+  keyboard: { press: noop, type: noop, insertText: noop }, mouse: { click: noop },
+  evaluate: async (fn, theme) => fn.toString().includes("work-item-properties") ? process.env.GUARD_CASE === "properties-load"
+    : fn.toString().includes("shareCalls") ? [
     { title: "Handbook", url: "http://127.0.0.1:1/p" },
   ] : typeof theme === "string" && theme.endsWith("_collapsed") ? null : typeof theme === "string" && theme.startsWith("custom")
     ? { "--txt-tertiary": process.env.GUARD_CASE === "low-custom" && theme === "custom-dark" ? 3.1 : 4.6 }
@@ -2200,7 +2202,8 @@ fi
 # Ship-check mutant 3: each keyboard-walk check fails the walk when its condition is met.
 for spec in "restore-first:Restore is not the first Tab stop in the version panel" \
     "inert-focus:focus entered inert content" "drag-handle:the editor's drag handle is a Tab stop" \
-    "phone-inert:the editor under the phone Outline pane is not inert"; do
+    "phone-inert:the editor under the phone Outline pane is not inert" \
+    "properties-load:Properties is open on load at 768"; do
     if output=$(browser_guard_test "${spec%%:*}") || [[ $output != *"EXIT FAIL product: ${spec#*:}"* ]]; then
         fail "exit browser fails the keyboard walk: ${spec%%:*}"
         printf '%s\n' "$output" | tail -3

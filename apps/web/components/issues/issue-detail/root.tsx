@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
@@ -22,6 +22,7 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
+import useSize from "@/hooks/use-window-size";
 // local components
 import { IssuePeekOverview } from "../peek-overview";
 import { IssueMainContent } from "./main-content";
@@ -87,7 +88,28 @@ export const IssueDetailRoot = observer(function IssueDetailRoot(props: TIssueDe
     issues: { removeIssue: removeArchivedIssue },
   } = useIssues(EIssuesStoreType.ARCHIVED);
   const { allowPermissions } = useUserPermissions();
-  const { issueDetailSidebarCollapsed } = useAppTheme();
+  const { issueDetailSidebarCollapsed, toggleIssueDetailSidebar } = useAppTheme();
+  // Below lg the Properties panel is an overlay opened from the header toggle (WorkItemPropertiesToggle). While it is
+  // open the work item behind it is inert, and Escape or a press outside closes it and returns focus to the toggle.
+  const propertiesRef = useRef<HTMLDivElement>(null);
+  const isOverlay = useSize()[0] < 1024;
+  const isOverlayOpen = isOverlay && issueDetailSidebarCollapsed === false;
+  const closeOverlay = () => {
+    toggleIssueDetailSidebar(true);
+    document.querySelector<HTMLElement>("[data-properties-toggle]")?.focus();
+  };
+  useEffect(() => {
+    if (!isOverlayOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (event.target instanceof Element && event.target.closest('[role="menu"], [role="dialog"], [role="listbox"]'))
+        return;
+      closeOverlay();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOverlayOpen]);
 
   /* oxlint-disable no-shadow -- operations receive their target independently of the open work item. */
   const issueOperations: TIssueOperations = useMemo(
@@ -250,8 +272,16 @@ export const IssueDetailRoot = observer(function IssueDetailRoot(props: TIssueDe
           }}
         />
       ) : (
-        <div className="relative flex h-full w-full overflow-hidden">
-          <div className="h-full min-w-0 flex-1 overflow-y-auto px-8 py-6">
+        <div
+          className="relative flex h-full w-full overflow-hidden"
+          onPointerDown={(event) => {
+            if (!isOverlayOpen || propertiesRef.current?.contains(event.target as Node)) return;
+            // the press only closes the overlay (the work item behind it is inert), so focus goes back to the toggle
+            event.preventDefault();
+            closeOverlay();
+          }}
+        >
+          <div className="h-full min-w-0 flex-1 overflow-y-auto px-8 py-6" inert={isOverlayOpen}>
             <IssueMainContent
               workspaceSlug={workspaceSlug}
               projectId={projectId}
@@ -262,8 +292,11 @@ export const IssueDetailRoot = observer(function IssueDetailRoot(props: TIssueDe
             />
           </div>
           <div
+            id="work-item-properties"
+            ref={propertiesRef}
             className="fixed right-0 z-[5] h-full w-full min-w-[300px] shrink-0 border-l border-subtle bg-surface-1 sm:w-1/2 lg:relative lg:w-80"
             style={issueDetailSidebarCollapsed ? { right: "-100vw" } : {}}
+            inert={isOverlay && !!issueDetailSidebarCollapsed}
           >
             <IssueDetailsSidebar
               workspaceSlug={workspaceSlug}

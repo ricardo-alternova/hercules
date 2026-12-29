@@ -39,7 +39,7 @@ export const IssueDetailsPage = observer(function IssueDetailsPage({ params }: R
     issue: { getIssueById },
   } = useIssueDetail();
   const { getProjectById, getProjectByIdentifier } = useProject();
-  const { toggleIssueDetailSidebar, issueDetailSidebarCollapsed } = useAppTheme();
+  const { toggleIssueDetailSidebar } = useAppTheme();
 
   const [projectIdentifier, sequence_id] = workItem.split("-");
 
@@ -66,19 +66,19 @@ export const IssueDetailsPage = observer(function IssueDetailsPage({ params }: R
   );
 
   useEffect(() => {
+    // The sidebar docks from lg (1024 px); below that it is an overlay, closed until the header toggle opens it.
+    // Only crossing lg changes it, so a resize below lg (a soft keyboard) leaves an open overlay open.
+    let wasDocked: boolean | undefined;
     const handleToggleIssueDetailSidebar = () => {
-      // The sidebar docks from lg (1024 px); below that it is an overlay, closed by default.
-      if (window && window.innerWidth < 1024) {
-        toggleIssueDetailSidebar(true);
-      }
-      if (window && issueDetailSidebarCollapsed && window.innerWidth >= 1024) {
-        toggleIssueDetailSidebar(false);
-      }
+      const isDocked = window.innerWidth >= 1024;
+      if (isDocked === wasDocked) return;
+      wasDocked = isDocked;
+      toggleIssueDetailSidebar(!isDocked);
     };
     window.addEventListener("resize", handleToggleIssueDetailSidebar);
     handleToggleIssueDetailSidebar();
     return () => window.removeEventListener("resize", handleToggleIssueDetailSidebar);
-  }, [issueDetailSidebarCollapsed, toggleIssueDetailSidebar]);
+  }, [toggleIssueDetailSidebar]);
 
   // A failed revalidation keeps a loaded work item (and any unsaved text in it) on screen.
   if (error && !isLoading && !issue && error.status === 403) {
