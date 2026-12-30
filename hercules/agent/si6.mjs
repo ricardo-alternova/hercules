@@ -20,8 +20,9 @@ const password = process.env.EXIT_PASSWORD;
 const WS = "w2-north";
 const blocked = new Set();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-// W7.4a: wait for the event a check asserts, never a fixed delay (see faults.mjs); «// kept:» marks a window that is
-// itself the assertion. A page that navigates during sign-out makes evaluate throw; until() observes again.
+// W7.4a: wait for the event a check asserts, never a fixed delay (see faults.mjs for «// kept:» and its two reasons);
+// «// poll:» marks the interval or ceiling of a bounded wait. A page that navigates during sign-out makes evaluate
+// throw; until() observes again.
 async function until(check, bound) {
   const end = Date.now() + bound;
   for (;;) {
@@ -249,7 +250,7 @@ try {
     saved = await api(c, A, "GET", privatePath);
     if (saved.status !== 200) throw new Error(`Owner could not read the private page on origin A: ${saved.status}`);
     if (saved.body.includes(PRIVATE)) break;
-    await sleep(750); // kept: the poll interval of this 30 s bounded wait
+    await sleep(750); // poll: the interval of this 30 s bounded wait
   } while (Date.now() < saveDeadline);
   if (!saved.body.includes(PRIVATE)) throw new Error("Origin A did not save the private marker within 30 seconds");
   const otherOrigin = await api(c, B, "GET", privatePath);
@@ -265,7 +266,7 @@ try {
   if (!sockets.size) throw new Error("No live socket to cut");
   await setOffline(c, true);
   await typeInPage(shared, OFFLINE);
-  await sleep(2000); // kept: offline text must stay off the server through this window
+  await sleep(2000); // kept: window: offline text must stay off the server through this window
   await shared.close();
   await setOffline(c, false);
   const whileSignedIn = { A: await idb(a, [PRIVATE, OFFLINE]), B: await idb(b, [PRIVATE]) };
@@ -296,10 +297,10 @@ try {
   c = await open();
   a = c.pages()[0] || (await c.newPage());
   await a.goto(A + "/", { waitUntil: "networkidle" });
-  await sleep(1000); // kept: nothing may be written to storage after a restart; the window is the assertion
+  await sleep(1000); // kept: window: nothing may be written to storage after a restart
   const bAfter = await c.newPage();
   await bAfter.goto(B + "/", { waitUntil: "networkidle" });
-  await sleep(1000); // kept: as above, for origin B
+  await sleep(1000); // kept: window: as above, for origin B
   const afterRestart = { A: await idb(a, [PRIVATE, OFFLINE]), B: await idb(bAfter, [PRIVATE]) };
   check(
     "after a restart neither origin holds the owner's page content",
@@ -310,9 +311,9 @@ try {
   // 5. The next person on origin A: no private marker, and the owner's offline text is not written under their session.
   await signIn(c, A, "member.w2@hercules.test");
   await a.goto(pageUrl(A, sharedId), { waitUntil: "networkidle" });
-  await sleep(8000); // kept: the next person's editor must not show the owner's text at any point in this window
+  await sleep(8000); // kept: window: the next person's editor must not show the owner's text at any point in it
   const editorText = await a.locator(".document-editor .ProseMirror").first().innerText();
-  await sleep(12000); // kept: nor may their session save it (live debounce 10 s); the window is the assertion
+  await sleep(12000); // kept: window: nor may their session save it (live debounce 10 s)
   const serverPage = await api(c, A, "GET", `/api/workspaces/${WS}/projects/${projectId}/pages/${sharedId}/`);
   check(
     "the owner's offline text is neither shown to nor saved by the next person",
@@ -321,7 +322,7 @@ try {
   );
   const memberRead = await api(c, A, "GET", `/api/workspaces/${WS}/projects/${projectId}/pages/${privateId}/`);
   await a.goto(pageUrl(A, privateId), { waitUntil: "networkidle" });
-  await sleep(3000); // kept: the private marker must not render for the next person; no end event marks a refusal
+  await sleep(3000); // kept: window: the private marker must not render for the next person; no end event marks a refusal
   const memberSees = {
     status: memberRead.status,
     dom: (await a.locator("body").innerText()).includes(PRIVATE),
@@ -338,7 +339,7 @@ try {
   await signOut(bAfter);
   await signIn(c, B, "guest.w2@hercules.test");
   await bAfter.goto(B + "/", { waitUntil: "networkidle" });
-  await sleep(1500); // kept: nothing of the owner's may appear in origin B's storage in this window
+  await sleep(1500); // kept: window: nothing of the owner's may appear in origin B's storage
   check("origin B holds nothing of the owner's for the guest", !(await idb(bAfter, [PRIVATE])).hits.length);
   // 7. Resume a background tab with a description that still cannot be saved.
   await signIn(c, A, "owner.w2@hercules.test");
@@ -377,6 +378,7 @@ try {
   // 8. Another same-origin tab stores its live changes and leaves when this tab signs out.
   const sibling = await c.newPage();
   let opened = false;
+  let afterClick;
   let browserClosedAt;
   let socketClosed;
   const closing = new Promise((resolve) => {
@@ -386,6 +388,8 @@ try {
     if (!socket.url().includes("/live/")) return;
     opened = true;
     socket.on("close", () => {
+      // A close before the sign-out click is an editor reconnect, not the close the check times.
+      if (afterClick === undefined) return;
       browserClosedAt ??= Date.now();
       socketClosed();
     });
@@ -396,14 +400,14 @@ try {
   await typeInPage(sibling, siblingMarker);
   await a.bringToFront();
   const documentStart = await sibling.evaluate(() => performance.timeOrigin);
-  const afterClick = Date.now();
+  afterClick = Date.now();
   const beforeSignOut = new Date(afterClick).toISOString();
   await a.getByText("Sign out", { exact: true }).click();
   await sibling.waitForURL(A + "/?signed_out=other_tab", { timeout: 5000 });
   const elapsed = Date.now() - afterClick;
   const replaced = (await sibling.evaluate(() => performance.timeOrigin)) !== documentStart;
   // The old document's socket-close event can reach Playwright after the new document commits: wait for it within
-  // what is left of the 3 seconds. kept: bounded by the 3 s the check allows.
+  // what is left of the 3 seconds. poll: bounded by the 3 s the check allows.
   await Promise.race([closing, sleep(Math.max(0, 3000 - (Date.now() - afterClick)))]);
   const closedIn = browserClosedAt === undefined ? undefined : browserClosedAt - afterClick;
   // Under load Playwright can deliver the old document's close event after 3 s although the socket closed in time

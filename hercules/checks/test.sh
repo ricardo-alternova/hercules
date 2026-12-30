@@ -310,16 +310,28 @@ grep -qF "error: BASE $C equals SHA $C; pass the base commit you are pushing fro
 grep -q "error: SHA $unreachable is not reachable from any branch, tag or HEAD" "$hook_tmp/unreach.out" && [[ $rc_unreach == 2 ]] && pass "unreachable SHA error" || fail "unreachable SHA error"
 grep -qF "error: this check.sh differs from $ALT; run hercules/checks/check.sh from that commit" "$hook_tmp/diff.out" && [[ $rc_diff == 2 ]] && pass "differing check.sh error" || fail "differing check.sh error"
 
-# Hook record and refusal tests.
+# Hook record and refusal tests. Each case has its own scratch HOME, because the hook reads records only from
+# $HOME/.local/state/hercules/checks; XDG_STATE_HOME is unset so the caller's cannot leak in.
+unset XDG_STATE_HOME
+gate_checks=$(bash -c 'eval "$(sed -n "/^checks=(/p" "$1")"; printf "%s\n" "${checks[@]}"' _ "$checker")
 make_state() {
-    local name=$1 sha=$2 base=$3 tree=$4 checker_blob=$5 verdict=$6 check_line=$7
-    local dir=$hook_tmp/state-$name/hercules/checks/$sha
+    local name=$1 sha=$2 base=$3 tree=$4 checker_blob=$5 verdict=$6 check_line=$7 check
+    local dir=$hook_tmp/state-$name/.local/state/hercules/checks/$sha
     mkdir -p "$dir"
     {
         printf 'sha %s\nbase %s\ntree %s\nchecker %s\n' "$sha" "$base" "$tree" "$checker_blob"
         printf 'started 2026-12-24T00:00:00Z finished 2026-12-24T00:00:01Z host cores=1 mem=1MiB elapsed=1s\n'
         printf 'logs %s\n' "$dir"
-        printf '%s\n%s\n%s\n' "$check_line" "check lint-diff ok 1s oxlint=1.51.0 | base=$base" "$verdict"
+        for check in $gate_checks; do
+            if [[ $check == "$(cut -d' ' -f2 <<< "$check_line")" ]]; then
+                printf '%s\n' "$check_line"
+            elif [[ $check == lint-diff ]]; then
+                printf 'check lint-diff ok 1s oxlint=1.51.0 | base=%s\n' "$base"
+            else
+                printf 'check %s ok 1s version=1 |\n' "$check"
+            fi
+        done
+        printf '%s\n' "$verdict"
     } > "$dir/record.txt"
 }
 tree_C=$(git -C "$repo" rev-parse "$C^{tree}")
@@ -333,18 +345,26 @@ make_state wrong_checker "$C" "$B" "$tree_C" "$zero" "verdict PASS" "$ok_line"
 make_state wrong_tree "$C" "$B" "$zero" "$checker_C" "verdict PASS" "$ok_line"
 make_state fail_check "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "check unit FAIL 45s turbo=2.10.11 |"
 make_state missing_lint "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
-sed -i '/^check lint-diff /d' "$hook_tmp/state-missing_lint/hercules/checks/$C/record.txt"
+sed -i '/^check lint-diff /d' "$hook_tmp/state-missing_lint/.local/state/hercules/checks/$C/record.txt"
+# Ruling 214 (1): a record that names only some checks is refused, whichever are missing.
+make_state only_lint "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
+sed -i '/^check /{/^check lint-diff /!d}' "$hook_tmp/state-only_lint/.local/state/hercules/checks/$C/record.txt"
+make_state no_lanes "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
+sed -i -E '/^check (api|compat|baseline) /d' "$hook_tmp/state-no_lanes/.local/state/hercules/checks/$C/record.txt"
+# Ruling 214 (3): a record in a scratch XDG_STATE_HOME is not read, and the refusal says where it is.
+mkdir -p "$hook_tmp/scratch-xdg/hercules/checks"
+cp -R "$hook_tmp/state-valid/.local/state/hercules/checks/$C" "$hook_tmp/scratch-xdg/hercules/checks/"
 make_state pending_check "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "check unit PENDING 0s version= | Docker unavailable"
 make_state verdict_fail "$C" "$B" "$tree_C" "$checker_C" "verdict FAIL" "$ok_line"
 make_state verdict_pending "$C" "$B" "$tree_C" "$checker_C" "verdict PENDING" "$ok_line"
 make_state missing "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
-sed -i "s/^sha $C$/sha ${C}extra/" "$hook_tmp/state-missing/hercules/checks/$C/record.txt"
+sed -i "s/^sha $C$/sha ${C}extra/" "$hook_tmp/state-missing/.local/state/hercules/checks/$C/record.txt"
 make_state alt "$ALT" "$C" "$tree_ALT" "$checker_ALT" "verdict PASS" "$ok_line"
 make_state unreadable "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
-chmod 000 "$hook_tmp/state-unreadable/hercules/checks/$C/record.txt"
+chmod 000 "$hook_tmp/state-unreadable/.local/state/hercules/checks/$C/record.txt"
 
 mkdir -p "$hook_tmp/remotes" "$hook_tmp/tmppush"
-for name in valid tags wrong_checker wrong_tree fail_check pending_check verdict_fail verdict_pending no_record missing missing_checker stale existing delete alt; do
+for name in valid tags wrong_checker wrong_tree fail_check pending_check verdict_fail verdict_pending no_record missing missing_checker stale existing delete alt scratch_xdg; do
     git init -q --bare "$hook_tmp/remotes/$name.git"
 done
 seed_objects() {
@@ -360,38 +380,40 @@ git -C "$repo" tag -f hook-annot -m hook "$C" >/dev/null
 git -C "$repo" tag -f hook-light "$C" >/dev/null
 git -C "$repo" tag -f alt-tag -m alt "$ALT" >/dev/null
 
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-valid" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-valid" \
     git -C "$repo" push "$hook_tmp/remotes/valid.git" "${C}:refs/heads/main" > "$hook_tmp/valid.out" 2>&1; r_valid=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-valid" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-valid" \
     git -C "$repo" push "$hook_tmp/remotes/tags.git" refs/tags/hook-annot refs/tags/hook-light > "$hook_tmp/tags.out" 2>&1; r_tags=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-wrong_checker" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-wrong_checker" \
     git -C "$repo" push "$hook_tmp/remotes/wrong_checker.git" "${C}:refs/heads/main" > "$hook_tmp/wrong_checker.out" 2>&1; r_wc=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-wrong_tree" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-wrong_tree" \
     git -C "$repo" push "$hook_tmp/remotes/wrong_tree.git" "${C}:refs/heads/main" > "$hook_tmp/wrong_tree.out" 2>&1; r_wt=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-fail_check" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-fail_check" \
     git -C "$repo" push "$hook_tmp/remotes/fail_check.git" "${C}:refs/heads/main" > "$hook_tmp/fail_check.out" 2>&1; r_fc=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-pending_check" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-pending_check" \
     git -C "$repo" push "$hook_tmp/remotes/pending_check.git" "${C}:refs/heads/main" > "$hook_tmp/pending_check.out" 2>&1; r_pc=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-verdict_fail" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-verdict_fail" \
     git -C "$repo" push "$hook_tmp/remotes/verdict_fail.git" "${C}:refs/heads/main" > "$hook_tmp/verdict_fail.out" 2>&1; r_vf=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-verdict_pending" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-verdict_pending" \
     git -C "$repo" push "$hook_tmp/remotes/verdict_pending.git" "${C}:refs/heads/main" > "$hook_tmp/verdict_pending.out" 2>&1; r_vp=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-empty" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-empty" \
     git -C "$repo" push "$hook_tmp/remotes/no_record.git" "${C}:refs/heads/main" > "$hook_tmp/no_record.out" 2>&1; r_nr=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-empty" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-empty" \
     git -C "$repo" push "$hook_tmp/remotes/existing.git" "${C}:refs/heads/main" > "$hook_tmp/existing.out" 2>&1; r_ex=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-empty" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-empty" \
     git -C "$repo" push "$hook_tmp/remotes/missing_checker.git" "${A}:refs/heads/old" > "$hook_tmp/missing_checker.out" 2>&1; r_mc=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-valid" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-valid" \
     git -C "$repo" push "$hook_tmp/remotes/stale.git" "${C}:refs/heads/main" > "$hook_tmp/stale.out" 2>&1; r_st=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-empty" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-empty" \
     git -C "$repo" push "$hook_tmp/remotes/delete.git" ":refs/heads/victim" > "$hook_tmp/delete.out" 2>&1; r_del=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-alt" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-alt" \
     git -C "$repo" push "$hook_tmp/remotes/alt.git" "${ALT}:refs/heads/alt" > "$hook_tmp/alt.out" 2>&1; r_alt=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-missing" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-missing" \
     git -C "$repo" push "$hook_tmp/remotes/missing.git" "${C}:refs/heads/main" > "$hook_tmp/missing.out" 2>&1; r_mis=$?
-TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-unreadable" \
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-unreadable" \
     git -C "$repo" push "$hook_tmp/remotes/existing.git" "${C}:refs/heads/main" > "$hook_tmp/unreadable.out" 2>&1; r_unr=$?
+TMPDIR="$hook_tmp/tmppush" HOME="$hook_tmp/state-empty" XDG_STATE_HOME="$hook_tmp/scratch-xdg" \
+    git -C "$repo" push "$hook_tmp/remotes/scratch_xdg.git" "${C}:refs/heads/main" > "$hook_tmp/scratch_xdg.out" 2>&1; r_sx=$?
 
 [[ $r_valid == 0 ]] && grep -qF "push $C -> refs/heads/main: tested, record" "$hook_tmp/valid.out" && pass "valid push accepted through pushed checker" || fail "valid push accepted through pushed checker"
 [[ $r_tags == 0 ]] && grep -q 'refs/tags/hook-annot' "$hook_tmp/tags.out" && grep -q 'refs/tags/hook-light' "$hook_tmp/tags.out" && pass "annotated and lightweight tags allowed" || fail "annotated and lightweight tags allowed"
@@ -399,17 +421,32 @@ TMPDIR="$hook_tmp/tmppush" XDG_STATE_HOME="$hook_tmp/state-unreadable" \
 [[ $r_wt != 0 ]] && grep -q 'has tree 0000.*, expected .*; rerun the gate from that commit: bash hercules/checks/check.sh WORK' "$hook_tmp/wrong_tree.out" && pass "wrong tree refused" || fail "wrong tree refused"
 if [[ $r_fc != 0 ]] && grep -q "has check line 'check unit FAIL .*', expected ok" "$hook_tmp/fail_check.out" &&
     ! (cd "$repo" && printf 'refs/heads/main %s refs/heads/main %s\n' "$C" "$B" |
-        XDG_STATE_HOME="$hook_tmp/state-missing_lint" bash "$checker" --pre-push) > "$hook_tmp/missing_lint.out" 2>&1 &&
+        HOME="$hook_tmp/state-missing_lint" bash "$checker" --pre-push) > "$hook_tmp/missing_lint.out" 2>&1 &&
     grep -q 'lacks a passing lint-diff check' "$hook_tmp/missing_lint.out"; then
     pass "FAIL or missing lint-diff check line refused"
 else
     fail "FAIL or missing lint-diff check line refused"
 fi
+incomplete_record() {
+    (cd "$repo" && printf 'refs/heads/main %s refs/heads/main %s\n' "$C" "$B" |
+        HOME="$hook_tmp/state-$1" bash "$checker" --pre-push) > "$hook_tmp/$1.out" 2>&1 && return 1
+    grep -q "lacks a passing $2 check" "$hook_tmp/$1.out"
+}
+if incomplete_record only_lint trivy && incomplete_record no_lanes baseline; then
+    pass "a record that omits any check the gate writes is refused"
+else
+    fail "a record that omits any check the gate writes is refused"
+fi
+if [[ $r_sx != 0 ]] && grep -qF "refused: no record for $C at $hook_tmp/state-empty/.local/state/hercules/checks/$C/record.txt; a record exists at $hook_tmp/scratch-xdg/hercules/checks/$C/record.txt, but the hook reads records only from $hook_tmp/state-empty/.local/state/hercules/checks" "$hook_tmp/scratch_xdg.out"; then
+    pass "a record in a scratch XDG_STATE_HOME is refused and named"
+else
+    fail "a record in a scratch XDG_STATE_HOME is refused and named"
+fi
 [[ $r_pc != 0 ]] && grep -q "has check line 'check unit PENDING .*', expected ok" "$hook_tmp/pending_check.out" && pass "PENDING check line refused" || fail "PENDING check line refused"
 [[ $r_vf != 0 ]] && grep -q "ends with 'verdict FAIL', not 'verdict PASS'" "$hook_tmp/verdict_fail.out" && pass "FAIL verdict refused" || fail "FAIL verdict refused"
 [[ $r_vp != 0 ]] && grep -q "ends with 'verdict PENDING', not 'verdict PASS'" "$hook_tmp/verdict_pending.out" && pass "PENDING verdict refused" || fail "PENDING verdict refused"
-[[ $r_nr != 0 ]] && grep -qF "refused: no record for $C at $hook_tmp/state-empty/hercules/checks/$C/record.txt on this machine; run: bash hercules/checks/check.sh WORK $C <remote-head-sha>" "$hook_tmp/no_record.out" && pass "missing record names path and command" || fail "missing record names path and command"
-[[ $r_ex != 0 ]] && grep -qF "refused: no record for $C at $hook_tmp/state-empty/hercules/checks/$C/record.txt on this machine; run: bash hercules/checks/check.sh WORK $C $A" "$hook_tmp/existing.out" && pass "existing branch hint uses remote head" || fail "existing branch hint uses remote head"
+[[ $r_nr != 0 ]] && grep -qF "refused: no record for $C at $hook_tmp/state-empty/.local/state/hercules/checks/$C/record.txt on this machine; run: bash hercules/checks/check.sh WORK $C <remote-head-sha>" "$hook_tmp/no_record.out" && pass "missing record names path and command" || fail "missing record names path and command"
+[[ $r_ex != 0 ]] && grep -qF "refused: no record for $C at $hook_tmp/state-empty/.local/state/hercules/checks/$C/record.txt on this machine; run: bash hercules/checks/check.sh WORK $C $A" "$hook_tmp/existing.out" && pass "existing branch hint uses remote head" || fail "existing branch hint uses remote head"
 [[ $r_mc != 0 ]] && grep -q 'has no hercules/checks/check.sh; only commits that include the gate can be pushed' "$hook_tmp/missing_checker.out" && pass "missing checker refused without exit 127" || fail "missing checker refused without exit 127"
 [[ $r_st != 0 ]] && grep -qF "was tested against base $B, but refs/heads/main is now at $A; run: bash hercules/checks/check.sh WORK $C $A" "$hook_tmp/stale.out" && pass "stale base names record and command" || fail "stale base names record and command"
 [[ $r_del != 0 ]] && grep -q 'refused: deleting refs/heads/victim is not allowed; push a commit instead' "$hook_tmp/delete.out" && pass "deleting a ref refused" || fail "deleting a ref refused"
@@ -422,16 +459,16 @@ if find "$hook_tmp/tmppush" -name 'hercules-pre-push.*' | grep -q .; then fail "
 (
     cd "$repo" || exit 1
     printf 'refs/heads/victim %s refs/heads/victim %s\n' "$zero" "$C" |
-        XDG_STATE_HOME="$hook_tmp/state-empty" bash "$checker" --pre-push > "$hook_tmp/direct-delete.out" 2>&1
+        HOME="$hook_tmp/state-empty" bash "$checker" --pre-push > "$hook_tmp/direct-delete.out" 2>&1
     printf 'refs/heads/main %s refs/heads/main %s' "$C" "$zero" |
-        XDG_STATE_HOME="$hook_tmp/state-valid" bash "$checker" --pre-push > "$hook_tmp/direct-no-newline.out" 2>&1
+        HOME="$hook_tmp/state-valid" bash "$checker" --pre-push > "$hook_tmp/direct-no-newline.out" 2>&1
     tag_obj=$(git -C "$repo" rev-parse refs/tags/hook-annot)
     printf 'refs/tags/hook-annot %s refs/tags/hook-annot %s\n' "$tag_obj" "$zero" |
-        XDG_STATE_HOME="$hook_tmp/state-valid" bash "$checker" --pre-push > "$hook_tmp/direct-tag.out" 2>&1
+        HOME="$hook_tmp/state-valid" bash "$checker" --pre-push > "$hook_tmp/direct-tag.out" 2>&1
     printf 'refs/tags/alt-tag %s refs/tags/alt-tag %s\n' "$ALT" "$A" |
-        XDG_STATE_HOME="$hook_tmp/state-alt" bash "$checker" --pre-push > "$hook_tmp/direct-tag-base.out" 2>&1
+        HOME="$hook_tmp/state-alt" bash "$checker" --pre-push > "$hook_tmp/direct-tag-base.out" 2>&1
     printf 'refs/heads/main %s refs/heads/main %s\n' "$C" "$zero" |
-        XDG_STATE_HOME="$hook_tmp/state-equal_base" bash "$checker" --pre-push > "$hook_tmp/direct-equal-base.out" 2>&1
+        HOME="$hook_tmp/state-equal_base" bash "$checker" --pre-push > "$hook_tmp/direct-equal-base.out" 2>&1
 )
 grep -q 'refused: deleting refs/heads/victim is not allowed; push a commit instead' "$hook_tmp/direct-delete.out" && pass "direct checker refuses deletion" || fail "direct checker refuses deletion"
 grep -qF "push $C -> refs/heads/main: tested, record" "$hook_tmp/direct-no-newline.out" && pass "direct checker handles a last line without newline" || fail "direct checker handles a last line without newline"
@@ -2854,18 +2891,56 @@ else
     fail "session drafts are kept in memory"
 fi
 
-# W7.4a: the walks wait for the event each case asserts. A fixed sleep stays only where the window itself is the
-# assertion, marked «kept:» on its line or the line above; until()'s poll interval is the one other sleep.
+# W7.4a, ruling 213 (1): the walks wait for the event each case asserts. A fixed sleep stays only for one of two
+# reasons, named first in its «kept:» note on its line or the line above: «window» (nothing may happen in it) or
+# «no marker» (the precondition has nothing to wait for). «poll:» marks a bounded wait's interval or ceiling (ruling
+# 215); until()'s poll interval is the one other sleep.
 unmarked_sleeps() {
-    awk '/sleep\(|waitForTimeout\(/ && !/kept:/ && prev !~ /kept:/ && !/^ *await sleep\(100\);$/ && !/^const sleep =/ {print FILENAME ":" FNR ": " $0} {prev = $0}' "$@"
+    awk '/sleep\(|waitForTimeout\(/ && !/^ *await sleep\(100\);$/ && !/^const sleep =/ {
+            note = /kept:|poll:/ ? $0 : prev
+            if (note !~ /kept: (window|no marker):|poll:/) print FILENAME ":" FNR ": " $0
+        }
+        {prev = $0}' "$@"
 }
-printf 'await sleep(2500);\nawait page.waitForTimeout(13000);\n' > "$tmp/unmarked-sleep.mjs"
+printf '%s\n' 'await sleep(2500);' 'await page.waitForTimeout(13000);' 'await sleep(500); // kept: no end event' \
+    '// kept: the window matters' 'await sleep(900);' 'await sleep(1); // kept: window: ok' \
+    '// kept: no marker: ok' 'await sleep(2);' 'await sleep(3); // poll: ok' > "$tmp/unmarked-sleep.mjs"
 if [[ -z $(unmarked_sleeps "$root/hercules/agent/faults.mjs" "$root/hercules/agent/si6.mjs" "$root/hercules/agent/human.mjs") &&
-      $(unmarked_sleeps "$tmp/unmarked-sleep.mjs" | wc -l) == 2 ]]; then
-    pass "walks wait for events; every fixed sleep left is marked kept with its reason"
+      $(unmarked_sleeps "$tmp/unmarked-sleep.mjs" | cut -d: -f2 | paste -sd ' ') == '1 2 3 5' ]]; then
+    pass "walks wait for events; every fixed sleep left is kept for a named reason (window or no marker)"
 else
-    fail "walks wait for events; every fixed sleep left is marked kept with its reason"
-    unmarked_sleeps "$root/hercules/agent/faults.mjs" "$root/hercules/agent/si6.mjs" "$root/hercules/agent/human.mjs" | head -5
+    fail "walks wait for events; every fixed sleep left is kept for a named reason (window or no marker)"
+    unmarked_sleeps "$root/hercules/agent/faults.mjs" "$root/hercules/agent/si6.mjs" "$root/hercules/agent/human.mjs" "$tmp/unmarked-sleep.mjs" | head -8
+fi
+
+# Ruling 215 (2): SI-6 times the sibling's socket close that follows the sign-out click; a close before the click (an
+# editor reconnect) is ignored, and the replacement socket's close is the one timed.
+if output=$(node --input-type=module -e "
+const handlers = {};
+const sibling = { on: (event, handler) => { handlers[event] = handler; } };
+$(sed -n '/^  let opened = false;$/,/^  await sibling.goto/p' "$root/hercules/agent/si6.mjs" | sed '$d')
+const socket = () => {
+  const on = {};
+  return { url: () => 'ws://127.0.0.1/live/x', on: (event, handler) => { on[event] = handler; }, close: () => on.close() };
+};
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const first = socket();
+handlers.websocket(first);
+first.close();
+await pause(30);
+const second = socket();
+handlers.websocket(second);
+afterClick = Date.now();
+await pause(20);
+second.close();
+await closing;
+const closedIn = browserClosedAt - afterClick;
+console.log(opened && closedIn >= 15 && closedIn <= 1000 ? 'ok' : 'closedIn=' + closedIn);
+" 2>&1) && [[ $output == ok ]]; then
+    pass "SI-6 times the socket close after the sign-out click, not a reconnect before it"
+else
+    fail "SI-6 times the socket close after the sign-out click, not a reconnect before it"
+    printf '%s\n' "$output" | head -5
 fi
 
 # W7.4a: the lane schedule. compat starts with the API lane, before the host lane ends; the HERC-UNIT-001 retry waits
@@ -2906,6 +2981,8 @@ lint_diff_test() (
     printf 'a2\n' > keep.ts && git rm -q gone.ts && git mv move.ts moved.mjs && printf 'n\n' > new.tsx && printf 'e2\n' > notes.md
     git add -A && git commit -qm change
     sha=$(git rev-parse HEAD)
+    root=$repo rec=$tmp/lint-diff-rec
+    mkdir -p "$rec"
     pnpm=(stub_pnpm)
     stub_pnpm() { printf '%s\n' "$*" >> "$tmp/lint-diff.args"; }
     eval "$(sed -n '/^lint_diff() {$/,/^}$/p' "$checker")"
@@ -2921,6 +2998,65 @@ if [[ $lint_out == $'files=3\nfiles=0\nexec oxlint --deny-warnings -- keep.ts mo
 else
     fail "lint-diff lints added, changed and renamed files in BASE..SHA only"
     printf '%s\n' "$lint_out"
+fi
+
+# Ruling 215 (1): with the remote head as BASE, a merge or an ancestry-preserving rebase of upstream brings upstream's
+# files into BASE..SHA. lint-diff lints only files Hercules commits touched (commits not reachable from the upstream
+# remote or an upstream-* tag), so an upstream warning passes and a Hercules warning still fails. Without upstream
+# refs the merge lints the upstream file and fails (the control). Ruling 214 (2): the record names every lint config
+# changed in the range and every disable comment added to a linted file. The stub linter fails on a WARN marker.
+lint_history_test() (
+    local repo=$tmp/lint-history
+    git init -q -b main "$repo" && cd "$repo" || exit 1
+    git config user.email t@example.test && git config user.name t
+    printf 'export const a = 1;\n' > initial.ts && printf '{}\n' > .oxlintrc.json
+    git add -A && git commit -qm initial
+    initial=$(git rev-parse HEAD)
+    git switch -qc up
+    printf 'WARN\n// eslint-disable-next-line\n' > upstream.ts && git add -A && git commit -qm upstream
+    upstream=$(git rev-parse HEAD)
+    git switch -q main
+    printf 'export const c = 3;\n' > candidate.ts && git add -A && git commit -qm candidate
+    git branch candidate
+    git merge -q --no-ff up -m merge
+    merged=$(git rev-parse HEAD)
+    printf 'WARN\n' > hercules.ts && git add -A && git commit -qm hercules-warning
+    warned=$(git rev-parse HEAD)
+    git switch -q candidate && git rebase -q up
+    rebased=$(git rev-parse HEAD)
+    printf '{"rules": {}}\n' > .oxlintrc.json && mkdir pkg && printf '{}\n' > pkg/.oxlintrc.json
+    printf '// oxlint-disable-next-line no-unused-vars\nexport const c = 3;\n' > candidate.ts
+    git add -A && git commit -qm policy
+    policy=$(git rev-parse HEAD)
+    git switch -q --detach
+    git branch -qD up candidate
+    root=$repo rec=$tmp/lint-history-rec
+    mkdir -p "$rec"
+    pnpm=(stub_pnpm)
+    stub_pnpm() { shift 4; printf '%s\n' "$*"; ! grep -qs WARN -- "$@"; }
+    eval "$(sed -n '/^lint_diff() {$/,/^}$/p' "$checker")"
+    case_() { local rc=0; base=$2 sha=$3; git checkout -q --detach "$sha"; ( lint_diff ) > "$rec/$1.out" 2>&1 || rc=$?
+        printf '%s rc=%s %s policy=%s\n' "$1" "$rc" "$(tail -n1 "$rec/$1.out")" "$(cat "$rec/lint-policy.txt")"; }
+    case_ no-upstream-ref "$initial" "$merged"
+    git update-ref refs/remotes/upstream/main "$upstream"
+    case_ merge "$initial" "$merged"
+    case_ hercules-warning "$initial" "$warned"
+    git update-ref -d refs/remotes/upstream/main
+    git tag upstream-v9 "$upstream"
+    case_ rebase "$initial" "$rebased"
+    case_ policy "$initial" "$policy"
+)
+lint_history=$(lint_history_test 2>&1)
+expected_history='no-upstream-ref rc=1 candidate.ts upstream.ts policy=disable-comments=upstream.ts(1)
+merge rc=0 candidate.ts policy=
+hercules-warning rc=1 candidate.ts hercules.ts policy=
+rebase rc=0 candidate.ts policy=
+policy rc=0 candidate.ts policy=lint-config=.oxlintrc.json,pkg/.oxlintrc.json disable-comments=candidate.ts(1)'
+if [[ $lint_history == "$expected_history" ]]; then
+    pass "lint-diff passes an upstream merge or rebase, fails a Hercules warning and names lint policy changes"
+else
+    fail "lint-diff passes an upstream merge or rebase, fails a Hercules warning and names lint policy changes"
+    printf '%s\n' "$lint_history"
 fi
 
 # W7.4a, HERC-SEMGREP-001: the scan gives each rule 30 s per file, so host load cannot leave it unclean.

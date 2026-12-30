@@ -10,12 +10,18 @@
 # first use, and about 20 minutes per warm run.
 # PASS proves the exact SHA completed every check with the committed baseline; PENDING means missing evidence, never a pass.
 # Record: ~/.local/state/hercules/checks/<SHA>/record.txt on this machine only; another machine must run the gate there.
+# The pre-push hook reads records only from that folder; a run with XDG_STATE_HOME set writes evidence elsewhere.
 # To activate the hook once in a checkout without Husky's core.hooksPath, run
 # ln -s ../../.husky/pre-push .git/hooks/pre-push from the repository root.
 set -euo pipefail
 
 state=${XDG_STATE_HOME:-$HOME/.local/state}/hercules/checks
+# Every check the gate writes to a record; the pre-push hook requires each of them ok.
+checks=(trivy semgrep headers tests install format lint lint-diff types unit build i18n-sync i18n-scanner i18n-hardcoded ruff django-check migrations migration-guard baseline api compat)
 if [[ ${1:-} == --pre-push ]]; then
+    # The hook reads records only from the default state folder, so a record kept in a scratch XDG_STATE_HOME is not one.
+    other_state=$state
+    state=$HOME/.local/state/hercules/checks
     while read -r local_ref sha remote_ref remote_sha || [[ -n ${local_ref:-} ]]; do
         [[ -n ${local_ref:-} ]] || continue
         if [[ $sha =~ ^0+$ ]]; then
@@ -37,6 +43,10 @@ if [[ ${1:-} == --pre-push ]]; then
             hint='<remote-head-sha>'
         fi
         if [[ ! -r $record ]]; then
+            if [[ $other_state != "$state" && -e $other_state/$sha/record.txt ]]; then
+                echo "refused: no record for $sha at $record; a record exists at $other_state/$sha/record.txt, but the hook reads records only from $state; run the gate without XDG_STATE_HOME: bash hercules/checks/check.sh WORK $sha $hint" >&2
+                exit 1
+            fi
             echo "refused: no record for $sha at $record on this machine; run: bash hercules/checks/check.sh WORK $sha $hint" >&2
             exit 1
         fi
@@ -64,10 +74,12 @@ if [[ ${1:-} == --pre-push ]]; then
             echo "refused: record for $sha at $record has check line '$bad_check', expected ok; rerun the gate from that commit: bash hercules/checks/check.sh WORK $sha $hint" >&2
             exit 1
         fi
-        if ! grep -q '^check lint-diff ok ' "$record"; then
-            echo "refused: record for $sha at $record lacks a passing lint-diff check; rerun the gate from that commit: bash hercules/checks/check.sh WORK $sha $hint" >&2
-            exit 1
-        fi
+        for name in "${checks[@]}"; do
+            if ! grep -q "^check $name ok " "$record"; then
+                echo "refused: record for $sha at $record lacks a passing $name check; rerun the gate from that commit: bash hercules/checks/check.sh WORK $sha $hint" >&2
+                exit 1
+            fi
+        done
         base=$(sed -n 's/^base //p' "$record")
         if [[ $base == "$sha" ]]; then
             echo "refused: record for $sha at $record was tested against base $base equal to SHA; rerun the gate with the explicit base: bash hercules/checks/check.sh WORK $sha $hint" >&2
@@ -310,14 +322,46 @@ hardcoded() {
 }
 
 # The pre-commit hook lints staged files with oxlint --deny-warnings; a commit made with --no-verify skips it.
-# The gate applies the same rule to every file added, changed or renamed in BASE..SHA, so the record carries it.
+# The gate applies the same rule to every file added, changed or renamed in BASE..SHA by a Hercules commit, so the
+# record carries it. Commits reachable from the checkout's upstream remote or an upstream-* tag are Plane's: a merge
+# or rebase of upstream brings their files into the range with upstream's warnings. A merge commit counts for the
+# files it resolved (diff-tree --cc). The range's own lint policy applies, so lint-policy.txt names every lint config
+# changed in the range and every disable comment added to a linted file; the check's record line carries it.
 lint_diff() {
-    local files=()
-    mapfile -d '' files < <(git diff -z --name-only --diff-filter=ACMRT "$base" "$sha" -- \
+    local files=() linted=() commits=() touched=() commit path configs=() disables
+    local -A hercules=()
+    mapfile -t commits < <(git -C "$root" rev-list "$base..$sha" --not --remotes=upstream --tags='upstream-*')
+    wait "$!" || return
+    for commit in "${commits[@]}"; do
+        mapfile -d '' touched < <(git -C "$root" diff-tree -z -r --cc --no-commit-id --name-only "$commit")
+        wait "$!" || return
+        for path in "${touched[@]}"; do hercules[$path]=1; done
+    done
+    mapfile -d '' files < <(git -C "$root" diff -z --name-only --diff-filter=ACMRT "$base" "$sha" -- \
         '*.js' '*.jsx' '*.ts' '*.tsx' '*.cjs' '*.mjs' '*.cts' '*.mts')
     wait "$!" || return
-    printf 'files=%s\n' "${#files[@]}"
-    (( ${#files[@]} == 0 )) || "${pnpm[@]}" exec oxlint --deny-warnings -- "${files[@]}"
+    for path in "${files[@]}"; do
+        [[ -z ${hercules[$path]+x} ]] || linted+=("$path")
+    done
+    mapfile -d '' files < <(git -C "$root" diff -z --no-renames --name-only "$base" "$sha")
+    wait "$!" || return
+    for path in "${files[@]}"; do
+        case ${path##*/} in .oxlintrc.json|oxlint.config.*|.eslintignore) configs+=("$(printf '%q' "$path")") ;; esac
+    done
+    disables=
+    if (( ${#linted[@]} )); then
+        disables=$(git -C "$root" --literal-pathspecs diff -U0 --no-color "$base" "$sha" -- "${linted[@]}" | awk '
+            /^diff --git / {hunk = 0} /^\+\+\+ / {file = substr($0, 7)} /^@@/ {hunk = 1}
+            hunk && /^\+/ && /(oxlint|eslint)-disable/ {if (!(file in n)) order[++k] = file; n[file]++}
+            END {for (i = 1; i <= k; i++) printf "%s%s(%d)", (i > 1 ? "," : ""), order[i], n[order[i]]}') || return
+    fi
+    {
+        (( ${#configs[@]} == 0 )) || printf 'lint-config=%s' "$(IFS=,; printf '%s' "${configs[*]}")"
+        (( ${#configs[@]} == 0 )) || [[ -z $disables ]] || printf ' '
+        [[ -z $disables ]] || printf 'disable-comments=%s' "$disables"
+    } > "$rec/lint-policy.txt"
+    printf 'files=%s\n' "${#linted[@]}"
+    (( ${#linted[@]} == 0 )) || "${pnpm[@]}" exec oxlint --deny-warnings -- "${linted[@]}"
 }
 
 migration_guard() {
@@ -354,6 +398,9 @@ host_lane() {
         run format "turbo=$turbo_version" "" "${pnpm[@]}" turbo run check:format
         run lint "turbo=$turbo_version" "" "${pnpm[@]}" turbo run check:lint
         run lint-diff "oxlint=$("${pnpm[@]}" exec oxlint --version | awk '{print $NF}')" "base=$base" lint_diff
+        if [[ -s $rec/lint-policy.txt ]]; then
+            printf '%s %s\n' "$(<"$rec/lint-diff.status")" "$(<"$rec/lint-policy.txt")" > "$rec/lint-diff.status"
+        fi
         run types "turbo=$turbo_version" "" "${pnpm[@]}" turbo run check:types
         # HERC-UNIT-001: the @plane/blocks tests time out under image-build load, so unit starts once compat's images exist.
         until [[ -e $rec/compat-images.done ]]; do sleep 1; done
@@ -495,7 +542,6 @@ unit_retry
 wait "$compat_pid" || :
 compat_pid=
 
-checks=(trivy semgrep headers tests install format lint lint-diff types unit build i18n-sync i18n-scanner i18n-hardcoded ruff django-check migrations migration-guard baseline api compat)
 for name in "${checks[@]}"; do
     if [[ ! -s $rec/$name.status ]]; then
         status "$name" PENDING 0 "version=unavailable" "check did not finish"

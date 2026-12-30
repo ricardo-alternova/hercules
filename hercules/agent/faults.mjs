@@ -268,7 +268,8 @@ const bodyHas = async (p, s) =>
   ).includes(s);
 // W7.4a: a case waits for the event it asserts, never for a fixed delay. until() resolves as soon as check() is truthy
 // and after `bound` ms returns the last observation, so the assertion below still decides; a bound is a ceiling only.
-// A fixed sleep stays only where the assertion is that nothing happens in a window, marked «// kept:» with the reason.
+// A fixed sleep stays only for one of two reasons, named first in its «// kept:» note: «window» (the assertion is
+// that nothing happens in the window) or «no marker» (the precondition has no observable marker to wait for).
 async function until(check, bound) {
   const end = Date.now() + bound;
   for (;;) {
@@ -560,7 +561,7 @@ if (cases.includes("resume")) {
   await waitUnsaved(p);
   await background(p);
   await p.evaluate(() => window.dispatchEvent(new Event("online")));
-  await sleep(4000); // kept: the revalidation must not replace the text, and one that changes nothing has no end event
+  await sleep(4000); // kept: window: the revalidation must not replace the text, and one that changes nothing has no end event
   const kept = (await descText(p)).includes(M);
   mode.on = false;
   await background(p);
@@ -576,11 +577,11 @@ if (cases.includes("draftresume")) {
   await typeComment(p, M);
   await c.setOffline(true);
   await background(p);
-  await sleep(3000); // kept: the offline revalidation fails without an event; the window is the assertion
+  await sleep(3000); // kept: window: the offline revalidation fails without an event
   await c.setOffline(false);
   await p.evaluate(() => window.dispatchEvent(new Event("online")));
   await background(p);
-  await sleep(4000); // kept: the draft must survive the reconnect revalidation, which has no end event
+  await sleep(4000); // kept: window: the draft must survive the reconnect revalidation, which has no end event
   R.draftresume = {
     draftKept: (
       await comment(p)
@@ -855,7 +856,7 @@ if (cases.includes("livestore")) {
   await editors.nth(1).click();
   await b.keyboard.press("Control+End");
   await b.keyboard.insertText(" " + M);
-  await sleep(500); // kept: the live server must receive both edits before sign-out; the client marks no receipt
+  await sleep(500); // kept: no marker: the live server must receive both edits before sign-out; the client marks no receipt
   const page = async () => JSON.parse((await send(observer, base, "GET", pagePath)).body);
   const before = await page();
   R.livestore.beforeSignOut = {
@@ -1025,7 +1026,7 @@ if (cases.includes("composerswitch")) {
       .first()
       .click({ timeout: 10000 })
       .catch(() => {});
-    await sleep(2500); // kept: nothing marks that the peek finished switching to the named item
+    await sleep(2500); // kept: no marker: nothing shows that the peek finished switching to the named item
   };
   await peek("Atlas item 02");
   await peek("Atlas item 03");
@@ -1134,7 +1135,7 @@ async function expiredRevalidation(name, open) {
   const dialogShown = await dialog.isVisible().catch(() => false);
   await background(p);
   await p.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await sleep(3000); // kept: the revalidation must not swap the editor for «does not exist»; no end event
+  await sleep(3000); // kept: window: the revalidation must not swap the editor for «does not exist»; no end event
   R[name] = {
     dialogShown,
     notFoundShown: await bodyHas(p, "does not exist"),
@@ -1326,7 +1327,7 @@ if (cases.includes("updatenotice")) {
   const d = await ctx(OWNER),
     q = await openIssue(d);
   await typeComment(q, "UPDATENOTICECOMMENT" + stamp);
-  await sleep(500); // kept: the app must register the draft as unsent; no DOM marker shows it
+  await sleep(500); // kept: no marker: the app must register the draft as unsent; nothing in the DOM shows it
   await preload(q);
   await until(() => bodyHas(q, sentence), 5000);
   R.updatenotice = { withUnsaved, commentOnlyToast: await bodyHas(q, sentence) };
@@ -1425,7 +1426,7 @@ if (cases.includes("retry30")) {
   await waitUnsaved(p);
   const unsavedShown = await bodyHas(p, "Unsaved");
   mode.on = false;
-  await sleep(20000); // kept: the 30 s retry must not send early; the window is the assertion
+  await sleep(20000); // kept: window: the 30 s retry must not send early
   const notSavedBefore = (await count(issuePath, M)) === 0;
   await until(async () => (await count(issuePath, M)) > 0 && !(await bodyHas(p, "Unsaved")), 20000);
   R.retry30 = {
@@ -1458,7 +1459,7 @@ async function leaveUnsaved(name, open, leave, left) {
   const stayedOnCancel = prompts.length === 1 && !(await left(p)) && (await descText(p)).includes(M);
   const timeOrigin = await p.evaluate(() => performance.timeOrigin);
   await leave(p);
-  await sleep(2000); // kept: the retained save registers after the screen unmounts, unmarked; online must follow it
+  await sleep(2000); // kept: no marker: the retained save registers after the screen unmounts; online must follow it
   const leftOnLeave = prompts.length === 2 && (await left(p));
   const sameDocument = (await p.evaluate(() => performance.timeOrigin)) === timeOrigin;
   mode.on = false;
