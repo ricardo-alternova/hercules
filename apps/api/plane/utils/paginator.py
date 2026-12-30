@@ -159,24 +159,39 @@ class OffsetPaginator:
         if cursor.value != limit and cursor.is_prev:
             results = results[-(limit + 1) :]
 
-        # Select the page's ids first: the ordering and filters without the per-row annotations, so the
-        # annotation subqueries run for the page's rows only, not for every row before LIMIT.
-        page_ids = list(results.values_list("pk", flat=True))
-
         # "is not None": a queryset's truth value fetches every row
         total_count = self.total_count_queryset.count() if self.total_count_queryset is not None else queryset.count()
 
+        length = None
+        if self.key:
+            # Select the page's row ids first, with the row before the page: the ordering and filters without the
+            # per-row annotations, so the annotation subqueries run for the page's rows only.
+            ids = list(queryset[max(offset - 1, 0) : stop].values_list("pk", flat=True))
+            before, ids = (ids[:1], ids[1:]) if offset else ([], ids)
+            has_next = len(ids) > limit
+            page_ids = ids[:limit]
+            page_rows = queryset.filter(pk__in=page_ids)
+            # A many-valued filter gives an item one row per match, and the ids select exactly the page's rows only
+            # if none of its items has a row outside it. Sorted on the item's own fields, an item's rows are
+            # adjacent, so only the rows just before and after the page can be one. A sort across a relation can
+            # separate them, so there the selected rows are counted (fewer only if rows changed since the id query).
+            if "__" in self.key[0]:
+                exact = len(page_rows.values_list("pk", flat=True)) <= len(page_ids)
+            else:
+                exact = not page_ids or (before != page_ids[:1] and ids[limit : limit + 1] != page_ids[-1:])
+            if exact:
+                # The ordering is total, so the selected rows keep the page's order
+                results, length = page_rows, len(page_ids)
+            else:
+                results = results[:limit]
+        else:
+            has_next = queryset[offset:stop].values("id").count() > limit
+            results = results[:limit]
+
         # Adjust cursors based on the results for pagination
-        next_cursor = Cursor(limit, page + 1, False, len(page_ids) > limit)
+        next_cursor = Cursor(limit, page + 1, False, has_next)
         # If the page is greater than 0, then set the previous cursor
         prev_cursor = Cursor(limit, page - 1, True, page > 0)
-
-        if self.key:
-            # Annotate only the page. The ordering is total, so the page keeps the id query's order.
-            page_ids = page_ids[:limit]
-            results, length = queryset.filter(pk__in=page_ids), len(page_ids)
-        else:
-            results, length = results[:limit], None
 
         # Process the results
         if self.on_results:

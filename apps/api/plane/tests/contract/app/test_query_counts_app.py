@@ -12,10 +12,23 @@ from datetime import timedelta
 
 import pytest
 from django.db import connection
+from django.db.models import F
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from plane.db.models import Cycle, CycleIssue, FileAsset, Issue, Module, ModuleIssue, Project, ProjectMember
+from plane.db.models import (
+    Cycle,
+    CycleIssue,
+    FileAsset,
+    Issue,
+    IssueLabel,
+    Label,
+    Module,
+    ModuleIssue,
+    Project,
+    ProjectMember,
+)
+from plane.utils.paginator import Cursor, OffsetPaginator
 
 pytestmark = [pytest.mark.contract, pytest.mark.django_db]
 
@@ -166,3 +179,82 @@ def test_ungrouped_list_pages_ties_by_id(endpoint, project, session_client):
         seen += [row["id"] for row in response.json()["results"]]
     expected = sorted(str(pk) for pk in Issue.objects.filter(project=project[0]).values_list("pk", flat=True))
     assert seen == expected
+
+
+def label_items(project):
+    """Three cycle items in sort order, all labelled A and the second also B: a two-label filter gives it two rows."""
+    project, cycle, _ = project
+    a, b = (Label.objects.create(name=name, project=project, workspace=project.workspace) for name in "AB")
+    items = []
+    for n in range(3):
+        issue = Issue.objects.create(name=f"Item {n}", project=project, workspace=project.workspace)
+        Issue.objects.filter(pk=issue.pk).update(sort_order=1000 * (n + 1))
+        CycleIssue.objects.create(cycle=cycle, issue=issue, project=project, workspace=project.workspace)
+        for label in (a, b) if n == 1 else (a,):
+            IssueLabel.objects.create(issue=issue, label=label, project=project, workspace=project.workspace)
+        items.append(str(issue.id))
+    return items, f"{a.id},{b.id}"
+
+
+def test_cycle_list_with_two_labels_returns_the_sliced_rows(project, session_client):
+    items, labels = label_items(project)
+    pages = []
+    for page in range(2):
+        response = session_client.get(
+            lists(project)["cycle"],
+            {"order_by": "sort_order", "labels": labels, "per_page": 2, "cursor": f"2:{page}:0"},
+        )
+        assert response.status_code == 200, response.data
+        body = response.json()
+        assert body["count"] == len(body["results"]), body
+        pages.append([row["id"] for row in body["results"]])
+    # Stock's rows: the joined rows sliced two at a time, the second item once on each page
+    assert pages == [items[:2], items[1:]]
+
+
+def stock_pages(queryset, key, limit):
+    ordered = queryset.order_by(F(key).asc(nulls_last=True), "-created_at", "pk")
+    rows = [row.pk for row in ordered]
+    return [rows[offset : offset + limit] for offset in range(0, len(rows) + limit, limit)]
+
+
+def paged(queryset, key, limit, pages):
+    found = []
+    for page in range(pages):
+        result = OffsetPaginator(queryset, order_by=key).get_result(limit=limit, cursor=Cursor(limit, page, False))
+        rows = [row.pk for row in result.results]
+        assert len(result) == len(rows), (len(result), rows)
+        found.append(rows)
+    return found
+
+
+def test_page_rows_equal_stock_rows_when_items_have_several_rows(project):
+    project_obj, _, module = project
+    items, labels = label_items(project)
+    other = Module.objects.create(name="Beta", project=project_obj, workspace=project_obj.workspace)
+    for issue_id in items:
+        ModuleIssue.objects.create(
+            module=module, issue_id=issue_id, project=project_obj, workspace=project_obj.workspace
+        )
+    ModuleIssue.objects.create(module=other, issue_id=items[0], project=project_obj, workspace=project_obj.workspace)
+    cases = [
+        # a many-valued filter on a list that is not DISTINCT
+        (Issue.issue_objects.filter(project=project_obj, labels__in=labels.split(",")), "sort_order"),
+        # a DISTINCT list sorted on a many-valued key repeats an item's id
+        (Issue.issue_objects.filter(project=project_obj).distinct(), "issue_module__module__name"),
+    ]
+    for queryset, key in cases:
+        expected = stock_pages(queryset, key, 2)
+        assert paged(queryset, key, 2, len(expected)) == expected
+
+
+def test_v1_list_checks_the_next_page_with_a_count(project, api_key_client):
+    project_obj, _, _ = project
+    add_items(project, 3)
+    url = f"/api/v1/workspaces/{project_obj.workspace.slug}/projects/{project_obj.id}/work-items/"
+    with CaptureQueriesContext(connection) as captured:
+        response = api_key_client.get(url, {"per_page": 2})
+    assert response.status_code == 200, response.data
+    assert response.json()["next_page_results"] is True
+    # the next-page check counts the rows after the page instead of fetching their ids
+    assert [q["sql"] for q in captured.captured_queries if 'AS "pk"' in q["sql"]] == []

@@ -395,7 +395,7 @@ LIMIT_PARAMETER = OpenApiParameter(
     name="limit",
     type=OpenApiTypes.INT,
     location=OpenApiParameter.QUERY,
-    description="Maximum number of results to return",
+    description="Maximum number of results to return, at most 100",
     required=False,
     examples=[
         OpenApiExample(name="Default", value=10),
