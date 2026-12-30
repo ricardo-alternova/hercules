@@ -103,7 +103,7 @@ class IssueAttachmentEndpoint(BaseAPIView):
                 {"error": "You are not allowed to view this issue"},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        issue_attachments = FileAsset.objects.filter(
+        issue_attachments = FileAsset.objects.select_related("workspace").filter(
             issue_id=issue_id,
             entity_type=FileAsset.EntityTypeContext.ISSUE_ATTACHMENT,
             workspace__slug=slug,
@@ -265,7 +265,7 @@ class IssueAttachmentV2Endpoint(BaseAPIView):
             return HttpResponseRedirect(presigned_url)
 
         # Get all the attachments
-        issue_attachments = FileAsset.objects.filter(
+        issue_attachments = FileAsset.objects.select_related("workspace").filter(
             issue_id=issue_id,
             entity_type=FileAsset.EntityTypeContext.ISSUE_ATTACHMENT,
             workspace__slug=slug,

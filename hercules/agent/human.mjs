@@ -268,7 +268,11 @@ async function runExitWalk() {
     await item.reload({ waitUntil: "domcontentloaded" });
     await item.waitForFunction((dark) => {
       const root = document.documentElement;
-      const applied = root.dataset.theme === "custom" && root.style.getPropertyValue("--txt-on-color");
+      // measureContrast reads computed tokens; --bg-accent-primary resolves only once the brand palette is set
+      const applied =
+        root.dataset.theme === "custom" &&
+        root.style.getPropertyValue("--txt-on-color") &&
+        getComputedStyle(root).getPropertyValue("--bg-accent-primary").trim();
       return applied && (!dark || root.style.getPropertyValue("--txt-tertiary"));
     }, colors.darkPalette);
     await item.unroute("**/api/users/me/profile/");

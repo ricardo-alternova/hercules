@@ -178,7 +178,7 @@ class DynamicBaseSerializer(BaseSerializer):
 
                 if issue_id:
                     # Fetch related issue_attachments
-                    issue_attachments = FileAsset.objects.filter(
+                    issue_attachments = FileAsset.objects.select_related("workspace").filter(
                         issue_id=issue_id,
                         entity_type=FileAsset.EntityTypeContext.ISSUE_ATTACHMENT,
                         is_uploaded=True,

@@ -108,7 +108,7 @@ To ensure consistency throughout the source code, please keep these rules in min
 ## Submitting a pull request
 
 1. Branch off `main` and open your pull request against `main`.
-2. Before pushing, run `bash hercules/checks/check.sh WORK SHA BASE` with a scratch directory, the candidate commit, and the current remote head.
+2. Before pushing, run `bash hercules/checks/check.sh WORK SHA BASE` with a scratch directory, the candidate commit, and the current remote head. To gate an upstream integration (a merge or rebase of Plane), run it from a checkout that has the `upstream` remote, or first tag the upstream head `upstream-<version>`: the lint-diff check skips commits reachable from either, and without them it lints Plane's files.
 3. Hercules adds no migrations, so Plane v1.5.3 can keep running on the same database.
 4. New source files need the copyright header from `COPYRIGHT.txt` (see [COPYRIGHT_CHECK.md](./COPYRIGHT_CHECK.md)).
 5. Fill in the pull request template: description, type of change, screenshots for UI changes, and the test scenarios you ran.

@@ -2497,7 +2497,7 @@ class IssueSearchEndpoint(BaseAPIView):
             "project__identifier",
             "project_id",
             "workspace__slug",
-        )[: int(limit)]
+        )[: min(int(limit), 100)]
 
         return Response({"issues": issue_results}, status=status.HTTP_200_OK)
 

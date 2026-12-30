@@ -60,16 +60,18 @@ class Cursor:
 
 
 class CursorResult(Sequence):
-    def __init__(self, results, next, prev, hits=None, max_hits=None):
+    def __init__(self, results, next, prev, hits=None, max_hits=None, length=None):
         self.results = results
         self.next = next
         self.prev = prev
         self.hits = hits
         self.max_hits = max_hits
+        # A known page length spares evaluating the results queryset a second time
+        self.length = length
 
     def __len__(self):
         # Return the length of the results
-        return len(self.results)
+        return len(self.results) if self.length is None else self.length
 
     def __iter__(self):
         # Return the iterator of the results
@@ -137,6 +139,8 @@ class OffsetPaginator:
             queryset = queryset.order_by(
                 (F(*self.key).desc(nulls_last=True) if self.desc else F(*self.key).asc(nulls_last=True)),
                 "-created_at",
+                # A total order: rows tied on both keys keep one place, so pages neither repeat nor skip them
+                "pk",
             )
         # The current page
         page = cursor.offset
@@ -150,24 +154,29 @@ class OffsetPaginator:
             raise BadPaginationError("Pagination offset cannot be negative")
 
         results = queryset[offset:stop]
-        # Duplicate the queryset so it does not evaluate on any python ops
-        page_results = queryset[offset:stop].values("id")
 
         # Only slice from the end if we're going backwards (previous page)
         if cursor.value != limit and cursor.is_prev:
             results = results[-(limit + 1) :]
 
-        total_count = self.total_count_queryset.count() if self.total_count_queryset else queryset.count()
+        # Select the page's ids first: the ordering and filters without the per-row annotations, so the
+        # annotation subqueries run for the page's rows only, not for every row before LIMIT.
+        page_ids = list(results.values_list("pk", flat=True))
 
-        # Check if there are more results available after the current page
+        # "is not None": a queryset's truth value fetches every row
+        total_count = self.total_count_queryset.count() if self.total_count_queryset is not None else queryset.count()
 
         # Adjust cursors based on the results for pagination
-        next_cursor = Cursor(limit, page + 1, False, page_results.count() > limit)
+        next_cursor = Cursor(limit, page + 1, False, len(page_ids) > limit)
         # If the page is greater than 0, then set the previous cursor
         prev_cursor = Cursor(limit, page - 1, True, page > 0)
 
-        # Process the results
-        results = results[:limit]
+        if self.key:
+            # Annotate only the page. The ordering is total, so the page keeps the id query's order.
+            page_ids = page_ids[:limit]
+            results, length = queryset.filter(pk__in=page_ids), len(page_ids)
+        else:
+            results, length = results[:limit], None
 
         # Process the results
         if self.on_results:
@@ -186,6 +195,7 @@ class OffsetPaginator:
             prev=prev_cursor,
             hits=count,
             max_hits=max_hits,
+            length=length,
         )
 
     def process_results(self, results):
@@ -274,12 +284,15 @@ class GroupedOffsetPaginator(OffsetPaginator):
         # Add previous cursors
         prev_cursor = Cursor(limit, page - 1, True, page > 0)
 
-        # Count the queryset
-        count = queryset.count()
+        # Count the queryset: the distinct (row, row_number) pairs, without evaluating the per-row annotations
+        count = queryset.values("pk", "row_number").count()
+
+        # The page's length from its (row, row_number) pairs: "if results" fetched every annotated row
+        length = results.values("pk", "row_number").count()
 
         # Optionally, calculate the total count and max_hits if needed
         # This might require adjustments based on specific use cases
-        if results:
+        if length:
             max_hits = math.ceil(
                 queryset.values(self.group_by_field_name)
                 .annotate(count=Count("id", filter=self.count_filter, distinct=True))
@@ -294,6 +307,7 @@ class GroupedOffsetPaginator(OffsetPaginator):
             prev=prev_cursor,
             hits=count,
             max_hits=max_hits,
+            length=length,
         )
 
     def __get_total_queryset(self):
@@ -477,12 +491,15 @@ class SubGroupedOffsetPaginator(OffsetPaginator):
         # Add previous cursors
         prev_cursor = Cursor(limit, page - 1, True, page > 0)
 
-        # Count the queryset
-        count = queryset.count()
+        # Count the queryset: the distinct (row, row_number) pairs, without evaluating the per-row annotations
+        count = queryset.values("pk", "row_number").count()
+
+        # The page's length from its (row, row_number) pairs: "if results" fetched every annotated row
+        length = results.values("pk", "row_number").count()
 
         # Optionally, calculate the total count and max_hits if needed
         # This might require adjustments based on specific use cases
-        if results:
+        if length:
             max_hits = math.ceil(
                 queryset.values(self.group_by_field_name)
                 .annotate(count=Count("id", filter=self.count_filter, distinct=True))
@@ -497,6 +514,7 @@ class SubGroupedOffsetPaginator(OffsetPaginator):
             prev=prev_cursor,
             hits=count,
             max_hits=max_hits,
+            length=length,
         )
 
     def __get_group_total_queryset(self):

@@ -291,7 +291,8 @@ class SearchEndpoint(BaseAPIView):
         query = request.query_params.get("query", False)
         query_types = request.query_params.get("query_type", "user_mention").split(",")
         query_types = [qt.strip() for qt in query_types]
-        count = int(request.query_params.get("count", 5))
+        # Every result list is sliced by count; 100 matches the global search's cap
+        count = min(int(request.query_params.get("count", 5)), 100)
         project_id = request.query_params.get("project_id", None)
 
         response_data = {}
