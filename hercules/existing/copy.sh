@@ -310,6 +310,31 @@ check_bundle_hosts() {
     echo "SI-4 bundle hosts: web and admin bundles name no CDN host"
 }
 
+# W7.2: through the proxy, the web app's text files arrive compressed as the browser asks; a range, an image and
+# the API (Django's own gzip) are left as they were.
+check_compression() {
+    local base=$1 index entry css
+    headers() { curl --noproxy '*' -sS --max-time 10 -o /dev/null -D - "${@:2}" "$base$1" | tr -d '\r' | tr '[:upper:]' '[:lower:]'; }
+    index=$(curl --noproxy '*' -fsS --max-time 10 "$base/") || { echo "compression FAIL harness: no index at $base"; return 1; }
+    entry=$(grep -oE '/assets/entry\.client-[A-Za-z0-9_-]+\.js' <<< "$index" | head -1)
+    css=$(grep -oE '/assets/root-[A-Za-z0-9_-]+\.css' <<< "$index" | head -1)
+    [[ -n $entry && -n $css ]] || { echo "compression FAIL harness: index names no entry script or stylesheet"; return 1; }
+    grep -qx 'content-encoding: zstd' <<< "$(headers "$entry" -H 'Accept-Encoding: zstd, gzip')" ||
+        { echo "compression FAIL product: $entry is not served with zstd"; return 1; }
+    grep -qx 'content-encoding: gzip' <<< "$(headers "$entry" -H 'Accept-Encoding: gzip')" ||
+        { echo "compression FAIL product: $entry is not served with gzip to a gzip-only browser"; return 1; }
+    grep -qE '^content-encoding: (zstd|gzip)$' <<< "$(headers "$css" -H 'Accept-Encoding: zstd, gzip')" ||
+        { echo "compression FAIL product: $css is not compressed"; return 1; }
+    [[ $(headers "$entry" -H 'Accept-Encoding: zstd, gzip' -H 'Range: bytes=0-99') == *'http/1.1 206'*'content-range: bytes 0-99/'* &&
+        $(headers "$entry" -H 'Accept-Encoding: zstd, gzip' -H 'Range: bytes=0-99') != *content-encoding:* ]] ||
+        { echo "compression FAIL product: a range request for $entry is not a plain 206"; return 1; }
+    [[ $(headers /icons/icon-192x192.png -H 'Accept-Encoding: zstd, gzip') != *content-encoding:* ]] ||
+        { echo "compression FAIL product: an already-compressed image is compressed again"; return 1; }
+    [[ $(headers /api/instances/ -H 'Accept-Encoding: zstd, gzip') != *'content-encoding: zstd'* ]] ||
+        { echo "compression FAIL product: the API is compressed outside Django"; return 1; }
+    echo "compression: scripts and styles zstd or gzip as asked; ranges, images and the API unchanged"
+}
+
 si4_verdict() {
     local before=$1 after=$2 peer=$3 count=$4 planted real line port host from received
     planted=$(printf '%s\n' "CONNECT port=443 from=$peer host=telemetry.plane.so planted=yes" \

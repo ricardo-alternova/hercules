@@ -541,8 +541,9 @@ async function runExitWalk() {
   await pad.goto(itemURL, { waitUntil: "domcontentloaded" });
   const propertiesToggle = pad.getByRole("button", { name: "Properties", exact: true });
   await propertiesToggle.waitFor();
-  // the header toggle renders before the work item's panel
+  // the header toggle renders before the work item's panel, and the editor loads after the page (W7.2)
   await pad.locator("#work-item-properties").waitFor({ state: "attached" });
+  await pad.locator(".ProseMirror").first().waitFor();
   if (await pad.evaluate(propertiesOpen)) throw new Error("EXIT FAIL product: Properties is open on load at 768");
   await propertiesToggle.focus();
   await pad.keyboard.press("Enter");

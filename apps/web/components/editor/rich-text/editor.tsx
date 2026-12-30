@@ -4,13 +4,13 @@
  * See the LICENSE file for details.
  */
 
-import { forwardRef } from "react";
+import { forwardRef, Suspense } from "react";
 // plane imports
-import { RichTextEditorWithRef } from "@plane/editor";
 import type { EditorRefApi, IRichTextEditorProps, TFileHandler } from "@plane/editor";
 import type { MakeOptional, TSearchEntityRequestPayload, TSearchResponse } from "@plane/types";
 import { cn } from "@plane/utils";
 // components
+import { EditorLoading, RichTextEditorWithRef } from "@/components/editor/lazy-editor";
 import { WORK_ITEM_EMBED_HANDLER } from "@/components/editor/embeds/work-item/root";
 import { EditorMentionsRoot } from "@/components/editor/embeds/mentions";
 // hooks
@@ -73,35 +73,37 @@ export const RichTextEditor = forwardRef(function RichTextEditor(
   });
 
   return (
-    <RichTextEditorWithRef
-      ref={ref}
-      disabledExtensions={[...richTextEditorExtensions.disabled, ...(additionalDisabledExtensions ?? [])]}
-      editable={editable}
-      flaggedExtensions={richTextEditorExtensions.flagged}
-      fileHandler={getEditorFileHandlers({
-        projectId,
-        uploadFile: editable ? props.uploadFile : async () => "",
-        duplicateFile: editable ? props.duplicateFile : async () => "",
-        workspaceId,
-        workspaceSlug,
-      })}
-      getEditorMetaData={getEditorMetaData}
-      mentionHandler={{
-        searchCallback: async (query) => {
-          const res = await fetchMentions(query);
-          if (!res) throw new Error("Failed in fetching mentions");
-          return res;
-        },
-        renderComponent: EditorMentionsRoot,
-        getMentionedEntityDetails: (id) => ({
-          display_name: getUserDetails(id)?.display_name ?? "",
-        }),
-      }}
-      extendedEditorProps={{ embedHandler: WORK_ITEM_EMBED_HANDLER }}
-      editorProps={{ transformPastedHTML }}
-      {...rest}
-      containerClassName={cn("relative pb-3 pl-3", containerClassName)}
-    />
+    <Suspense fallback={<EditorLoading className={cn("relative pb-3 pl-3", containerClassName)} />}>
+      <RichTextEditorWithRef
+        ref={ref}
+        disabledExtensions={[...richTextEditorExtensions.disabled, ...(additionalDisabledExtensions ?? [])]}
+        editable={editable}
+        flaggedExtensions={richTextEditorExtensions.flagged}
+        fileHandler={getEditorFileHandlers({
+          projectId,
+          uploadFile: editable ? props.uploadFile : async () => "",
+          duplicateFile: editable ? props.duplicateFile : async () => "",
+          workspaceId,
+          workspaceSlug,
+        })}
+        getEditorMetaData={getEditorMetaData}
+        mentionHandler={{
+          searchCallback: async (query) => {
+            const res = await fetchMentions(query);
+            if (!res) throw new Error("Failed in fetching mentions");
+            return res;
+          },
+          renderComponent: EditorMentionsRoot,
+          getMentionedEntityDetails: (id) => ({
+            display_name: getUserDetails(id)?.display_name ?? "",
+          }),
+        }}
+        extendedEditorProps={{ embedHandler: WORK_ITEM_EMBED_HANDLER }}
+        editorProps={{ transformPastedHTML }}
+        {...rest}
+        containerClassName={cn("relative pb-3 pl-3", containerClassName)}
+      />
+    </Suspense>
   );
 });
 

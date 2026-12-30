@@ -245,7 +245,7 @@ if [[ $side == hercules ]] && ! $control_planted; then
     bash "$existing/switch.sh" "$state" hercules > "$work/switch-si4.txt" 2>&1
     api_ready
     { check_vendor_hosts hercules/{backend,web,admin,live}:"$HERCULES_TAG" &&
-        check_bundle_hosts hercules/{web,admin}:"$HERCULES_TAG" && run_si4; } > "$work/si4.txt" 2>&1 ||
+        check_bundle_hosts hercules/{web,admin}:"$HERCULES_TAG" && check_compression "$base" && run_si4; } > "$work/si4.txt" 2>&1 ||
         { cat "$work/si4.txt"; die "SI-4 FAIL; cause above, details in $work/si4.txt"; }
     cat "$work/si4.txt"
     # The fault walk writes synthetic text and attachments after the parity checkpoint.

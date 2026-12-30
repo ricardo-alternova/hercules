@@ -1,7 +1,8 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-  entry: ["src/index.ts", "src/lib.ts", "src/server.ts"],
+  // constants is its own entry so a toolbar can render without loading the editor (apps/web loads the editor lazily).
+  entry: { index: "src/index.ts", lib: "src/lib.ts", server: "src/server.ts", constants: "src/constants/common.ts" },
   format: ["esm"],
   dts: true,
   copy: ["src/styles"],

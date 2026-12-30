@@ -4,11 +4,17 @@
  * See the LICENSE file for details.
  */
 
-import React from "react";
+import React, { lazy, Suspense } from "react";
 // plane imports
-import { AreaChart } from "@plane/blocks/charts/area-chart";
+import { Loader } from "@plane/blocks/skeleton";
 import type { TChartData, TModuleCompletionChartDistribution } from "@plane/types";
 import { renderFormattedDateWithoutYear } from "@plane/utils";
+import { loadWhenOnline } from "@/lib/load-when-online";
+
+// recharts loads when a chart renders, not with the cycle route.
+const AreaChart = lazy(() =>
+  loadWhenOnline(() => import("@plane/blocks/charts/area-chart")).then((m) => ({ default: m.AreaChart }))
+);
 
 type Props = {
   distribution: TModuleCompletionChartDistribution;
@@ -24,8 +30,9 @@ function ProgressChart({ distribution, totalIssues, className = "", plotTitle = 
     ideal: totalIssues * (1 - index / (Object.keys(distribution ?? []).length - 1)),
   }));
 
-  return (
-    <div className={`flex w-full items-center justify-center ${className}`}>
+  const containerClassName = `flex w-full items-center justify-center ${className}`;
+  const chart = (
+    <div className={containerClassName}>
       <AreaChart
         data={chartData}
         areas={[
@@ -70,6 +77,17 @@ function ProgressChart({ distribution, totalIssues, className = "", plotTitle = 
         }}
       />
     </div>
+  );
+  return (
+    <Suspense
+      fallback={
+        <div className={containerClassName}>
+          <Loader.Item width="100%" height="370px" />
+        </div>
+      }
+    >
+      {chart}
+    </Suspense>
   );
 }
 

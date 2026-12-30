@@ -19,6 +19,11 @@
 		}
 	}
 
+	# Compress text responses (JS, CSS, HTML, JSON, SVG) with zstd or gzip, as the browser asks. Caddy's default
+	# types skip already-compressed files (fonts, images), and bodies under 512 bytes. Every file here is the same
+	# for every user, so a compressed size reveals nothing secret.
+	encode zstd gzip
+
 	# Security headers (HSTS is set at the TLS terminator)
 	header {
 		X-Frame-Options "DENY"

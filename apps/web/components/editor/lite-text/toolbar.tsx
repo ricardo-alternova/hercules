@@ -23,7 +23,7 @@ import {
 import { Tooltip, TooltipProvider } from "@makeplane/propel/components/tooltip";
 // constants
 import type { ToolbarMenuItem } from "@plane/editor";
-import { TOOLBAR_ITEMS } from "@plane/editor";
+import { TOOLBAR_ITEMS } from "@plane/editor/constants";
 // helpers
 
 type Props = {

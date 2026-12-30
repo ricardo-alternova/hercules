@@ -119,6 +119,14 @@ const expected = {
     reloadedAfterSave: true,
   },
   dialogtrap: { shortcuts: true, install: true, installFocusReturned: true, session: true },
+  peekoffline: { loadingOffline: true, editorsOnline: true, navigations: 0 },
+  editorchunk: {
+    lazyRequest: true,
+    reloads: 1,
+    boundary: true,
+    waitedForSave: true,
+    storedBeforeReload: true,
+  },
 };
 // W6.3 fault tests on a disposable copy: one case per research Q3 row plus the W6.3 cases.
 // Usage: PW_FILE=<password file> DB=<db container> node faults.mjs BASE case[,case]
@@ -167,6 +175,19 @@ async function guard(context) {
 }
 const waitForAuthBudget = (response) =>
   new Promise((resolve) => setTimeout(resolve, ((Number(response.headers()["retry-after"]) || 60) + 1) * 1000));
+async function submitSessionSignIn(page, submit) {
+  const [csrf] = await Promise.all([
+    page.waitForResponse((response) => new URL(response.url()).pathname === "/auth/get-csrf-token/", {
+      timeout: 10000,
+    }),
+    submit.click(),
+  ]);
+  if (csrf.status() === 429) {
+    // The synthetic sign-ins share the anonymous request budget.
+    await waitForAuthBudget(csrf);
+    await submit.click();
+  }
+}
 async function signIn(c, base, email) {
   let t = await c.request.get(base + "/auth/get-csrf-token/");
   if (t.status() === 429) {
@@ -664,23 +685,12 @@ if (cases.includes("expiry")) {
   };
   if (R.expiry.dialogShown) {
     const submit = dialog.getByRole("button", { name: "Sign in", exact: true });
-    const submitSignIn = async () => {
-      const [csrf] = await Promise.all([
-        p.waitForResponse((response) => response.url() === base + "/auth/get-csrf-token/", { timeout: 10000 }),
-        submit.click(),
-      ]);
-      if (csrf.status() === 429) {
-        // Fast synthetic sign-ins share the anonymous request budget. Retry when the server allows it.
-        await waitForAuthBudget(csrf);
-        await submit.click();
-      }
-    };
     await dialog.locator("#session-password").fill("incorrect synthetic password");
-    await submitSignIn();
+    await submitSessionSignIn(p, submit);
     await dialog.getByRole("alert").waitFor();
     R.expiry.invalidShown = await dialog.getByText("That email and password don't match.").isVisible();
     await dialog.locator("#session-password").fill(password);
-    await submitSignIn();
+    await submitSessionSignIn(p, submit);
     await dialog.waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
     await until(() => p.evaluate(() => !!document.activeElement?.closest(".ProseMirror")), 5000);
     await waitSaved(M);
@@ -1379,21 +1389,19 @@ if (cases.includes("offlinedialog")) {
   await c.clearCookies({ name: "session-id" });
   await typeDesc(p, M);
   const dialog = p.getByRole("dialog");
+  const submit = dialog.getByRole("button", { name: "Sign in", exact: true });
   await dialog.waitFor({ timeout: 10000 }).catch(() => {});
   await c.setOffline(true);
   await dialog
     .locator("#session-password")
     .fill(password, { timeout: 5000 })
     .catch(() => {});
-  await dialog
-    .getByRole("button", { name: "Sign in", exact: true })
-    .click({ timeout: 5000 })
-    .catch(() => {});
+  await submit.click({ timeout: 5000 }).catch(() => {});
   // The offline attempt has finished once its error shows and Sign in accepts a click again.
   await until(
     async () =>
       (await dialog.getByText("We couldn't reach the server. Your text is still here. Try again.").isVisible()) &&
-      (await dialog.getByRole("button", { name: "Sign in", exact: true }).isEnabled()),
+      (await submit.isEnabled()),
     10000
   );
   const offlineError = await dialog
@@ -1401,10 +1409,7 @@ if (cases.includes("offlinedialog")) {
     .isVisible()
     .catch(() => false);
   await c.setOffline(false);
-  await dialog
-    .getByRole("button", { name: "Sign in", exact: true })
-    .click({ timeout: 5000 })
-    .catch(() => {});
+  await submitSessionSignIn(p, submit);
   await dialog.waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
   await waitSaved(M);
   R.offlinedialog = {
@@ -1660,6 +1665,92 @@ if (cases.includes("dialogtrap")) {
     .catch(() => {});
   await until(() => q.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')), 5000);
   R.dialogtrap.session = await staysInside(q);
+  await c.close();
+}
+const openAtlasList = async (p) => {
+  await p.goto(`${base}/${WS}/projects/${P}/issues/`, { waitUntil: "networkidle" });
+  const row = p.getByText("Atlas item 01", { exact: true }).first();
+  await row.waitFor({ timeout: 15000 });
+  return row;
+};
+const editorChunk = (url) => /\/assets\/document-collaborative-events-[^/]+\.js$/.test(url.pathname);
+if (cases.includes("peekoffline")) {
+  const c = await ctx(OWNER, { width: 1440, height: 900 });
+  const p = await c.newPage();
+  const row = await openAtlasList(p);
+  let navigations = 0;
+  p.on("framenavigated", (frame) => {
+    if (frame === p.mainFrame()) navigations++;
+  });
+  await c.setOffline(true);
+  await row.click();
+  const loading = p.getByRole("status", { name: "Loading" });
+  const loadingOffline =
+    (await until(async () => (await loading.count()) === 2, 10000)) && (await p.locator(".ProseMirror").count()) === 0;
+  await c.setOffline(false);
+  const editorsOnline = await until(async () => (await p.locator(".ProseMirror:visible").count()) === 2, 15000);
+  R.peekoffline = { loadingOffline, editorsOnline, navigations };
+  await c.close();
+}
+if (cases.includes("editorchunk")) {
+  const c = await ctx(OWNER, { width: 1440, height: 900 });
+  const p = await c.newPage();
+  const row = await openAtlasList(p);
+  let reloads = 0;
+  let missing = 0;
+  p.on("load", () => reloads++);
+  await p.route(editorChunk, (route) => {
+    missing++;
+    return route.fulfill({ status: 404, body: "" });
+  });
+  await row.click();
+  await until(() => reloads > 0, 15000);
+  const lazyRequest = missing > 0;
+  let boundary = false;
+  if (reloads === 1) {
+    await row.click();
+    boundary = await until(
+      async () => missing > 1 && (await p.getByRole("button", { name: "Reload", exact: true }).isVisible()),
+      10000
+    );
+  }
+  await p.close();
+
+  const draft = await openIssue(c);
+  // Once the shared module is loaded, an editor uses it from memory. Ask for an obsolete
+  // editor asset to exercise a real 404 while the current editor still holds a draft.
+  const stale = base + "/assets/document-collaborative-events-obsolete.js";
+  const M = "EDITORSAVE" + stamp;
+  const mode = { on: true };
+  await failPatch(draft, mode);
+  await typeDesc(draft, M);
+  await waitUnsaved(draft);
+  let draftReloaded = false;
+  let saved = false;
+  let savedAtNavigation = false;
+  draft.on("response", (response) => {
+    const request = response.request();
+    if (response.ok() && request.method() === "PATCH" && request.postData()?.includes(M)) saved = true;
+  });
+  draft.on("request", (request) => {
+    if (!draftReloaded && request.isNavigationRequest() && request.frame() === draft.mainFrame()) {
+      draftReloaded = true;
+      savedAtNavigation = saved;
+    }
+  });
+  const [obsolete] = await Promise.all([
+    draft.waitForResponse(stale, { timeout: 10000 }),
+    draft.evaluate((url) => {
+      void import(url);
+    }, stale),
+  ]);
+  const notice = await until(() => statusHas(draft, "An update will load once your changes are saved."), 10000);
+  const waitedForSave = obsolete.status() === 404 && notice && !draftReloaded && (await descText(draft)).includes(M);
+  mode.on = false;
+  await draft.evaluate(() => window.dispatchEvent(new Event("online")));
+  await until(() => draftReloaded, 15000);
+  const storedBeforeReload = savedAtNavigation && (await count(issuePath, M)) > 0;
+  R.editorchunk = { lazyRequest, reloads, boundary, waitedForSave, storedBeforeReload };
   await c.close();
 }
 console.log(JSON.stringify(R, null, 2));

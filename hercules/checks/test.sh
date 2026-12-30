@@ -2513,6 +2513,49 @@ else
     fail "SI-4 accepts browser bundles without CDN hosts"
 fi
 
+# The stub answers like the proxy in front of the web Caddy; each case breaks one property the check requires.
+compression_test() (
+    source <(sed -n '/^check_compression() {/,/^}/p' "$root/hercules/existing/copy.sh")
+    curl() {
+        local url=${!#} encoding= status='200 OK'
+        [[ $* == *' -D '* ]] || { printf '<script type="module">import "/assets/entry.client-Ab1.js";</script><link href="/assets/root-Cd2.css">'; return; }
+        [[ $* == *'Accept-Encoding: gzip'* ]] && encoding=gzip
+        [[ $* == *'Accept-Encoding: zstd, gzip'* ]] && encoding=zstd
+        [[ $url == */api/* ]] && encoding=gzip
+        [[ $url == *.png ]] && encoding=
+        [[ $* == *'Range: '* ]] && { status='206 Partial Content'; encoding=; }
+        case $COMPRESSION_CASE:$url in
+            nozstd:*.js) [[ $encoding == zstd ]] && encoding=gzip ;;
+            nogzip:*.js) [[ $encoding == gzip ]] && encoding= ;;
+            nocss:*.css) encoding= ;;
+            range:*.js) [[ $status == 206* ]] && encoding=zstd ;;
+            image:*.png) encoding=zstd ;;
+            api:*/api/*) encoding=zstd ;;
+        esac
+        printf 'HTTP/1.1 %s\r\n' "$status"
+        [[ $status == 206* ]] && printf 'Content-Range: bytes 0-99/5000\r\n'
+        [[ -n $encoding ]] && printf 'Content-Encoding: %s\r\nVary: Accept-Encoding\r\n' "$encoding"
+        printf '\r\n'
+    }
+    check_compression http://localhost:1
+)
+compression_missed=
+for case in nozstd nogzip nocss range image api; do
+    if COMPRESSION_CASE=$case compression_test > "$tmp/compression-$case.txt"; then compression_missed+=" $case"; fi
+    grep -q '^compression FAIL product: ' "$tmp/compression-$case.txt" || compression_missed+=" $case(message)"
+done
+if [[ -z $compression_missed ]]; then
+    pass "the compression check rejects a missing encoding, an encoded range, a recompressed image and API compression outside Django"
+else
+    fail "the compression check rejects a missing encoding, an encoded range, a recompressed image and API compression outside Django (missed:$compression_missed)"
+fi
+if output=$(COMPRESSION_CASE= compression_test) &&
+    [[ $output == 'compression: scripts and styles zstd or gzip as asked; ranges, images and the API unchanged' ]]; then
+    pass "the compression check accepts the web app's encodings"
+else
+    fail "the compression check accepts the web app's encodings"
+fi
+
 if python3 - "$root" <<'PY_HINTS'
 import re
 import sys

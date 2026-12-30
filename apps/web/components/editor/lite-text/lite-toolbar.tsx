@@ -10,7 +10,7 @@ import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
 import { AttachOutline, TopArrowOutline } from "@makeplane/propel/icons";
 import type { ToolbarMenuItem } from "@plane/editor";
-import { IMAGE_ITEM } from "@plane/editor";
+import { IMAGE_ITEM } from "@plane/editor/constants";
 import { useTranslation } from "@plane/i18n";
 
 type LiteToolbarProps = {

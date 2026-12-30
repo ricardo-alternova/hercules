@@ -17,6 +17,7 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./dist/index.js",
+    "./constants": "./dist/constants.js",
     "./lib": "./dist/lib.js",
     "./server": "./dist/server.js",
     "./package.json": "./package.json",
