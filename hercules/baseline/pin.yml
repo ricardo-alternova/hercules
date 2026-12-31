@@ -31,3 +31,7 @@ services:
         host_ip: 127.0.0.1
         protocol: tcp
         mode: host
+networks:
+  default:
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"

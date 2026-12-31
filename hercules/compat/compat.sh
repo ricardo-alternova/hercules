@@ -254,6 +254,11 @@ if [[ $side == hercules ]] && ! $control_planted; then
             node "$work/browser/faults.mjs" "$base" > "$work/faults.txt" 2>&1 ||
             die "browser fault walk failed; inspect $work/faults.txt"
         cat "$work/faults.txt"
+        # The live server's conversion, PDF and image paths, which no walk reaches (production-only image).
+        COMPAT_PASSWORD=$(<"$state/password") python3 -I "$compat/live.py" "$base" "$targets" "$state/plane.env" \
+            "$(dc plane ps -q live)" > "$work/live.txt" 2>&1 ||
+            { cat "$work/live.txt"; die "LIVE FAIL; cause above, details in $work/live.txt"; }
+        cat "$work/live.txt"
     fi
     bash "$existing/switch.sh" "$state" stop > "$work/fence-si4.txt" 2>&1
 fi

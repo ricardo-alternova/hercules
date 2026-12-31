@@ -266,12 +266,30 @@ api_lane() (
         if [[ $key =~ ^[A-Z][A-Z0-9_]*$ ]]; then unset "$key"; fi
     done < deployments/cli/community/variables.env
     cp apps/api/.env.example apps/api/.env
+    # The test image builds from BuildKit's cache: a dead proxy (predefined proxy arguments keep the cache keys)
+    # stops any step that would download. The tests reach nothing outside the host.
     cat > "$work/api-egress.yml" <<'YML'
 services:
   api-tests:
+    build:
+      args:
+        HTTP_PROXY: http://127.0.0.1:1
+        http_proxy: http://127.0.0.1:1
+        HTTPS_PROXY: http://127.0.0.1:1
+        https_proxy: http://127.0.0.1:1
+        ALL_PROXY: http://127.0.0.1:1
+        all_proxy: http://127.0.0.1:1
+        NO_PROXY: ""
+        no_proxy: ""
+    environment:
+      UV_OFFLINE: "1"
     extra_hosts:
       - "telemetry.plane.so:127.0.0.1"
       - "api.github.com:127.0.0.1"
+networks:
+  test_env:
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
 YML
     project=hercules-check-${sha:0:12}
     compose=(docker compose -p "$project" -f docker-compose-test.yml -f "$work/api-egress.yml")
@@ -280,7 +298,7 @@ YML
         local result=0
         "${compose[@]}" down -v --remove-orphans || result=1
         if docker image inspect "$image" >/dev/null 2>&1; then
-            docker run --rm --network none -v "$api/apps/api:/code" --entrypoint chown \
+            docker run --rm --pull never --network none --mount "type=bind,src=$api/apps/api,dst=/code" --entrypoint chown \
                 "$image" -R "$(id -u):$(id -g)" /code || result=1
             docker image rm "$image" || result=1
         fi
@@ -449,7 +467,7 @@ compat_build_and_run() {
     HERCULES_TAG=${sha:0:12} bash hercules/compat/compat.sh "$work/compat" hercules || result=$?
     # The work tree is disposable; keep the results with the record, also after a failure.
     mkdir -p "$rec/compat"
-    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt compare-parity.txt; do
+    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt live.txt compare-parity.txt; do
         if [[ -f $work/compat/$name ]]; then cp -- "$work/compat/$name" "$rec/compat/$name"; fi
     done
     (( result == 0 )) || return "$result"
@@ -457,7 +475,8 @@ compat_build_and_run() {
         grep -qE '^AGENT PASS ' "$rec/compat/compare-agent.txt" &&
         grep -qE '^MCP PASS ' "$rec/compat/mcp.txt" &&
         grep -qE '^EXIT PASS ' "$rec/compat/exit.txt" &&
-        grep -qE '^SI-4 PASS: ' "$rec/compat/si4.txt"
+        grep -qE '^SI-4 PASS: ' "$rec/compat/si4.txt" &&
+        grep -qE '^LIVE PASS ' "$rec/compat/live.txt"
 }
 
 compat_doc_only() {
@@ -494,7 +513,7 @@ compat_lane() {
         status compat PENDING 0 "$version" "kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify"
     else
         rm -f -- "$diff_error"
-        run compat "$version" "SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test and SI-4 collector; details in $rec/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt, compare-parity.txt); run output in compat.log" compat_build_and_run
+        run compat "$version" "SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test, SI-4 collector and live checks; details in $rec/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt, live.txt, compare-parity.txt); run output in compat.log" compat_build_and_run
     fi
 }
 

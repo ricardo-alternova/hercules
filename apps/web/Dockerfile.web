@@ -1,5 +1,4 @@
-# syntax=docker/dockerfile:1.7
-FROM node:22-alpine AS base
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS base
 
 # Setup pnpm package manager with corepack and configure global bin directory for caching
 ENV PNPM_HOME="/pnpm"
@@ -29,6 +28,10 @@ RUN turbo prune --scope=web --docker
 # STAGE 2: Install dependencies & build the project
 # *****************************************************************************
 # Add lockfile and package.json's of isolated subworkspace
+# The lockfile's offline verification record. hercules/existing/build.sh passes the gate cache's copy as this
+# context; a plain build gets this empty stage and pnpm verifies the lockfile against the registry.
+FROM scratch AS pnpm-verified
+
 FROM base AS installer
 
 RUN apk add --no-cache libc6-compat
@@ -45,8 +48,9 @@ COPY --from=builder /app/out/full/ .
 COPY turbo.json turbo.json
 
 # Fetch dependencies to cache store, then install offline with dev deps
+COPY --from=pnpm-verified . /root/.cache/pnpm/
 RUN --mount=type=cache,id=corepack,target=/corepack --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch --store-dir=/pnpm/store
-RUN --mount=type=cache,id=corepack,target=/corepack --mount=type=cache,id=pnpm-store,target=/pnpm/store CI=true pnpm install --offline --frozen-lockfile --store-dir=/pnpm/store
+RUN --network=none --mount=type=cache,id=corepack,target=/corepack --mount=type=cache,id=pnpm-store,target=/pnpm/store CI=true pnpm install --offline --frozen-lockfile --store-dir=/pnpm/store
 
 ARG VITE_API_BASE_URL=""
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
@@ -70,12 +74,16 @@ ENV VITE_WEB_BASE_URL=$VITE_WEB_BASE_URL
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN --mount=type=cache,id=corepack,target=/corepack pnpm turbo run build --filter=web
+RUN --network=none --mount=type=cache,id=corepack,target=/corepack pnpm turbo run build --filter=web
+
+# build.sh --refresh exports the record pnpm wrote after verifying this pruned lockfile online.
+FROM scratch AS pnpm-record
+COPY --from=installer /app/pnpm-lock.yaml /root/.cache/pnpm/lockfile-verified.jsonl /
 
 # *****************************************************************************
 # STAGE 3: Serve with Caddy
 # *****************************************************************************
-FROM caddy:2.11.7-builder-alpine AS caddy-builder
+FROM caddy:2.11.7-builder-alpine@sha256:95a5e7e2692b5eb9545aadc5b90a39f6f509bee59c9508a493f83ee902eaef63 AS caddy-builder
 
 RUN XCADDY_SKIP_CLEANUP=1 xcaddy build \
     --with github.com/mholt/caddy-ratelimit
@@ -109,7 +117,7 @@ RUN go version -m /usr/bin/caddy | grep -qE 'google\.golang\.org/grpc[[:space:]]
 RUN go version -m /usr/bin/caddy | grep -qE 'github\.com/klauspost/compress[[:space:]]v1\.20\.2[[:space:]]' \
     || { echo "caddy was not built against compress v1.20.2 -- check the go get floors" >&2; exit 1; }
 
-FROM caddy:2.11.4-alpine AS production
+FROM caddy:2.11.4-alpine@sha256:6aeddd44c3078b0f9a35206472a11420648a79c184603ef95957d0a20044cb2b AS production
 
 # curl is required by the HEALTHCHECK below and is not present in the base image.
 # OS security updates too: --available forces reinstall from the current repos;

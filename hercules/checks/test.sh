@@ -657,7 +657,7 @@ compat_test() (
         [[ $out == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
         echo fixture > "$home/.local/state/hercules/fixture/$name"
     done
-    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test and SI-4 collector; details in /r/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt, compare-parity.txt); run output in compat.log" ]] || return 1
+    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test, SI-4 collector and live checks; details in /r/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt, live.txt, compare-parity.txt); run output in compat.log" ]] || return 1
     diff_status=1 git_stderr="simulated git error"
     out=$(compat_lane)
     [[ $out == *'compat FAIL '*"could not determine changed paths: git diff base..sha failed (simulated git error); run: git diff --name-only base sha" ]]
@@ -679,6 +679,7 @@ compat_build_test() (
                 printf '%s\n' "$MCP_RESULT" > "$work/compat/mcp.txt"
                 printf '%s\n' "$EXIT_RESULT" > "$work/compat/exit.txt"
                 printf '%s\n' "$SI4_RESULT" > "$work/compat/si4.txt"
+                printf '%s\n' "$LIVE_RESULT" > "$work/compat/live.txt"
                 printf '%s\n' 'parity PASS' > "$work/compat/compare-parity.txt"
                 ! ${compat_failed:-false}
                 ;;
@@ -691,9 +692,10 @@ compat_build_test() (
     MCP_RESULT='MCP PASS (10 cases)'
     EXIT_RESULT='EXIT PASS (synthetic, 12 steps)'
     SI4_RESULT='SI-4 PASS: telemetry on, 10 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2'
+    LIVE_RESULT='LIVE PASS (9 of 9 checks)'
     compat_build_and_run || return 1
     [[ -e $rec/compat-images.done ]] || return 1
-    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt compare-parity.txt; do
+    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt live.txt compare-parity.txt; do
         cmp -s "$work/compat/$name" "$rec/compat/$name" || return 1
     done
     rm -r "$work/compat" "$rec/compat"
@@ -714,9 +716,12 @@ compat_build_test() (
     if compat_build_and_run; then return 1; fi
     EXIT_RESULT='EXIT PASS (synthetic, 12 steps)'
     SI4_RESULT=''
+    if compat_build_and_run; then return 1; fi
+    SI4_RESULT='SI-4 PASS: telemetry on, 10 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2'
+    LIVE_RESULT='LIVE FAIL (8 of 9 checks)'
     ! compat_build_and_run
 )
-if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP, EXIT and SI-4 PASS and keeps them and the parity comparison with the record"; else fail "compat_build_and_run requires SI-1, AGENT, MCP, EXIT and SI-4 PASS and keeps them and the parity comparison with the record"; fi
+if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP, EXIT, SI-4 and LIVE PASS and keeps them and the parity comparison with the record"; else fail "compat_build_and_run requires SI-1, AGENT, MCP, EXIT, SI-4 and LIVE PASS and keeps them and the parity comparison with the record"; fi
 
 exit_flow=$root/hercules/agent/exit_flow.py
 if output=$(python3 -I "$exit_flow" http://example.test:8488 2>&1) ||
@@ -2653,7 +2658,7 @@ corepack_cache_test() {
 corepack_dir=$tmp/corepack
 mkdir -p "$corepack_dir/apps/web" "$corepack_dir/apps/admin" "$corepack_dir/apps/live"
 for file in apps/web/Dockerfile.web apps/admin/Dockerfile.admin apps/live/Dockerfile.live; do
-    sed 's|RUN --mount=type=cache,id=corepack,target=/corepack pnpm turbo|RUN pnpm turbo|' "$root/$file" > "$corepack_dir/$file"
+    sed 's|--mount=type=cache,id=corepack,target=/corepack pnpm turbo|pnpm turbo|' "$root/$file" > "$corepack_dir/$file"
 done
 if corepack_cache_test "$root" && ! corepack_cache_test "$corepack_dir"; then
     pass "image Dockerfiles cache Corepack's pnpm on every pnpm RUN"
@@ -3112,6 +3117,112 @@ if grep -Eq -- '--timeout 30 --severity ERROR' "$checker"; then
     pass "semgrep allows each rule 30 s per file"
 else
     fail "semgrep allows each rule 30 s per file"
+fi
+
+
+# W7.4b: the repository's build path is offline. build.sh gives every build a dead proxy (predefined proxy arguments
+# keep BuildKit's cache keys) and web, admin and live the gate cache's lockfile verification records; --refresh is the
+# one networked build and exports new records; a failed offline build names --refresh.
+offline_build_test() (
+    local dir=$tmp/offline-build sha calls name
+    mkdir -p "$dir/bin" "$dir/cache/hercules-check/pnpm-verified/"{web,admin,live}
+    for name in web admin live; do
+        printf '{}\n' > "$dir/cache/hercules-check/pnpm-verified/$name/lockfile-verified.jsonl"
+    done
+    sha=$(git -C "$root" rev-parse HEAD)
+    cat > "$dir/bin/docker" <<'FAKE'
+#!/usr/bin/env bash
+if [[ $1 == image ]]; then echo "sha256:fake $FAKE_SHA"; exit 0; fi
+printf '%s\n' "$*" >> "$FAKE_LOG"
+[[ -z ${FAKE_FAIL:-} || " $* " != *" -t hercules/$FAKE_FAIL:"* ]]
+FAKE
+    chmod +x "$dir/bin/docker"
+    export FAKE_SHA=$sha FAKE_LOG=$dir/calls.txt XDG_CACHE_HOME=$dir/cache PATH=$dir/bin:$PATH
+    bash "$root/hercules/existing/build.sh" HEAD "$dir/out1" > "$dir/out1.log" 2>&1 || return 1
+    calls=$(<"$dir/calls.txt")
+    [[ $(grep -c '^build ' <<< "$calls") == 5 ]] || return 1
+    while IFS= read -r line; do
+        for arg in HTTP_PROXY http_proxy HTTPS_PROXY https_proxy ALL_PROXY all_proxy; do
+            [[ $line == *"--build-arg $arg=http://127.0.0.1:1 "* ]] || return 1
+        done
+        [[ $line == *'--build-arg NO_PROXY= --build-arg no_proxy= '* && $line != *--network* ]] || return 1
+    done <<< "$calls"
+    for name in web admin live; do
+        grep -q -- "--build-context pnpm-verified=$dir/cache/hercules-check/pnpm-verified/$name .* -t hercules/$name:" <<< "$calls" || return 1
+    done
+    ! grep -E -- '-t hercules/(backend|proxy):' <<< "$calls" | grep -q pnpm-verified || return 1
+    : > "$dir/calls.txt"
+    bash "$root/hercules/existing/build.sh" --refresh HEAD "$dir/out2" > "$dir/out2.log" 2>&1 || return 1
+    calls=$(<"$dir/calls.txt")
+    ! grep -q 127.0.0.1:1 <<< "$calls" || return 1
+    [[ $(grep -c -- "--target pnpm-record --output type=local,dest=$dir/cache/hercules-check/pnpm-verified/" <<< "$calls") == 3 ]] || return 1
+    : > "$dir/calls.txt"
+    ! FAKE_FAIL=live bash "$root/hercules/existing/build.sh" HEAD "$dir/out3" > "$dir/out3.log" 2>&1 || return 1
+    grep -q "error: the live image needs something BuildKit has not cached (log: $dir/out3/build-live.log).*build.sh --refresh" "$dir/out3.log" || return 1
+    : > "$dir/cache/hercules-check/pnpm-verified/live/lockfile-verified.jsonl"
+    : > "$dir/calls.txt"
+    ! bash "$root/hercules/existing/build.sh" HEAD "$dir/out4" > "$dir/out4.log" 2>&1 || return 1
+    grep -q "build-live.log).*build.sh --refresh" "$dir/out4.log" || return 1
+    grep -q "missing lockfile verification record" "$dir/out4/build-live.log" || return 1
+    ! grep -q -- '-t hercules/live:' "$dir/calls.txt"
+)
+if offline_build_test; then
+    pass "build.sh builds through a dead proxy with the cached verification records, refreshes only on request and names --refresh on failure"
+else
+    fail "build.sh builds through a dead proxy with the cached verification records, refreshes only on request and names --refresh on failure"
+fi
+
+# W7.4b: base images resolve without the registry (digest pins, no remote Dockerfile frontend); the package install
+# and build steps never reach the network. The offline backend wrapper supplies the existing runtime bash layer.
+dockerfile_offline_test() {
+    local file line
+    for file in apps/api/Dockerfile.api apps/api/Dockerfile.dev apps/proxy/Dockerfile.ce apps/web/Dockerfile.web \
+        apps/admin/Dockerfile.admin apps/live/Dockerfile.live; do
+        ! grep -q '^# syntax=' "$1/$file" || return 1
+        while read -r _ ref _; do
+            [[ $ref == *@sha256:* || $ref == scratch ]] || grep -Eq "^FROM .* AS $ref\$" "$1/$file" || return 1
+        done < <(grep '^FROM ' "$1/$file")
+        while IFS= read -r line; do
+            [[ $line == 'RUN --network=none '* ]] || return 1
+        done < <(grep -E '^RUN .*pnpm (install|turbo)' "$1/$file")
+    done
+    # Keep the existing runtime bash layer until the earlier package layer can be cached.
+    local package_steps
+    package_steps=$(sed -n '/^COPY plane /,$p' "$1/apps/api/Dockerfile.api" | grep -F 'apk ' || :)
+    [[ $package_steps == 'RUN apk --no-cache add "bash~=5.3"' ]]
+}
+offline_dir=$tmp/dockerfile-offline
+for case in tag network apk; do
+    mkdir -p "$offline_dir/$case"
+    git -C "$root" archive HEAD apps/api apps/proxy apps/web/Dockerfile.web apps/admin/Dockerfile.admin \
+        apps/live/Dockerfile.live | tar -x -C "$offline_dir/$case"
+done
+sed -i 's|^FROM python:3.12.12-alpine@sha256:[0-9a-f]*|FROM python:3.12.12-alpine|' "$offline_dir/tag/apps/api/Dockerfile.api"
+sed -i 's|^RUN --network=none \(.*pnpm turbo\)|RUN \1|' "$offline_dir/network/apps/live/Dockerfile.live"
+printf 'RUN apk add --no-cache curl\n' >> "$offline_dir/apk/apps/api/Dockerfile.api"
+if dockerfile_offline_test "$root" && ! dockerfile_offline_test "$offline_dir/tag" &&
+    ! dockerfile_offline_test "$offline_dir/network" && ! dockerfile_offline_test "$offline_dir/apk"; then
+    pass "image Dockerfiles pin base images by digest, keep package steps off the network and retain the backend's cached bash layer"
+else
+    fail "image Dockerfiles pin base images by digest, keep package steps off the network and retain the backend's cached bash layer"
+fi
+
+# W7.4b: the live image ships production dependencies only.
+if grep -q 'pnpm install --offline --frozen-lockfile --prod --ignore-scripts --config.modules-cache-max-age=0' "$root/apps/live/Dockerfile.live"; then
+    pass "the live image relinks production dependencies only"
+else
+    fail "the live image relinks production dependencies only"
+fi
+
+# W7.4b: the gate's API test image builds through the dead proxy with uv offline, and the API and baseline stacks
+# run with masquerade off.
+api_overlay=$(sed -n "/cat > \"\$work\/api-egress.yml\" <<'YML'/,/^YML/p" "$checker")
+if grep -q 'HTTPS_PROXY: http://127.0.0.1:1' <<< "$api_overlay" && grep -q 'UV_OFFLINE: "1"' <<< "$api_overlay" &&
+    grep -q 'enable_ip_masquerade: "false"' <<< "$api_overlay" &&
+    grep -q 'com.docker.network.bridge.enable_ip_masquerade: "false"' "$root/hercules/baseline/pin.yml"; then
+    pass "API test image and stacks stay offline"
+else
+    fail "API test image and stacks stay offline"
 fi
 
 exit $result
