@@ -1,9 +1,11 @@
 // Copyright (c) 2026 the Hercules contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 /* global expect, test */
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { LIBRARIES, checkRouteChunks } from "./check-route-chunks.mjs";
 
 // A build with a list route under a layout, a page route and a profile route; the arguments decide what the list
@@ -67,4 +69,18 @@ test("a layout that preloads the editor fails for the list route under it", () =
   expect(problems).toContainEqual(
     expect.stringMatching(/issues\/\(list\)\/page preloads editor \(\/assets\/editor\.js\)/)
   );
+});
+
+test("run as a script from a path with a space or through a symlink, the check still runs and fails a bad build", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "route-chunks-"));
+  const spaced = path.join(root, "sp ace");
+  mkdirSync(spaced);
+  copyFileSync(fileURLToPath(new URL("./check-route-chunks.mjs", import.meta.url)), path.join(spaced, "check.mjs"));
+  symlinkSync(spaced, path.join(root, "link"));
+  const listPreloadsEditor = build(["/assets/editor.js"]);
+  for (const script of [path.join(spaced, "check.mjs"), path.join(root, "link", "check.mjs")]) {
+    const run = spawnSync(process.execPath, [script, listPreloadsEditor], { encoding: "utf8" });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toMatch(/issues\/\(list\)\/page preloads editor/);
+  }
 });

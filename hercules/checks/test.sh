@@ -2513,12 +2513,13 @@ else
     fail "SI-4 accepts browser bundles without CDN hosts"
 fi
 
-# The stub answers like the proxy in front of the web Caddy; each case breaks one property the check requires.
+# The stub answers like the proxy in front of the web and admin Caddies; each case breaks one property the check requires.
 compression_test() (
     source <(sed -n '/^check_compression() {/,/^}/p' "$root/hercules/existing/copy.sh")
     curl() {
-        local url=${!#} encoding= status='200 OK'
-        [[ $* == *' -D '* ]] || { printf '<script type="module">import "/assets/entry.client-Ab1.js";</script><link href="/assets/root-Cd2.css">'; return; }
+        local url=${!#} encoding= status='200 OK' prefix=
+        [[ $url == */god-mode/* ]] && prefix=/god-mode
+        [[ $* == *' -D '* ]] || { printf '<script type="module">import "%s/assets/entry.client-Ab1.js";</script><link href="%s/assets/root-Cd2.css">' "$prefix" "$prefix"; return; }
         [[ $* == *'Accept-Encoding: gzip'* ]] && encoding=gzip
         [[ $* == *'Accept-Encoding: zstd, gzip'* ]] && encoding=zstd
         [[ $url == */api/* ]] && encoding=gzip
@@ -2531,6 +2532,10 @@ compression_test() (
             range:*.js) [[ $status == 206* ]] && encoding=zstd ;;
             image:*.png) encoding=zstd ;;
             api:*/api/*) encoding=zstd ;;
+            admin:*/god-mode/assets/*) encoding= ;;
+            image404:*.png) status='404 Not Found' ;;
+            api502:*/api/*) status='502 Bad Gateway' encoding= ;;
+            js404:*/assets/entry*) status='404 Not Found' ;;
         esac
         printf 'HTTP/1.1 %s\r\n' "$status"
         [[ $status == 206* ]] && printf 'Content-Range: bytes 0-99/5000\r\n'
@@ -2540,20 +2545,20 @@ compression_test() (
     check_compression http://localhost:1
 )
 compression_missed=
-for case in nozstd nogzip nocss range image api; do
+for case in nozstd nogzip nocss range image api admin image404 api502 js404; do
     if COMPRESSION_CASE=$case compression_test > "$tmp/compression-$case.txt"; then compression_missed+=" $case"; fi
     grep -q '^compression FAIL product: ' "$tmp/compression-$case.txt" || compression_missed+=" $case(message)"
 done
 if [[ -z $compression_missed ]]; then
-    pass "the compression check rejects a missing encoding, an encoded range, a recompressed image and API compression outside Django"
+    pass "the compression check rejects a missing encoding on web or admin, an encoded range, a recompressed image, API compression outside Django and a 404 or 502 answer"
 else
-    fail "the compression check rejects a missing encoding, an encoded range, a recompressed image and API compression outside Django (missed:$compression_missed)"
+    fail "the compression check rejects a missing encoding on web or admin, an encoded range, a recompressed image, API compression outside Django and a 404 or 502 answer (missed:$compression_missed)"
 fi
 if output=$(COMPRESSION_CASE= compression_test) &&
-    [[ $output == 'compression: scripts and styles zstd or gzip as asked; ranges, images and the API unchanged' ]]; then
-    pass "the compression check accepts the web app's encodings"
+    [[ $output == 'compression: web and admin scripts and styles zstd or gzip as asked; ranges, images and the API unchanged' ]]; then
+    pass "the compression check accepts the web and admin apps' encodings"
 else
-    fail "the compression check accepts the web app's encodings"
+    fail "the compression check accepts the web and admin apps' encodings"
 fi
 
 if python3 - "$root" <<'PY_HINTS'

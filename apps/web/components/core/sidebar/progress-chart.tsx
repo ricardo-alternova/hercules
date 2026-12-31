@@ -4,17 +4,16 @@
  * See the LICENSE file for details.
  */
 
-import React, { lazy, Suspense } from "react";
+import React from "react";
 // plane imports
-import { Loader } from "@plane/blocks/skeleton";
+import { Skeleton } from "@plane/blocks/skeleton";
+import { useTranslation } from "@plane/i18n";
 import type { TChartData, TModuleCompletionChartDistribution } from "@plane/types";
-import { renderFormattedDateWithoutYear } from "@plane/utils";
-import { loadWhenOnline } from "@/lib/load-when-online";
+import { cn, renderFormattedDateWithoutYear } from "@plane/utils";
+import { ChunkBox, retryableLazy } from "@/components/editor/lazy-editor";
 
 // recharts loads when a chart renders, not with the cycle route.
-const AreaChart = lazy(() =>
-  loadWhenOnline(() => import("@plane/blocks/charts/area-chart")).then((m) => ({ default: m.AreaChart }))
-);
+const areaChart = retryableLazy(() => import("@plane/blocks/charts/area-chart").then((m) => m.AreaChart));
 
 type Props = {
   distribution: TModuleCompletionChartDistribution;
@@ -24,6 +23,7 @@ type Props = {
 };
 
 function ProgressChart({ distribution, totalIssues, className = "", plotTitle = "work items" }: Props) {
+  const { t } = useTranslation();
   const chartData: TChartData<string, string>[] = Object.keys(distribution ?? []).map((key, index) => ({
     name: renderFormattedDateWithoutYear(key),
     current: distribution[key] ?? 0,
@@ -31,9 +31,9 @@ function ProgressChart({ distribution, totalIssues, className = "", plotTitle = 
   }));
 
   const containerClassName = `flex w-full items-center justify-center ${className}`;
-  const chart = (
+  const chart = () => (
     <div className={containerClassName}>
-      <AreaChart
+      <areaChart.Component
         data={chartData}
         areas={[
           {
@@ -79,15 +79,17 @@ function ProgressChart({ distribution, totalIssues, className = "", plotTitle = 
     </div>
   );
   return (
-    <Suspense
-      fallback={
-        <div className={containerClassName}>
-          <Loader.Item width="100%" height="370px" />
-        </div>
+    <ChunkBox
+      loading={
+        <Skeleton className={containerClassName} ariaLabel={t("brand.web.loading")}>
+          <Skeleton.Item width="100%" height="370px" />
+        </Skeleton>
       }
+      className={cn(containerClassName, "h-[370px]")}
+      retry={areaChart.retry}
     >
       {chart}
-    </Suspense>
+    </ChunkBox>
   );
 }
 

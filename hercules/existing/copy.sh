@@ -310,29 +310,33 @@ check_bundle_hosts() {
     echo "SI-4 bundle hosts: web and admin bundles name no CDN host"
 }
 
-# W7.2: through the proxy, the web app's text files arrive compressed as the browser asks; a range, an image and
-# the API (Django's own gzip) are left as they were.
+# W7.2: through the proxy, the web and admin apps' text files arrive compressed as the browser asks; a range, an
+# image and the API (Django's own gzip) are left as they were. Every answer must be the app's 200, not a 404 or a 502.
 check_compression() {
-    local base=$1 index entry css
+    local base=$1 prefix index entry css h web_entry=
     headers() { curl --noproxy '*' -sS --max-time 10 -o /dev/null -D - "${@:2}" "$base$1" | tr -d '\r' | tr '[:upper:]' '[:lower:]'; }
-    index=$(curl --noproxy '*' -fsS --max-time 10 "$base/") || { echo "compression FAIL harness: no index at $base"; return 1; }
-    entry=$(grep -oE '/assets/entry\.client-[A-Za-z0-9_-]+\.js' <<< "$index" | head -1)
-    css=$(grep -oE '/assets/root-[A-Za-z0-9_-]+\.css' <<< "$index" | head -1)
-    [[ -n $entry && -n $css ]] || { echo "compression FAIL harness: index names no entry script or stylesheet"; return 1; }
-    grep -qx 'content-encoding: zstd' <<< "$(headers "$entry" -H 'Accept-Encoding: zstd, gzip')" ||
-        { echo "compression FAIL product: $entry is not served with zstd"; return 1; }
-    grep -qx 'content-encoding: gzip' <<< "$(headers "$entry" -H 'Accept-Encoding: gzip')" ||
-        { echo "compression FAIL product: $entry is not served with gzip to a gzip-only browser"; return 1; }
-    grep -qE '^content-encoding: (zstd|gzip)$' <<< "$(headers "$css" -H 'Accept-Encoding: zstd, gzip')" ||
-        { echo "compression FAIL product: $css is not compressed"; return 1; }
-    [[ $(headers "$entry" -H 'Accept-Encoding: zstd, gzip' -H 'Range: bytes=0-99') == *'http/1.1 206'*'content-range: bytes 0-99/'* &&
-        $(headers "$entry" -H 'Accept-Encoding: zstd, gzip' -H 'Range: bytes=0-99') != *content-encoding:* ]] ||
-        { echo "compression FAIL product: a range request for $entry is not a plain 206"; return 1; }
-    [[ $(headers /icons/icon-192x192.png -H 'Accept-Encoding: zstd, gzip') != *content-encoding:* ]] ||
-        { echo "compression FAIL product: an already-compressed image is compressed again"; return 1; }
-    [[ $(headers /api/instances/ -H 'Accept-Encoding: zstd, gzip') != *'content-encoding: zstd'* ]] ||
-        { echo "compression FAIL product: the API is compressed outside Django"; return 1; }
-    echo "compression: scripts and styles zstd or gzip as asked; ranges, images and the API unchanged"
+    ok() { [[ $h =~ ^http/[0-9.]+\ 200 ]]; }
+    encoded() { h=$(headers "$1" -H "Accept-Encoding: $3") && ok && grep -qxE "content-encoding: $2" <<< "$h"; }
+    for prefix in '' /god-mode; do
+        index=$(curl --noproxy '*' -fsS --max-time 10 "$base$prefix/") || { echo "compression FAIL harness: no index at $base$prefix/"; return 1; }
+        entry=$(grep -oE "$prefix/assets/entry\.client-[A-Za-z0-9_-]+\.js" <<< "$index" | head -1)
+        css=$(grep -oE "$prefix/assets/root-[A-Za-z0-9_-]+\.css" <<< "$index" | head -1)
+        [[ -n $entry && -n $css ]] || { echo "compression FAIL harness: $prefix/ names no entry script or stylesheet"; return 1; }
+        encoded "$entry" zstd 'zstd, gzip' || { echo "compression FAIL product: $entry is not served with zstd"; return 1; }
+        encoded "$entry" gzip gzip || { echo "compression FAIL product: $entry is not served with gzip to a gzip-only browser"; return 1; }
+        encoded "$css" '(zstd|gzip)' 'zstd, gzip' || { echo "compression FAIL product: $css is not compressed"; return 1; }
+        web_entry=${web_entry:-$entry}
+    done
+    h=$(headers "$web_entry" -H 'Accept-Encoding: zstd, gzip' -H 'Range: bytes=0-99')
+    [[ $h =~ ^http/[0-9.]+\ 206 && $h == *'content-range: bytes 0-99/'* && $h != *content-encoding:* ]] ||
+        { echo "compression FAIL product: a range request for $web_entry is not a plain 206"; return 1; }
+    h=$(headers /icons/icon-192x192.png -H 'Accept-Encoding: zstd, gzip')
+    ok && [[ $h != *content-encoding:* ]] ||
+        { echo "compression FAIL product: an already-compressed image is compressed again or not served"; return 1; }
+    h=$(headers /api/instances/ -H 'Accept-Encoding: zstd, gzip')
+    ok && [[ $h != *'content-encoding: zstd'* ]] ||
+        { echo "compression FAIL product: the API is compressed outside Django or not served"; return 1; }
+    echo "compression: web and admin scripts and styles zstd or gzip as asked; ranges, images and the API unchanged"
 }
 
 si4_verdict() {

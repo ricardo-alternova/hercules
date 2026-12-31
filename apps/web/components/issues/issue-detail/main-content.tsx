@@ -216,7 +216,11 @@ export const IssueMainContent = observer(function IssueMainContent(props: Props)
                 retrieveDescriptionVersion: (issueId, versionId) =>
                   workItemVersionService.retrieveDescriptionVersion(workspaceSlug, projectId, issueId, versionId),
               }}
-              handleRestore={(descriptionHTML) => editorRef.current?.setEditorValue(descriptionHTML, true)}
+              handleRestore={(descriptionHTML) => {
+                if (!editorRef.current) return false;
+                editorRef.current.setEditorValue(descriptionHTML, true);
+                return true;
+              }}
               projectId={projectId}
               workspaceSlug={workspaceSlug}
             />

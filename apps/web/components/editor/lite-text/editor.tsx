@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import React, { Suspense, useState } from "react";
+import React, { useState } from "react";
 // plane constants
 // plane imports
 import type { EditorRefApi, ILiteTextEditorProps, TFileHandler } from "@plane/editor";
@@ -13,7 +13,7 @@ import type { MakeOptional } from "@plane/types";
 import { cn, isCommentEmpty } from "@plane/utils";
 // components
 import { EditorMentionsRoot } from "@/components/editor/embeds/mentions";
-import { EditorLoading, LiteTextEditorWithRef } from "@/components/editor/lazy-editor";
+import { ChunkBox, EditorLoading, liteTextEditor } from "@/components/editor/lazy-editor";
 import { IssueCommentToolbar } from "@/components/editor/lite-text/toolbar";
 // hooks
 import { useEditorConfig, useEditorMention } from "@/hooks/editor";
@@ -127,47 +127,59 @@ export const LiteTextEditor = React.forwardRef(function LiteTextEditor(
       <div className={cn(isLiteVariant && editable ? "flex items-end gap-1.5" : "")}>
         {/* Main Editor - always rendered once */}
         <div className={cn(isLiteVariant && editable ? "flex min-h-6 min-w-0 flex-1 items-center" : "")}>
-          <Suspense fallback={<EditorLoading className={cn(containerClassName, { "p-2": !editable })} />}>
-            <LiteTextEditorWithRef
-              ref={ref}
-              disabledExtensions={[...liteTextEditorExtensions.disabled, ...additionalDisabledExtensions]}
-              editable={editable}
-              flaggedExtensions={liteTextEditorExtensions.flagged}
-              fileHandler={getEditorFileHandlers({
-                projectId,
-                uploadFile: editable ? props.uploadFile : async () => "",
-                duplicateFile: editable ? props.duplicateFile : async () => "",
-                workspaceId,
-                workspaceSlug,
-              })}
-              getEditorMetaData={getEditorMetaData}
-              handleEditorReady={(ready) => {
-                if (ready) {
-                  setEditorRef(isMutableRefObject<EditorRefApi>(ref) ? ref.current : null);
-                }
-              }}
-              mentionHandler={{
-                searchCallback: async (query) => {
-                  const res = await fetchMentions(query);
-                  if (!res) throw new Error("Failed in fetching mentions");
-                  return res;
-                },
-                renderComponent: EditorMentionsRoot,
-                getMentionedEntityDetails: (id) => ({
-                  display_name: getUserDetails(id)?.display_name ?? "",
-                }),
-              }}
-              placeholder={placeholder}
-              showPlaceholderOnEmpty={showPlaceholderOnEmpty}
-              containerClassName={cn(containerClassName, "relative", {
-                "p-2": !editable,
-              })}
-              extendedEditorProps={{}}
-              editorProps={{ transformPastedHTML }}
-              editorClassName={editorClassName}
-              {...rest}
-            />
-          </Suspense>
+          <ChunkBox
+            loading={
+              <EditorLoading
+                focusable={editable}
+                lineHeight="23px"
+                className={cn(containerClassName, { "p-2": !editable })}
+              />
+            }
+            className={cn(containerClassName, { "p-2": !editable })}
+            retry={liteTextEditor.retry}
+          >
+            {() => (
+              <liteTextEditor.Component
+                ref={ref}
+                disabledExtensions={[...liteTextEditorExtensions.disabled, ...additionalDisabledExtensions]}
+                editable={editable}
+                flaggedExtensions={liteTextEditorExtensions.flagged}
+                fileHandler={getEditorFileHandlers({
+                  projectId,
+                  uploadFile: editable ? props.uploadFile : async () => "",
+                  duplicateFile: editable ? props.duplicateFile : async () => "",
+                  workspaceId,
+                  workspaceSlug,
+                })}
+                getEditorMetaData={getEditorMetaData}
+                handleEditorReady={(ready) => {
+                  if (ready) {
+                    setEditorRef(isMutableRefObject<EditorRefApi>(ref) ? ref.current : null);
+                  }
+                }}
+                mentionHandler={{
+                  searchCallback: async (query) => {
+                    const res = await fetchMentions(query);
+                    if (!res) throw new Error("Failed in fetching mentions");
+                    return res;
+                  },
+                  renderComponent: EditorMentionsRoot,
+                  getMentionedEntityDetails: (id) => ({
+                    display_name: getUserDetails(id)?.display_name ?? "",
+                  }),
+                }}
+                placeholder={placeholder}
+                showPlaceholderOnEmpty={showPlaceholderOnEmpty}
+                containerClassName={cn(containerClassName, "relative", {
+                  "p-2": !editable,
+                })}
+                extendedEditorProps={{}}
+                editorProps={{ transformPastedHTML }}
+                editorClassName={editorClassName}
+                {...rest}
+              />
+            )}
+          </ChunkBox>
         </div>
 
         {/* Lite Toolbar - conditionally rendered */}

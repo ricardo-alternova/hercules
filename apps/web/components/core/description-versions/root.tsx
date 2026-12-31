@@ -28,7 +28,7 @@ type Props = {
     listDescriptionVersions: (entityId: string) => Promise<TDescriptionVersionsListResponse>;
     retrieveDescriptionVersion: (entityId: string, versionId: string) => Promise<TDescriptionVersionDetails>;
   };
-  handleRestore: (descriptionHTML: string) => void;
+  handleRestore: (descriptionHTML: string) => boolean;
   projectId?: string;
   workspaceSlug: string;
 };

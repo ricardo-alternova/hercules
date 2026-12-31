@@ -44,6 +44,14 @@ type TIssueDescriptionEditorProps = {
   onClose: () => void;
 };
 
+// Before the editor's chunk has loaded it holds nothing, so the form's own description stands and the modal can close
+// or submit. While the description is still being fetched (edit, duplicate), it cannot: a submit would drop it.
+export const isDescriptionReadyToDiscard = (
+  editor: EditorRefApi | null,
+  descriptionHtmlData: string | undefined,
+  projectId: string | null
+) => (editor ? editor.isEditorReadyToDiscard() : descriptionHtmlData !== undefined && !!projectId);
+
 export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(props: TIssueDescriptionEditorProps) {
   const {
     control,
@@ -76,7 +84,7 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
   }, [descriptionHtmlData]);
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (editorRef.current?.isEditorReadyToDiscard()) {
+    if (isDescriptionReadyToDiscard(editorRef.current, descriptionHtmlData, projectId)) {
       onClose();
     } else {
       setToast({

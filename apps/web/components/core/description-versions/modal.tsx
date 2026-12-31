@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { Avatar } from "@makeplane/propel/components/avatar";
@@ -40,7 +40,8 @@ type Props = {
   activeVersionDetails: TDescriptionVersion | undefined;
   handleClose: () => void;
   handleNavigation: (direction: "prev" | "next") => void;
-  handleRestore: (descriptionHTML: string) => void;
+  // Returns false when the description's editor is not ready to take the version.
+  handleRestore: (descriptionHTML: string) => boolean;
   isNextDisabled: boolean;
   isOpen: boolean;
   isPrevDisabled: boolean;
@@ -65,11 +66,14 @@ export const DescriptionVersionsModal = observer(function DescriptionVersionsMod
   } = props;
   // refs
   const editorRef = useRef<EditorRefApi>(null);
+  // Copy and Restore act on the version's editor, so they wait for it to load.
+  const [readyVersionId, setReadyVersionId] = useState<string | undefined>();
   // store hooks
   const { getUserDetails } = useMember();
   const { getWorkspaceBySlug } = useWorkspace();
   // derived values
   const activeVersionId = activeVersionDetails?.id;
+  const isEditorReady = !!activeVersionId && readyVersionId === activeVersionId;
   const workspaceId = getWorkspaceBySlug(workspaceSlug)?.id;
   const versionCreator = activeVersionDetails?.owned_by ? getUserDetails(activeVersionDetails.owned_by) : null;
   // translation
@@ -163,6 +167,7 @@ export const DescriptionVersionsModal = observer(function DescriptionVersionsMod
                 initialValue={activeVersionDescription}
                 projectId={projectId}
                 ref={editorRef}
+                handleEditorReady={(ready) => setReadyVersionId(ready ? activeVersionId : undefined)}
                 workspaceId={workspaceId}
                 workspaceSlug={workspaceSlug}
               />
@@ -194,6 +199,7 @@ export const DescriptionVersionsModal = observer(function DescriptionVersionsMod
                 variant="ghost"
                 size="sm"
                 onClick={handleCopyMarkdown}
+                disabled={!isEditorReady}
                 icon={<Icon icon={CopyOutline} />}
                 aria-label={t("common.actions.copy_markdown")}
               />
@@ -213,9 +219,9 @@ export const DescriptionVersionsModal = observer(function DescriptionVersionsMod
               size="md"
               stretch="auto"
               label={t("common.actions.restore")}
+              disabled={!isEditorReady}
               onClick={() => {
-                handleRestore(activeVersionDescription ?? "<p></p>");
-                handleClose();
+                if (handleRestore(activeVersionDescription ?? "<p></p>")) handleClose();
               }}
             />
           )}

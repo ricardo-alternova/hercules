@@ -122,10 +122,55 @@ const expected = {
   peekoffline: { loadingOffline: true, editorsOnline: true, navigations: 0 },
   editorchunk: {
     lazyRequest: true,
-    reloads: 1,
-    boundary: true,
+    inBox: true,
+    pageKept: true,
+    reloadsBeforeRetry: 0,
+    reloadsAfterRetry: 1,
+    inBoxAfterReload: true,
     waitedForSave: true,
     storedBeforeReload: true,
+  },
+  // W7.2 fix-verify (rulings 226 to 229): the lazy editors and chart before they load and when they fail.
+  chartchunk: {
+    lazyRequest: true,
+    inBox: true,
+    pageKept: true,
+    reloadsBeforeRetry: 0,
+    reloadsAfterRetry: 1,
+    inBoxAfterReload: true,
+
+    loadingStatus: true,
+  },
+  modalpremount: { discardConfirms: true, created: true, processingToast: false },
+  modaledit: { submitted: true, nameSaved: true, descriptionKept: true },
+  chunkunsaved: { reloads: 0, titleKept: true, inBox: true, retryKeptTitle: true },
+  peekreconnect: { offlineDuringLoad: true, errorPage: false, editorsOnline: true, navigations: 0 },
+  historyearly: {
+    pendingCopyDisabled: true,
+    pendingRestoreDisabled: true,
+    closedWithoutApplying: false,
+    restored: true,
+  },
+  loadingbox: {
+    1440: { listFill: true, cls: 0 },
+    768: { listFill: true, cls: 0 },
+    390: { listFill: true, cls: 0 },
+  },
+  focusforward: {
+    1440: {
+      composerBoxFocused: true,
+      composerEditorFocused: true,
+      composerTyped: true,
+      modalBoxFocused: true,
+      modalEditorFocused: true,
+    },
+    390: {
+      composerBoxFocused: true,
+      composerEditorFocused: true,
+      composerTyped: true,
+      modalBoxFocused: true,
+      modalEditorFocused: true,
+    },
   },
 };
 // W6.3 fault tests on a disposable copy: one case per research Q3 row plus the W6.3 cases.
@@ -1692,28 +1737,72 @@ if (cases.includes("peekoffline")) {
   R.peekoffline = { loadingOffline, editorsOnline, navigations };
   await c.close();
 }
-if (cases.includes("editorchunk")) {
-  const c = await ctx(OWNER, { width: 1440, height: 900 });
-  const p = await c.newPage();
-  const row = await openAtlasList(p);
-  let reloads = 0;
+// Every page start asks /api/instances/ anonymously, within the walk's shared budget (30 a minute); a start refused
+// with 429 waits as long as the server says and loads once more.
+async function load(p, url, waitUntil = "domcontentloaded") {
+  const start = p
+    .waitForResponse((r) => new URL(r.url()).pathname === "/api/instances/", { timeout: 15000 })
+    .catch(() => null);
+  await p.goto(url, { waitUntil });
+  const answer = await start;
+  if (answer?.status() !== 429) return;
+  await waitForAuthBudget(answer);
+  await p.goto(url, { waitUntil });
+}
+// A chunk that fails to load: its error and Retry show in its own box and the rest of the screen stays. A Retry that
+// fails again with nothing unsaved reloads once; after that reload the failure stays in the box.
+async function chunkFailure(p, chunk, open, kept) {
+  let loads = 0;
   let missing = 0;
-  p.on("load", () => reloads++);
-  await p.route(editorChunk, (route) => {
+  p.on("load", () => loads++);
+  await p.route(chunk, (route) => {
     missing++;
     return route.fulfill({ status: 404, body: "" });
   });
-  await row.click();
-  await until(() => reloads > 0, 15000);
-  const lazyRequest = missing > 0;
-  let boundary = false;
-  if (reloads === 1) {
-    await row.click();
-    boundary = await until(
-      async () => missing > 1 && (await p.getByRole("button", { name: "Reload", exact: true }).isVisible()),
-      10000
-    );
+  await open();
+  const box = p.getByRole("alert").filter({ has: p.getByRole("button", { name: "Retry", exact: true }) });
+  const inBox = await until(() => box.first().isVisible(), 15000);
+  const pageKept = await kept();
+  // The first load is the screen's own navigation.
+  const reloadsBeforeRetry = loads - 1;
+  const restart = p
+    .waitForResponse((r) => new URL(r.url()).pathname === "/api/instances/", { timeout: 15000 })
+    .catch(() => null);
+  if (inBox) await box.first().getByRole("button", { name: "Retry", exact: true }).click();
+  await until(() => loads - 1 > reloadsBeforeRetry, 10000);
+  const restarted = await restart;
+  // The reload's start shares the walk's anonymous budget too (see load()).
+  if (restarted?.status() === 429) {
+    await waitForAuthBudget(restarted);
+    await p.reload({ waitUntil: "domcontentloaded" });
   }
+  const reloadsAfterRetry = restarted?.status() === 429 ? loads - 2 : loads - 1;
+  const inBoxAfterReload =
+    reloadsAfterRetry > reloadsBeforeRetry &&
+    (await until(() => box.first().isVisible(), 15000)) &&
+    !(await p.getByRole("button", { name: "Reload", exact: true }).isVisible());
+  return { lazyRequest: missing > 0, inBox, pageKept, reloadsBeforeRetry, reloadsAfterRetry, inBoxAfterReload };
+}
+if (cases.includes("editorchunk")) {
+  const c = await ctx(OWNER, { width: 1440, height: 900 });
+  const p = await c.newPage();
+  const failure = await chunkFailure(
+    p,
+    editorChunk,
+    async () => {
+      await load(p, `${base}/${WS}/projects/${P}/issues/${ISSUE}/`, "domcontentloaded");
+      await p
+        .getByText("Atlas item 01", { exact: true })
+        .first()
+        .waitFor({ timeout: 15000 })
+        .catch(() => {});
+    },
+    async () =>
+      (await p
+        .getByRole("button", { name: /last edited by/i })
+        .first()
+        .isVisible()) && (await p.getByText("Atlas item 01", { exact: true }).first().isVisible())
+  );
   await p.close();
 
   const draft = await openIssue(c);
@@ -1750,8 +1839,369 @@ if (cases.includes("editorchunk")) {
   await draft.evaluate(() => window.dispatchEvent(new Event("online")));
   await until(() => draftReloaded, 15000);
   const storedBeforeReload = savedAtNavigation && (await count(issuePath, M)) > 0;
-  R.editorchunk = { lazyRequest, reloads, boundary, waitedForSave, storedBeforeReload };
+  R.editorchunk = { ...failure, waitedForSave, storedBeforeReload };
   await c.close();
+}
+const CYCLE = "8001d329-7b3b-4472-8397-c1ca8a972793";
+const chartChunk = (url) => /\/assets\/(area-chart|generateCategoricalChart)-[^/]+\.js$/.test(url.pathname);
+// Holds matching chunk requests until release(); then they load, or answer 404 when `missing` is set.
+async function holdChunks(p, chunk) {
+  let open;
+  const opened = new Promise((resolve) => (open = resolve));
+  const gate = { requests: 0, missing: false, release: () => open() };
+  await p.route(chunk, async (route) => {
+    gate.requests++;
+    await opened;
+    return gate.missing ? route.fulfill({ status: 404, body: "" }) : route.continue().catch(() => {});
+  });
+  return gate;
+}
+// The list's first row: earlier cases add work items, so a named row may be beyond the rendered part at 390.
+const openList = async (p) => {
+  await load(p, `${base}/${WS}/projects/${P}/issues/`, "networkidle");
+  const row = p.locator('[id^="issue-"]').first();
+  await row.waitFor({ timeout: 15000 });
+  return row;
+};
+const createDialog = (p) => p.getByRole("dialog").filter({ has: p.locator("input[name=name]") });
+async function openCreate(p) {
+  await p.keyboard.press("n");
+  await p.keyboard.press("i");
+  const dialog = createDialog(p);
+  await dialog.waitFor({ timeout: 10000 });
+  return dialog;
+}
+// An editor's or chart's loading box (the app's own start screen is also a «Loading» status).
+const loadingBox = (scope) =>
+  scope.locator('[data-slot="skeleton"]').and(scope.getByRole("status", { name: "Loading" }));
+const PROCESSING = "Editor is still processing changes";
+const issuesNamed = async (name) =>
+  JSON.parse(sql(`select count(*) from issues where name = '${name}' and deleted_at is null`));
+if (cases.includes("chartchunk")) {
+  const c = await ctx(OWNER, { width: 1440, height: 900 });
+  // Ruling 229 (3): while the chart loads, its 370 px box is a named status.
+  const held = await c.newPage();
+  const gate = await holdChunks(held, chartChunk);
+  await load(held, `${base}/${WS}/projects/${P}/cycles/${CYCLE}/`, "domcontentloaded");
+  const loadingStatus = await until(
+    async () =>
+      (await loadingBox(held)
+        .filter({ has: held.locator('[style*="370px"]') })
+        .count()) > 0,
+    15000
+  );
+  gate.release();
+  await held.close();
+  const p = await c.newPage();
+  R.chartchunk = await chunkFailure(
+    p,
+    chartChunk,
+    async () => {
+      await load(p, `${base}/${WS}/projects/${P}/cycles/${CYCLE}/`, "domcontentloaded");
+      await p
+        .getByText("Sprint 1", { exact: true })
+        .first()
+        .waitFor({ timeout: 15000 })
+        .catch(() => {});
+    },
+    async () =>
+      (await p.getByText("Sprint 1", { exact: true }).first().isVisible()) &&
+      !(await p.getByRole("button", { name: "Reload", exact: true }).isVisible())
+  );
+  R.chartchunk.loadingStatus = loadingStatus;
+  await c.close();
+}
+if (cases.includes("modalpremount")) {
+  // Ruling 226 (1): before the editor loads it holds nothing, so the modal discards and submits. Each step
+  // starts on a fresh page, so the editor has never loaded there.
+  const c = await ctx(OWNER, { width: 1440, height: 900 });
+  let toast = false;
+  const freshModal = async (offline) => {
+    const p = await c.newPage();
+    await openList(p);
+    const gate = await holdChunks(p, editorChunk);
+    if (offline) await c.setOffline(true);
+    const dialog = await openCreate(p);
+    return { p, gate, dialog };
+  };
+  const closeAll = async ({ p, gate }) => {
+    toast ||= await p
+      .getByText(PROCESSING)
+      .first()
+      .isVisible()
+      .catch(() => false);
+    gate.release();
+    await c.setOffline(false);
+    await p.close();
+  };
+  let step = await freshModal(true);
+  await step.dialog.locator("input[name=name]").fill("Unsent title " + stamp);
+  await step.dialog.getByRole("button", { name: "Discard", exact: true }).click();
+  // The unsent title still asks whether to keep it as a draft (DraftIssueLayout).
+  const discardConfirms = await until(
+    () => step.p.getByRole("button", { name: "Save to Drafts", exact: true }).isVisible(),
+    5000
+  );
+  await closeAll(step);
+  step = await freshModal(false);
+  const name = "Premount " + stamp;
+  await step.dialog.locator("input[name=name]").fill(name);
+  await step.dialog.locator("input[name=name]").press("Enter");
+  const created = await until(async () => (await issuesNamed(name)) === 1, 10000);
+  await closeAll(step);
+  // Later cases find their rows in the first screen of the list.
+  const id = sql(`select id from issues where name = '${name}' and deleted_at is null`);
+  if (id) await send(observer, base, "DELETE", `${issuesPath}${id}/`);
+  R.modalpremount = { discardConfirms, created, processingToast: toast };
+  await c.close();
+}
+if (cases.includes("modaledit")) {
+  // Ruling 228 (5): an edit submitted before its editor loads keeps the fetched description.
+  const c = await ctx(OWNER, { width: 1440, height: 900 });
+  const p = await c.newPage();
+  const row = await openList(p);
+  const ITEM = (await row.getAttribute("id")).replace("issue-", "");
+  const itemPath = `/api/workspaces/${WS}/projects/${P}/issues/${ITEM}/`;
+  const before = JSON.parse((await send(observer, base, "GET", itemPath)).body);
+  const gate = await holdChunks(p, editorChunk);
+  await row.hover();
+  await row.getByRole("button", { name: "More actions" }).click();
+  await p.getByRole("menuitem", { name: /^edit/i }).first().click();
+  const dialog = createDialog(p);
+  await dialog.waitFor({ timeout: 10000 });
+  await until(() => loadingBox(dialog).first().isVisible(), 10000);
+  const name = `${before.name} edited ${stamp}`;
+  await dialog.locator("input[name=name]").fill(name);
+  await dialog.locator("input[name=name]").press("Enter");
+  const submitted = await until(async () => (await createDialog(p).count()) === 0, 10000);
+  const after = JSON.parse((await send(observer, base, "GET", itemPath)).body);
+  gate.release();
+  R.modaledit = {
+    submitted,
+    nameSaved: after.name === name,
+    descriptionKept: after.description_html === before.description_html,
+  };
+  await send(observer, base, "PATCH", itemPath, { name: before.name });
+  await c.close();
+}
+if (cases.includes("chunkunsaved")) {
+  // Ruling 228 (1): an editor chunk failure while a form holds input keeps the form; Retry never reloads it away.
+  const c = await ctx(OWNER, { width: 1440, height: 900 });
+  const p = await c.newPage();
+  await openList(p);
+  let reloads = 0;
+  p.on("load", () => reloads++);
+  const gate = await holdChunks(p, editorChunk);
+  gate.missing = true;
+  const dialog = await openCreate(p);
+  const title = "Unsent title " + stamp;
+  await dialog.locator("input[name=name]").fill(title);
+  gate.release();
+  const alert = dialog.getByRole("alert").filter({ has: p.getByRole("button", { name: "Retry", exact: true }) });
+  const inBox = await until(() => alert.isVisible(), 10000);
+  const kept = async () =>
+    reloads === 0 &&
+    (await dialog
+      .locator("input[name=name]")
+      .inputValue()
+      .catch(() => "")) === title;
+  const titleKept = await kept();
+  if (inBox) await alert.getByRole("button", { name: "Retry", exact: true }).click();
+  await until(async () => gate.requests > 1 && (await alert.isVisible()), 10000);
+  // kept: window: no reload may follow the failed Retry, and a reload that does not happen has no event
+  await sleep(2000);
+  R.chunkunsaved = { reloads, titleKept, inBox, retryKeptTitle: await kept() };
+  await c.close();
+}
+if (cases.includes("peekreconnect")) {
+  // Ruling 228 (2): a connection lost during the first editor load waits and loads again, never the error page.
+  const c = await ctx(OWNER, { width: 1440, height: 900 });
+  const p = await c.newPage();
+  const row = await openList(p);
+  let navigations = 0;
+  p.on("framenavigated", (frame) => {
+    if (frame === p.mainFrame()) navigations++;
+  });
+  const gate = await holdChunks(p, editorChunk);
+  await row.click();
+  await until(() => gate.requests > 0, 10000);
+  await c.setOffline(true);
+  const failed = p.waitForEvent("requestfailed", { predicate: (r) => editorChunk(new URL(r.url())), timeout: 5000 });
+  gate.release();
+  const offlineDuringLoad = await failed.then(
+    () => true,
+    () => false
+  );
+  await c.setOffline(false);
+  const editorsOnline = await until(async () => (await p.locator(".ProseMirror:visible").count()) >= 2, 15000);
+  R.peekreconnect = {
+    offlineDuringLoad,
+    errorPage: await p.getByRole("button", { name: "Reload", exact: true }).isVisible(),
+    editorsOnline,
+    navigations,
+  };
+  await c.close();
+}
+if (cases.includes("historyearly")) {
+  // Ruling 228 (3), (4): history Copy and Restore wait for the editor; Restore never closes without applying.
+  const c = await ctx(OWNER, { width: 1440, height: 900 });
+  const p = await c.newPage();
+  const gate = await holdChunks(p, editorChunk);
+  await load(p, `${base}/${WS}/projects/${P}/issues/${ISSUE}/`, "domcontentloaded");
+  await p
+    .getByRole("button", { name: /last edited by/i })
+    .first()
+    .click({ timeout: 15000 });
+  await Promise.all([
+    p.waitForResponse((r) => /description-versions\/[^/]+\/$/.test(new URL(r.url()).pathname), { timeout: 10000 }),
+    p.getByRole("menuitem").filter({ visible: true }).first().click(),
+  ]);
+  const dialog = p.getByRole("dialog").filter({ has: p.getByRole("button", { name: /copy markdown/i }) });
+  const copy = dialog.getByRole("button", { name: /copy markdown/i });
+  const restore = dialog.getByRole("button", { name: "Restore", exact: true });
+  await restore.waitFor({ timeout: 10000 });
+  const pendingCopyDisabled = await copy.isDisabled();
+  const pendingRestoreDisabled = await restore.isDisabled();
+  let closedWithoutApplying = false;
+  if (!pendingRestoreDisabled) {
+    await restore.click();
+    closedWithoutApplying = await until(async () => (await dialog.count()) === 0, 3000);
+  }
+  gate.release();
+  let restored = false;
+  if (!closedWithoutApplying) {
+    await until(() => restore.isEnabled(), 15000);
+    const version = await dialog.locator(".ProseMirror").first().innerText();
+    await restore.click();
+    restored =
+      (await until(async () => (await dialog.count()) === 0, 5000)) &&
+      (await until(async () => (await descText(p)) === version, 5000));
+  }
+  R.historyearly = { pendingCopyDisabled, pendingRestoreDisabled, closedWithoutApplying, restored };
+  await c.close();
+}
+// Ruling 229 (1) to (3): the loading box uses the list loaders' fill, the editors take its place without moving the
+// page (CLS 0 after release on the detail page, the peek and the comment box).
+const clsObserver = () => {
+  window.__cls = 0;
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__cls += entry.value;
+  }).observe({ type: "layout-shift", buffered: false });
+};
+// One width after another, never in parallel: each opens its own pages.
+const eachWidth = (widths, run) =>
+  widths.reduce(async (done, width) => ({ ...(await done), [width]: await run(width) }), Promise.resolve({}));
+async function clickBox(box) {
+  await box.scrollIntoViewIfNeeded().catch(() => {});
+  await box.click({ timeout: 5000 }).catch(() => {});
+  return box
+    .evaluate((node) => node.parentElement === document.activeElement || node === document.activeElement)
+    .catch(() => false);
+}
+if (cases.includes("loadingbox")) {
+  // A work item of its own whose description is one line: the box is sized to the editor's first line.
+  const created = await send(observer, base, "POST", issuesPath, {
+    name: "One line " + stamp,
+    description_html: "<p>one line</p>",
+  });
+  const ONE_LINE = JSON.parse(created.body).id;
+  // The first editor to open a seeded description stores it in the editor's own HTML («Saving…» moves the header),
+  // so open it once first: what is measured is the box giving way to the editor.
+  const warm = await ctx(OWNER, { width: 1440, height: 900 });
+  const page = await warm.newPage();
+  await load(page, `${base}/${WS}/projects/${P}/issues/${ONE_LINE}/`, "domcontentloaded");
+  await editorReady(page);
+  await until(async () => (await bodyHas(page, "Saved")) && !(await bodyHas(page, "Saving")), 15000);
+  await warm.close();
+  R.loadingbox = await eachWidth([1440, 768, 390], async (width) => {
+    const c = await ctx(OWNER, { width, height: 900 });
+    let p = await c.newPage();
+    let gate = await holdChunks(p, editorChunk);
+    await load(p, `${base}/${WS}/projects/${P}/issues/${ONE_LINE}/`, "domcontentloaded");
+    const box = loadingBox(p).first();
+    await box.waitFor({ timeout: 15000 });
+    const listFill = await box.evaluate((node) => {
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = "var(--illustration-fill-tertiary)";
+      document.body.append(probe);
+      const fill = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const item = node.querySelector("[data-slot=skeleton-item]");
+      return !!item && getComputedStyle(item).backgroundColor === fill;
+    });
+    // Measure the release alone: the history row and reactions settle from their own requests first.
+    await p
+      .getByRole("button", { name: /last edited by/i })
+      .first()
+      .waitFor({ timeout: 15000 });
+    // kept: no marker: the reactions row takes its width from a request whose end the page does not mark
+    await sleep(1500);
+    await p.evaluate(clsObserver);
+    gate.release();
+    await until(
+      async () => (await loadingBox(p).count()) === 0 && (await p.locator(".ProseMirror").count()) >= 2,
+      15000
+    );
+    // kept: window: a layout shift is reported after the frame that moved, with no end event
+    await sleep(1000);
+    let cls = await p.evaluate(() => window.__cls);
+    await p.close();
+    // The same work item's peek over the list, on a fresh page so the editor loads again.
+    p = await c.newPage();
+    gate = await holdChunks(p, editorChunk);
+    await load(p, `${base}/${WS}/projects/${P}/issues/?peekId=${ONE_LINE}`, "domcontentloaded");
+    await until(() => loadingBox(p).first().isVisible(), 10000);
+    await p.locator('[id^="issue-"]').first().waitFor({ timeout: 15000 });
+    // kept: no marker: the list and the peek's properties settle from requests whose end the page does not mark
+    await sleep(1500);
+    await p.evaluate(clsObserver);
+    gate.release();
+    await until(
+      async () => (await loadingBox(p).count()) === 0 && (await p.locator(".ProseMirror:visible").count()) >= 2,
+      15000
+    );
+    // kept: window: a layout shift is reported after the frame that moved, with no end event
+    await sleep(1000);
+    cls += await p.evaluate(() => window.__cls);
+    await c.close();
+    return { listFill, cls: Math.round(cls * 10000) / 10000 };
+  });
+  await send(observer, base, "DELETE", `${issuesPath}${ONE_LINE}/`);
+}
+if (cases.includes("focusforward")) {
+  // Ruling 229 (A3, A4): the loading box takes focus and hands it to the editor once it mounts; nothing typed is lost.
+  R.focusforward = await eachWidth([1440, 390], async (width) => {
+    const c = await ctx(OWNER, { width, height: 900 });
+    let p = await c.newPage();
+    let gate = await holdChunks(p, editorChunk);
+    await load(p, `${base}/${WS}/projects/${P}/issues/${ISSUE}/`, "domcontentloaded");
+    // The comment box is the group that holds the composer; its editor id exists only once it mounts.
+    const composerBox = loadingBox(p.locator('[data-keyboard-anchor][role="group"]')).first();
+    const composer = p.locator(`#add_comment_${ISSUE}`).first();
+    await composerBox.waitFor({ timeout: 15000 });
+    const composerBoxFocused = await clickBox(composerBox);
+    gate.release();
+    const composerEditorFocused = await until(
+      () => p.evaluate((id) => !!document.activeElement?.closest(`#add_comment_${id} .ProseMirror`), ISSUE),
+      15000
+    );
+    const M = "FOCUS" + stamp;
+    await p.keyboard.insertText(M);
+    const composerTyped = (await composer.innerText().catch(() => "")).includes(M);
+    await p.close();
+    p = await c.newPage();
+    await openList(p);
+    gate = await holdChunks(p, editorChunk);
+    const dialog = await openCreate(p);
+    const modalBoxFocused = await clickBox(loadingBox(dialog).first());
+    gate.release();
+    const modalEditorFocused = await until(
+      () => p.evaluate(() => !!document.activeElement?.closest('[role="dialog"] .ProseMirror')),
+      15000
+    );
+    await c.close();
+    return { composerBoxFocused, composerEditorFocused, composerTyped, modalBoxFocused, modalEditorFocused };
+  });
 }
 console.log(JSON.stringify(R, null, 2));
 await browser.close();

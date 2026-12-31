@@ -182,7 +182,11 @@ export const PeekOverviewIssueDetails = observer(function PeekOverviewIssueDetai
                   versionId
                 ),
             }}
-            handleRestore={(descriptionHTML) => editorRef.current?.setEditorValue(descriptionHTML, true)}
+            handleRestore={(descriptionHTML) => {
+              if (!editorRef.current) return false;
+              editorRef.current.setEditorValue(descriptionHTML, true);
+              return true;
+            }}
             projectId={issue.project_id}
             workspaceSlug={workspaceSlug}
           />

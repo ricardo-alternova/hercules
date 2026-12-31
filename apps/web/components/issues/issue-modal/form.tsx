@@ -39,6 +39,7 @@ import {
 import {
   IssueDefaultProperties,
   IssueDescriptionEditor,
+  isDescriptionReadyToDiscard,
   IssueParentTag,
   IssueProjectSelect,
   IssueTitleInput,
@@ -210,7 +211,7 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
 
   const handleFormSubmit = async (formData: Partial<TIssue>, is_draft_issue = false) => {
     // Check if the editor is ready to discard
-    if (!editorRef.current?.isEditorReadyToDiscard()) {
+    if (!isDescriptionReadyToDiscard(editorRef.current, data?.description_html, projectId)) {
       setToast({
         type: "error",
         title: t("error"),
@@ -444,7 +445,7 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
                   size="md"
                   stretch="auto"
                   onClick={() => {
-                    if (editorRef.current?.isEditorReadyToDiscard()) {
+                    if (isDescriptionReadyToDiscard(editorRef.current, data?.description_html, projectId)) {
                       onClose();
                     } else {
                       setToast({

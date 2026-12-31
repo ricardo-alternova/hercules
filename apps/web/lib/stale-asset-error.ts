@@ -44,12 +44,26 @@ const hasRecentStaleAssetReload = (): boolean => {
 };
 
 let isRecoveringFromStaleAsset = false;
+// Chunks loading for a box of their own (an editor, a chart): their failure shows in that box with Retry.
+let boxedLoads = 0;
+
+export const loadWithoutReload = async <T>(load: () => Promise<T>): Promise<T> => {
+  boxedLoads++;
+  try {
+    return await load();
+  } finally {
+    boxedLoads--;
+  }
+};
+
+/** Input a reload would lose: text not stored yet, or an open dialog (a form being filled). */
+export const hasUnsavedInput = (): boolean => hasUnsaved() || document.querySelector('[role="dialog"]') !== null;
 
 // Returns whether it actually triggered a reload, so callers that can otherwise
 // fall back to default browser error handling (e.g. Vite's preload-error
 // overlay) only suppress that fallback when a reload is really in flight.
 export const recoverFromStaleAsset = (): boolean => {
-  if (isRecoveringFromStaleAsset) return false;
+  if (isRecoveringFromStaleAsset || boxedLoads > 0) return false;
   isRecoveringFromStaleAsset = true;
 
   if (hasRecentStaleAssetReload()) {

@@ -3,8 +3,9 @@
 // Usage: node check-route-chunks.mjs [BUILD_CLIENT_DIR]   (default build/client; runs after react-router build)
 // Fails the build when a route preloads the editor or recharts outside the routes allowed to. Every other
 // route loads them lazily, where an editor or chart renders (components/editor/lazy-editor.tsx, progress-chart.tsx).
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 // A string only the library's own code contains; chunk names are hashed and may merge.
 export const LIBRARIES = {
@@ -39,7 +40,8 @@ export function checkRouteChunks(dir) {
   return problems;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run as a script (also from a symlinked checkout or a path with spaces), not when the test imports it.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const problems = checkRouteChunks(process.argv[2] ?? "build/client");
   for (const p of problems) console.error(p);
   if (problems.length) process.exit(1);
