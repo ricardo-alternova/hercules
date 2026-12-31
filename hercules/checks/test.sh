@@ -665,7 +665,7 @@ compat_test() (
         [[ $out == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
         echo fixture > "$home/.local/state/hercules/fixture/$name"
     done
-    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test, SI-4 collector and live checks; details in /r/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt, live.txt, compare-parity.txt); run output in compat.log" ]] || return 1
+    [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test, SI-4 collector and live checks; details in /r/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt, faults.txt, live.txt, compare-parity.txt); run output in compat.log" ]] || return 1
     diff_status=1 git_stderr="simulated git error"
     out=$(compat_lane)
     [[ $out == *'compat FAIL '*"could not determine changed paths: git diff base..sha failed (simulated git error); run: git diff --name-only base sha" ]]
@@ -687,6 +687,7 @@ compat_build_test() (
                 printf '%s\n' "$MCP_RESULT" > "$work/compat/mcp.txt"
                 printf '%s\n' "$EXIT_RESULT" > "$work/compat/exit.txt"
                 printf '%s\n' "$SI4_RESULT" > "$work/compat/si4.txt"
+                printf '%s\n' 'fault walk: blocked: []' > "$work/compat/faults.txt"
                 printf '%s\n' "$LIVE_RESULT" > "$work/compat/live.txt"
                 printf '%s\n' 'parity PASS' > "$work/compat/compare-parity.txt"
                 ! ${compat_failed:-false}
@@ -703,7 +704,7 @@ compat_build_test() (
     LIVE_RESULT='LIVE PASS (9 of 9 checks)'
     compat_build_and_run || return 1
     [[ -e $rec/compat-images.done ]] || return 1
-    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt live.txt compare-parity.txt; do
+    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt faults.txt live.txt compare-parity.txt; do
         cmp -s "$work/compat/$name" "$rec/compat/$name" || return 1
     done
     rm -r "$work/compat" "$rec/compat"
@@ -729,7 +730,150 @@ compat_build_test() (
     LIVE_RESULT='LIVE FAIL (8 of 9 checks)'
     ! compat_build_and_run
 )
-if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP, EXIT, SI-4 and LIVE PASS and keeps them and the parity comparison with the record"; else fail "compat_build_and_run requires SI-1, AGENT, MCP, EXIT, SI-4 and LIVE PASS and keeps them and the parity comparison with the record"; fi
+if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP, EXIT, SI-4 and LIVE PASS and keeps them, the fault walk and the parity comparison with the record"; else fail "compat_build_and_run requires SI-1, AGENT, MCP, EXIT, SI-4 and LIVE PASS and keeps them, the fault walk and the parity comparison with the record"; fi
+
+# Ship-check mutant 5 (ruling 251): the SI-4 step checks the proxy's compression with the bundle hosts.
+if grep -q '^        check_bundle_hosts hercules/{web,admin}:"\$HERCULES_TAG" && check_compression "\$base" && run_si4; }' "$root/hercules/compat/compat.sh"; then
+    pass "compat checks the proxy's compression before SI-4"
+else
+    fail "compat checks the proxy's compression before SI-4"
+fi
+
+# Ship-check mutant 5 (ruling 251): a lint policy change is written to the lint-diff record line.
+lint_policy_record_test() (
+    rec=$tmp/lint-policy-record
+    mkdir -p "$rec"
+    printf 'lint-diff ok 0 oxlint=1 base=b\n' > "$rec/lint-diff.status"
+    printf 'lint-config=.oxlintrc.json\n' > "$rec/lint-policy.txt"
+    eval "$(sed -n '/^        if \[\[ -s \$rec\/lint-policy.txt \]\]; then$/,/^        fi$/p' "$checker")"
+    [[ $(<"$rec/lint-diff.status") == 'lint-diff ok 0 oxlint=1 base=b lint-config=.oxlintrc.json' ]]
+)
+if lint_policy_record_test; then pass "lint-diff record line names the lint policy change"; else fail "lint-diff record line names the lint policy change"; fi
+
+# Ship-check mutant 5 (ruling 251): the API lane stops before building when a test-image base is missing or has
+# another ID, and says the gate never pulls.
+api_base_test() (
+    local loop
+    loop=$(sed -n '/^    for base in "hercules-base\/uv-index:/,/^    done$/p' "$checker")
+    [[ -n $loop ]] || return 1
+    status() { printf '%s\n' "$*"; }
+    begin=$SECONDS docker_version=1
+    ids='sha256:a7aed3216253ee804de3e2d8afa5073baa1a177335345d43845cd4165e43b711 sha256:bb5d0ac04679d78a1258e7dfacdb4d9bdefe9a10480eaf9b4bb09445d076369f'
+    docker() { case $5 in *uv-index*) echo "${ids% *}";; *python-index*) echo "${ids#* }";; esac; }
+    out=$(eval "$loop"; echo built)
+    [[ $out == built ]] || return 1
+    ids='sha256:a7aed3216253ee804de3e2d8afa5073baa1a177335345d43845cd4165e43b711 sha256:0000'
+    out=$(eval "$loop"; echo built)
+    [[ $out == "api FAIL "[0-9]*" compose=1 base image hercules-base/python-index:3.12.5-alpine (sha256:bb5d0ac04679d78a1258e7dfacdb4d9bdefe9a10480eaf9b4bb09445d076369f) is not in the local image store; the gate never pulls: restore it from local blobs, or run build.sh --refresh where network access is approved" ]]
+)
+if api_base_test; then pass "API lane refuses a missing or different test-image base before building"; else fail "API lane refuses a missing or different test-image base before building"; fi
+
+# Ship-check mutant 6 (ruling 251): live.py against a stub live server and API, each weakened in one way, fails.
+live_stub_test() {
+    python3 -I - "$root/hercules/compat/live.py" "$tmp/live-stub" <<'PY'
+import importlib.util
+import io
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+from pathlib import Path
+
+LIVE, SCRATCH = sys.argv[1], Path(sys.argv[2])
+SCRATCH.mkdir(parents=True, exist_ok=True)
+(SCRATCH / "targets.json").write_text(json.dumps({"principals": {"owner": "owner@example.test"},
+                                                  "password_variable": "LIVE_STUB_PASSWORD", "workspaces": ["north"]}))
+(SCRATCH / "plane.env").write_text("LIVE_SERVER_SECRET_KEY=stub-secret\n")
+os.environ["LIVE_STUB_PASSWORD"] = "stub"
+spec = importlib.util.spec_from_file_location("live", LIVE)
+live = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(live)
+BASE = "http://localhost:8488"
+PDF = b"%PDF-1.7\n1 0 obj << /Type /Page /Parent 2 0 R >> endobj\n"
+
+
+class Response:
+    def __init__(self, status, body, headers=None):
+        self.status, self.body, self.headers = status, body, headers or {}
+
+    def read(self):
+        return self.body
+
+
+def server(mode):
+    def answer(method, path, headers, data):
+        if path == "/live/health":
+            return 200, {"status": "ok"}
+        if path == "/live/convert-document/":
+            if headers.get("Live-server-secret-key") != "stub-secret" and mode != "secret":
+                return 401, {}
+            return 200, {"description_json": {"type": "paragraph" if mode == "doctype" else "doc"}, "description_binary": "AQ=="}
+        if path == "/auth/get-csrf-token/":
+            return 200, {"csrf_token": "t"}
+        if path == "/auth/sign-in/":
+            return 200, {}
+        if path == "/api/workspaces/north/projects/":
+            return 200, [{"id": "p1"}]
+        if path == "/api/workspaces/north/projects/p1/pages/":
+            return (201, {"id": "empty"}) if method == "POST" else (200, [{"id": "g1"}])
+        if path == "/api/workspaces/north/projects/p1/pages/g1/":
+            return 200, {"description_html": '<image-component src="a"></image-component>'}
+        if path.endswith("/description/"):
+            return 200, {}
+        if path == "/live/pdf-export/":
+            page = json.loads(data)["pageId"]
+            if page == "empty" and mode == "empty":
+                return 500, {}
+            no_pages = (page, mode) in (("g1", "pages"), ("empty", "emptypages"))
+            return 200, PDF.replace(b"/Type /Page ", b"") if no_pages else PDF
+        return 404, {}
+
+    class Opener:
+        def open(self, request, timeout=None):
+            if isinstance(request, str):
+                method, url, headers, data = "GET", request, {}, None
+            else:
+                method, url, headers, data = request.get_method(), request.full_url, dict(request.header_items()), request.data
+            code, body = answer(method, url[len(BASE):], headers, data)
+            raw = body if isinstance(body, bytes) else json.dumps(body).encode()
+            hdrs = {"Content-Type": "application/pdf" if isinstance(body, bytes) else "application/json"}
+            if code >= 400:
+                raise urllib.error.HTTPError(url, code, "stub", hdrs, io.BytesIO(raw))
+            return Response(code, raw, hdrs)
+
+    return Opener()
+
+
+def run(mode, base=BASE):
+    live.urllib.request.build_opener = lambda *handlers: server(mode)
+    sharp = "jpeg 64 48" if mode == "sharp" else "jpeg 32 24"
+    live.subprocess.run = lambda *a, **k: subprocess.CompletedProcess(a, 0, sharp + "\n", "")
+    out = io.StringIO()
+    stdout, sys.stdout = sys.stdout, out
+    try:
+        live.main(base, str(SCRATCH / "targets.json"), str(SCRATCH / "plane.env"), "stub-live")
+    except SystemExit as exit_:
+        print(exit_.code)
+    finally:
+        sys.stdout = stdout
+    return [line for line in out.getvalue().splitlines() if line.startswith("LIVE ")]
+
+
+results = {mode: run(mode) for mode in ("ok", "secret", "doctype", "pages", "emptypages", "sharp", "empty")}
+results["loopback"] = run("ok", "http://127.0.0.2:8488")
+ok = results.pop("ok") == ["LIVE PASS (10 of 10 checks)"] and all(
+    lines and lines[-1].startswith("LIVE FAIL") for lines in results.values())
+if not ok:
+    print(results)
+sys.exit(0 if ok else 1)
+PY
+}
+if live_stub_test; then
+    pass "live.py fails on a wrong secret accepted, a non-doc conversion, an empty PDF, wrong sharp output, a page without a binary, or a non-loopback base"
+else
+    fail "live.py fails on a wrong secret accepted, a non-doc conversion, an empty PDF, wrong sharp output, a page without a binary, or a non-loopback base"
+fi
 
 exit_flow=$root/hercules/agent/exit_flow.py
 if output=$(python3 -I "$exit_flow" http://example.test:8488 2>&1) ||
@@ -2972,6 +3116,17 @@ if [[ -z $(unmarked_sleeps "$root/hercules/agent/faults.mjs" "$root/hercules/age
 else
     fail "walks wait for events; every fixed sleep left is kept for a named reason (window or no marker)"
     unmarked_sleeps "$root/hercules/agent/faults.mjs" "$root/hercules/agent/si6.mjs" "$root/hercules/agent/human.mjs" "$tmp/unmarked-sleep.mjs" | head -8
+fi
+
+# HERC-COMPAT-005 (ruling 250 (8)): origin B's two loads around the guest sign-in wait for the app's route away
+# from «/», bounded, never for network idle.
+si6_b=$(sed -n '/^  \/\/ 6. Origin B:/,/^  await sleep(1500);/p' "$root/hercules/agent/si6.mjs")
+if [[ $(grep -c 'bAfter.goto(B + .*waitUntil: "domcontentloaded" })' <<< "$si6_b") == 2 &&
+      $(grep -c 'await until(() => bAfter.evaluate(() => location.pathname !== "/"), 15000);' <<< "$si6_b") == 2 &&
+      $(grep -c networkidle <<< "$si6_b") == 0 ]]; then
+    pass "SI-6 origin B waits for the route away from / around the guest sign-in, not for network idle"
+else
+    fail "SI-6 origin B waits for the route away from / around the guest sign-in, not for network idle"
 fi
 
 # Ruling 215 (2): SI-6 times the sibling's socket close that follows the sign-out click; a close before the click (an

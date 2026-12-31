@@ -15,6 +15,7 @@ function build(listImports, layoutImports = []) {
   mkdirSync(path.join(dir, "assets"));
   const files = {
     "entry.js": "",
+    "root.js": "",
     "list.js": "",
     "layout.js": "",
     "page.js": "",
@@ -24,7 +25,7 @@ function build(listImports, layoutImports = []) {
   };
   for (const [name, body] of Object.entries(files)) writeFileSync(path.join(dir, "assets", name), body);
   const routes = {
-    root: { id: "root", module: "/assets/entry.js", imports: [] },
+    root: { id: "root", module: "/assets/root.js", imports: [] },
     "(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/issues/(list)/layout": {
       parentId: "root",
       module: "/assets/layout.js",
@@ -69,6 +70,17 @@ test("a layout that preloads the editor fails for the list route under it", () =
   expect(problems).toContainEqual(
     expect.stringMatching(/issues\/\(list\)\/page preloads editor \(\/assets\/editor\.js\)/)
   );
+});
+
+test("an editor bundled into the entry chunk fails every route outside the editor's own", () => {
+  const dir = build([]);
+  writeFileSync(path.join(dir, "assets", "entry.js"), LIBRARIES.editor.marker);
+  const problems = checkRouteChunks(dir);
+  expect(problems).toContainEqual(
+    expect.stringMatching(/issues\/\(list\)\/page preloads editor \(\/assets\/entry\.js\)/)
+  );
+  expect(problems).toContainEqual(expect.stringMatching(/profile\/\[userId\]\/page preloads editor/));
+  expect(problems.filter((p) => /pages\/\(detail\)/.test(p))).toEqual([]);
 });
 
 test("run as a script from a path with a space or through a symlink, the check still runs and fails a bad build", () => {

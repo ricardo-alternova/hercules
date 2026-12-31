@@ -17,3 +17,19 @@ test("a new version waits for text the server does not have, and says so meanwhi
   unsaved.clearUnsaved("description");
   await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
 });
+
+test("once a boxed load settles, a new version reloads again", async () => {
+  vi.resetModules();
+  const stored = new Map();
+  const reload = vi.fn();
+  vi.stubGlobal("sessionStorage", { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) });
+  vi.stubGlobal("window", { location: { reload } });
+  const { loadWithoutReload, recoverFromStaleAsset } = await import("./stale-asset-error.ts");
+  let settle;
+  const boxed = loadWithoutReload(() => new Promise((resolve) => (settle = resolve)));
+  expect(recoverFromStaleAsset()).toBe(false);
+  settle();
+  await boxed;
+  expect(recoverFromStaleAsset()).toBe(true);
+  await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+});

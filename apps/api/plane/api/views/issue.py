@@ -2452,7 +2452,9 @@ class IssueSearchEndpoint(BaseAPIView):
         Supports workspace-wide or project-specific search with configurable result limits.
         """
         query = request.query_params.get("search", False)
-        limit = request.query_params.get("limit", 10)
+        limit = request.query_params.get("limit", "10")
+        if not (limit.isdecimal() and int(limit) >= 1):
+            return Response({"error": "limit must be a whole number from 1"}, status=status.HTTP_400_BAD_REQUEST)
         workspace_search = request.query_params.get("workspace_search", "false")
         project_id = request.query_params.get("project_id", False)
 

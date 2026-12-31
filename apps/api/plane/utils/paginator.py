@@ -155,9 +155,9 @@ class OffsetPaginator:
 
         results = queryset[offset:stop]
 
-        # Only slice from the end if we're going backwards (previous page)
+        # A previous-page cursor carries the page size it was issued with: a queryset cannot be sliced from its end
         if cursor.value != limit and cursor.is_prev:
-            results = results[-(limit + 1) :]
+            raise BadPaginationError("Previous-page cursor with another page size")
 
         # "is not None": a queryset's truth value fetches every row
         total_count = self.total_count_queryset.count() if self.total_count_queryset is not None else queryset.count()
@@ -378,7 +378,7 @@ class GroupedOffsetPaginator(OffsetPaginator):
         # Adding group_ids key to each issue and grouping by group_name
         for result in results:
             result_id = result["id"]
-            group_ids = list(result_group_mapping[str(result_id)])
+            group_ids = sorted(result_group_mapping[str(result_id)])
             result[self.FIELD_MAPPER.get(self.group_by_field_name)] = [] if "None" in group_ids else group_ids
             # If a result belongs to multiple groups, add it to each group
             for group_id in group_ids:
@@ -629,10 +629,10 @@ class SubGroupedOffsetPaginator(OffsetPaginator):
             if group_value in processed_results and sub_group_value in processed_results[str(group_value)]["results"]:
                 if self.group_by_field_name in self.FIELD_MAPPER:
                     # for multi grouper
-                    group_ids = list(result_group_mapping[str(result_id)])
+                    group_ids = sorted(result_group_mapping[str(result_id)])
                     result[self.FIELD_MAPPER.get(self.group_by_field_name)] = [] if "None" in group_ids else group_ids
                 if self.sub_group_by_field_name in self.FIELD_MAPPER:
-                    sub_group_ids = list(result_sub_group_mapping[str(result_id)])
+                    sub_group_ids = sorted(result_sub_group_mapping[str(result_id)])
                     # for multi groups
                     result[self.FIELD_MAPPER.get(self.sub_group_by_field_name)] = (
                         [] if "None" in sub_group_ids else sub_group_ids
@@ -720,9 +720,12 @@ class BasePaginator:
             raise ParseError(detail="Invalid cursor parameter.")
 
         # cursor is "value:offset:is_prev": value is a page size from 0 to the effective
-        # maximum page size, offset is a non-negative page index.
+        # maximum page size, offset is a non-negative page index whose row offset fits PostgreSQL's
+        # integer range.
         effective_max_per_page = self._effective_max_per_page(max_per_page, default_per_page)
-        if not (0 <= input_cursor.value <= effective_max_per_page) or input_cursor.offset < 0:
+        if not (0 <= input_cursor.value <= effective_max_per_page) or not (
+            0 <= input_cursor.offset * per_page <= 2**31
+        ):
             raise ParseError(detail="Invalid cursor parameter.")
 
         if not paginator:

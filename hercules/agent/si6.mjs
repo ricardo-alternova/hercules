@@ -335,10 +335,13 @@ try {
   );
 
   // 6. Origin B: the owner signs out there too, then a guest signs in.
-  await bAfter.goto(B + `/${WS}/`, { waitUntil: "networkidle" });
+  // HERC-COMPAT-005: network idle may never come while the app polls; wait for the app to route away from «/»
+  await bAfter.goto(B + `/${WS}/`, { waitUntil: "domcontentloaded" });
+  await until(() => bAfter.evaluate(() => location.pathname !== "/"), 15000); // poll: ceiling for the app's route
   await signOut(bAfter);
   await signIn(c, B, "guest.w2@hercules.test");
-  await bAfter.goto(B + "/", { waitUntil: "networkidle" });
+  await bAfter.goto(B + "/", { waitUntil: "domcontentloaded" });
+  await until(() => bAfter.evaluate(() => location.pathname !== "/"), 15000); // poll: ceiling for the guest's redirect
   await sleep(1500); // kept: window: nothing of the owner's may appear in origin B's storage
   check("origin B holds nothing of the owner's for the guest", !(await idb(bAfter, [PRIVATE])).hits.length);
   // 7. Resume a background tab with a description that still cannot be saved.

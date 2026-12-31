@@ -275,7 +275,7 @@ api_lane() (
     for base in "hercules-base/uv-index:0.12.21 sha256:a7aed3216253ee804de3e2d8afa5073baa1a177335345d43845cd4165e43b711" \
         "hercules-base/python-index:3.12.5-alpine sha256:bb5d0ac04679d78a1258e7dfacdb4d9bdefe9a10480eaf9b4bb09445d076369f"; do
         if [[ $(docker image inspect --format '{{.Id}}' "${base% *}" 2>/dev/null) != "${base#* }" ]]; then
-            status api FAIL "$((SECONDS-begin))" "compose=$docker_version" "base image ${base% *} (${base#* }) is not in the local image store"
+            status api FAIL "$((SECONDS-begin))" "compose=$docker_version" "base image ${base% *} (${base#* }) is not in the local image store; the gate never pulls: restore it from local blobs, or run build.sh --refresh where network access is approved"
             exit 0
         fi
     done
@@ -482,7 +482,7 @@ compat_build_and_run() {
     HERCULES_TAG=${sha:0:12} bash hercules/compat/compat.sh "$work/compat" hercules || result=$?
     # The work tree is disposable; keep the results with the record, also after a failure.
     mkdir -p "$rec/compat"
-    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt live.txt compare-parity.txt; do
+    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt faults.txt live.txt compare-parity.txt; do
         if [[ -f $work/compat/$name ]]; then cp -- "$work/compat/$name" "$rec/compat/$name"; fi
     done
     (( result == 0 )) || return "$result"
@@ -528,7 +528,7 @@ compat_lane() {
         status compat PENDING 0 "$version" "kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify"
     else
         rm -f -- "$diff_error"
-        run compat "$version" "SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test, SI-4 collector and live checks; details in $rec/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt, live.txt, compare-parity.txt); run output in compat.log" compat_build_and_run
+        run compat "$version" "SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test, SI-4 collector and live checks; details in $rec/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt, faults.txt, live.txt, compare-parity.txt); run output in compat.log" compat_build_and_run
     fi
 }
 

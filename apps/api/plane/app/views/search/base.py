@@ -291,8 +291,11 @@ class SearchEndpoint(BaseAPIView):
         query = request.query_params.get("query", False)
         query_types = request.query_params.get("query_type", "user_mention").split(",")
         query_types = [qt.strip() for qt in query_types]
-        # Every result list is sliced by count; 100 matches the global search's cap
-        count = min(int(request.query_params.get("count", 5)), 100)
+        # Every result list is sliced by count, a whole number from 1; 100 matches the global search's cap
+        count = request.query_params.get("count", "5")
+        if not (count.isdecimal() and int(count) >= 1):
+            return Response({"error": "count must be a whole number from 1"}, status=status.HTTP_400_BAD_REQUEST)
+        count = min(int(count), 100)
         project_id = request.query_params.get("project_id", None)
 
         response_data = {}

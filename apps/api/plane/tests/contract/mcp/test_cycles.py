@@ -1,9 +1,16 @@
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
 
+from datetime import date, timedelta
+
 import pytest
 
 from plane.db.models import Cycle, Project
+
+
+def day(offset):
+    # Far from the project's local today in every zone: a start date equal to it stores the current time.
+    return (date.today() + timedelta(days=offset)).isoformat()
 
 
 def stored(pk):
@@ -18,17 +25,17 @@ def test_cycle_plain_dates_match_rest(tool, project_scope, api_key_client, zone)
         "create_cycle",
         **project_scope,
         name="Timezone cycle",
-        start_date="2027-12-25",
-        end_date="2027-12-26",
+        start_date=day(400),
+        end_date=day(401),
         idempotency_key="cycle-dates",
     )
     rest = api_key_client.post(
-        rest_path, {"name": "REST cycle", "start_date": "2027-12-25", "end_date": "2027-12-26"}, format="json"
+        rest_path, {"name": "REST cycle", "start_date": day(400), "end_date": day(401)}, format="json"
     )
     assert rest.status_code == 201, rest.content
     assert stored(created["cycle"]["id"]) == stored(rest.json()["id"])
 
-    dates = {"start_date": "2027-01-01", "end_date": "2027-01-02"}
+    dates = {"start_date": day(430), "end_date": day(431)}
     tool(
         "update_cycle",
         **project_scope,

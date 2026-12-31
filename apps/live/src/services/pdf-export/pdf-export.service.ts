@@ -114,6 +114,11 @@ export class PdfExportService extends Effect.Service<PdfExportService>()("PdfExp
           );
         }
 
+        // A page that was never edited has no stored binary: the API answers an empty body, an empty document
+        if (descriptionBinary.length === 0) {
+          return { contentJSON: { type: "doc", content: [] }, titleHTML: null, descriptionBinary };
+        }
+
         const binaryData = new Uint8Array(descriptionBinary);
         const { contentJSON, titleHTML } = getAllDocumentFormatsFromDocumentEditorBinaryData(binaryData, true);
 

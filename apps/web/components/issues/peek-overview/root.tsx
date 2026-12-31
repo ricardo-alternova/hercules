@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
 // Plane imports
@@ -58,6 +58,24 @@ export const IssuePeekOverview = observer(function IssuePeekOverview(props: IWor
   );
   // state
   const [error, setError] = useState(false);
+  // The tap or key that opens the peek paints its own frame first; the peek renders in the next task. Its data
+  // request starts at once (useSWR below), and moving from one peek to another renders at once.
+  const isOpen = !!peekIssue?.issueId;
+  const [isPainted, setIsPainted] = useState(false);
+  useEffect(() => {
+    if (!isOpen) {
+      setIsPainted(false);
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => setIsPainted(true));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [isOpen]);
 
   const removeRoutePeekId = useCallback(() => {
     setPeekIssue(undefined);
@@ -232,7 +250,7 @@ export const IssuePeekOverview = observer(function IssuePeekOverview(props: IWor
     }
   );
 
-  if (!peekIssue?.workspaceSlug || !peekIssue?.projectId || !peekIssue?.issueId) return <></>;
+  if (!peekIssue?.workspaceSlug || !peekIssue?.projectId || !peekIssue?.issueId || !isPainted) return <></>;
 
   // Check if issue is editable, based on user role
   const isEditable = allowPermissions(

@@ -4,7 +4,7 @@
 
 The live image ships production dependencies only. The walks reach its collaboration socket; this reaches the rest:
 health, document conversion (both variants, and a refused wrong secret), PDF export of a fixture page with an image
-(with and without assets) and sharp's native image path. The page gets a document binary through the app's own
+(with and without assets) and of a new page without a stored binary, and sharp's native image path. The page gets a document binary through the app's own
 description endpoint first, as the editor would, so this writes to the disposable copy. Prints LIVE PASS or LIVE FAIL.
 """
 import http.cookiejar
@@ -107,6 +107,14 @@ def main(base, targets_path, env_path, container):
             check(f"PDF export {'without' if no_assets else 'with'} assets",
                   code == 200 and headers.get("Content-Type", "").startswith("application/pdf")
                   and body.startswith(b"%PDF-") and pages >= 1, f"HTTP {code}, {pages} page(s), {len(body)} bytes")
+        # A page never edited has no stored binary (the API answers an empty body): its PDF is an empty document
+        code, body, _ = req("POST", f"/api/workspaces/{slug}/projects/{project}/pages/", {"name": "LIVE page without a binary"})
+        empty_id = json.loads(body).get("id") if code == 201 else None
+        code, body, headers = req("POST", "/live/pdf-export/", {"pageId": empty_id, "workspaceSlug": slug,
+                                                                "projectId": project, "noAssets": True})
+        pages = len(re.findall(rb"/Type /Page[^s]", body)) if code == 200 else 0
+        check("PDF export of a page without a binary", empty_id is not None and code == 200 and body.startswith(b"%PDF-")
+              and pages >= 1, f"HTTP {code}, {pages} page(s)")
     run = subprocess.run(["docker", "exec", "-w", "/app/apps/live", container, "node", "--input-type=module", "-e", SHARP],
                          capture_output=True, text=True, timeout=60)
     check("sharp resizes an image", run.returncode == 0 and run.stdout.split() == ["jpeg", "32", "24"],
