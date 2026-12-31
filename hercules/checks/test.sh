@@ -297,6 +297,8 @@ git -C "$repo" update-ref refs/heads/alt "$ALT"
     cd "$repo" || exit 1
     XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-space x" "$C" "$B" > "$hook_tmp/space.out" 2>&1; rc_space=$?
     XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$repo/inside" "$C" "$B" > "$hook_tmp/inside.out" 2>&1; rc_inside=$?
+    XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work,comma" "$C" "$B" > "$hook_tmp/comma.out" 2>&1; rc_comma=$?
+    XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work\"quote" "$C" "$B" > "$hook_tmp/quote.out" 2>&1; rc_quote=$?
     XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-bad-base" "$B" "$C" > "$hook_tmp/bad-base.out" 2>&1; rc_base=$?
     XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-equal-base" "$C" "$C" > "$hook_tmp/equal-base.out" 2>&1; rc_equal=$?
     unreachable=$(git -C "$repo" commit-tree "${B}^{tree}" -p "$B" -m unreachable)
@@ -304,6 +306,12 @@ git -C "$repo" update-ref refs/heads/alt "$ALT"
     XDG_STATE_HOME="$hook_tmp/state-setup" bash "$checker" "$hook_tmp/work-diff" "$ALT" "$C" > "$hook_tmp/diff.out" 2>&1; rc_diff=$?
 }
 grep -q "error: WORK path '$hook_tmp/work-space x' contains whitespace; pass a path without spaces" "$hook_tmp/space.out" && [[ $rc_space == 2 ]] && grep -q 'FAILED at setup (exit 2); no checks ran' "$hook_tmp/space.out" && pass "WORK whitespace error" || fail "WORK whitespace error"
+# Ruling 235 (1): the API lane bind-mounts WORK with --mount, whose CSV syntax cannot carry a comma or a double quote.
+for case in comma quote; do
+    [[ $case == comma ]] && bad="$hook_tmp/work,comma" rc=$rc_comma || bad="$hook_tmp/work\"quote" rc=$rc_quote
+    grep -qF "error: WORK path '$bad' contains a comma or a double quote, which docker --mount cannot carry; pass a path without them" "$hook_tmp/$case.out" &&
+        [[ $rc == 2 ]] && [[ ! -e $bad ]] && pass "WORK $case error" || fail "WORK $case error"
+done
 grep -qF "error: WORK $repo/inside must be outside the checkout $repo" "$hook_tmp/inside.out" && [[ $rc_inside == 2 ]] && pass "WORK inside checkout error" || fail "WORK inside checkout error"
 grep -q "error: BASE $C is not an ancestor of SHA $B; pass the remote head you are pushing to" "$hook_tmp/bad-base.out" && [[ $rc_base == 2 ]] && pass "bad BASE error" || fail "bad BASE error"
 grep -qF "error: BASE $C equals SHA $C; pass the base commit you are pushing from (the current remote head)" "$hook_tmp/equal-base.out" && [[ $rc_equal == 2 ]] && pass "BASE equal to SHA error" || fail "BASE equal to SHA error"
@@ -3120,91 +3128,175 @@ else
 fi
 
 
-# W7.4b: the repository's build path is offline. build.sh gives every build a dead proxy (predefined proxy arguments
-# keep BuildKit's cache keys) and web, admin and live the gate cache's lockfile verification records; --refresh is the
-# one networked build and exports new records; a failed offline build names --refresh.
+# W7.4b: the repository's build path is offline. build.sh checks the docker driver and every local base image by ID
+# before building, passes the bases as plain tags, gives every build a dead proxy (predefined proxy arguments keep
+# BuildKit's cache keys), Corepack's offline switches and web, admin and live the gate cache's lockfile verification
+# records, and builds the backend from the candidate's source on the recorded backend runtime; --refresh is the one
+# networked build, uses the stock Dockerfiles and exports new records; a failed offline build names --refresh.
 offline_build_test() (
-    local dir=$tmp/offline-build sha calls name
+    local dir=$tmp/offline-build sha calls name line arg
     mkdir -p "$dir/bin" "$dir/cache/hercules-check/pnpm-verified/"{web,admin,live}
     for name in web admin live; do
         printf '{}\n' > "$dir/cache/hercules-check/pnpm-verified/$name/lockfile-verified.jsonl"
     done
     sha=$(git -C "$root" rev-parse HEAD)
+    sed -n 's/^    "\(hercules-base\/[^ ]*\) \(sha256:[0-9a-f]*\) .*"$/\1 \2/p' "$root/hercules/existing/build.sh" > "$dir/bases.txt"
+    [[ $(wc -l < "$dir/bases.txt") == 4 ]] || return 1
     cat > "$dir/bin/docker" <<'FAKE'
 #!/usr/bin/env bash
-if [[ $1 == image ]]; then echo "sha256:fake $FAKE_SHA"; exit 0; fi
+if [[ $1 == buildx ]]; then echo "Driver: ${FAKE_DRIVER:-docker}"; exit 0; fi
+if [[ $1 == image ]]; then
+    case $4 in
+        '{{.Id}}') [[ $5 != "${FAKE_MISSING:-}" ]] && awk -v ref="$5" '$1 == ref {print $2; f=1} END {exit !f}' "$FAKE_BASES" ;;
+        '{{index .Config.Labels "org.opencontainers.image.revision"}}') echo "$FAKE_REVISION" ;;
+        *) echo "sha256:fake $FAKE_SHA" ;;
+    esac
+    exit
+fi
 printf '%s\n' "$*" >> "$FAKE_LOG"
 [[ -z ${FAKE_FAIL:-} || " $* " != *" -t hercules/$FAKE_FAIL:"* ]]
 FAKE
     chmod +x "$dir/bin/docker"
-    export FAKE_SHA=$sha FAKE_LOG=$dir/calls.txt XDG_CACHE_HOME=$dir/cache PATH=$dir/bin:$PATH
+    export FAKE_SHA=$sha FAKE_REVISION=$sha FAKE_BASES=$dir/bases.txt FAKE_LOG=$dir/calls.txt XDG_CACHE_HOME=$dir/cache PATH=$dir/bin:$PATH
     bash "$root/hercules/existing/build.sh" HEAD "$dir/out1" > "$dir/out1.log" 2>&1 || return 1
     calls=$(<"$dir/calls.txt")
     [[ $(grep -c '^build ' <<< "$calls") == 5 ]] || return 1
     while IFS= read -r line; do
-        for arg in HTTP_PROXY http_proxy HTTPS_PROXY https_proxy ALL_PROXY all_proxy; do
-            [[ $line == *"--build-arg $arg=http://127.0.0.1:1 "* ]] || return 1
+        for arg in HTTP_PROXY=http://127.0.0.1:1 http_proxy=http://127.0.0.1:1 HTTPS_PROXY=http://127.0.0.1:1 \
+            https_proxy=http://127.0.0.1:1 ALL_PROXY=http://127.0.0.1:1 all_proxy=http://127.0.0.1:1 NO_PROXY= no_proxy= \
+            NODE_IMAGE=hercules-base/node-index:22-alpine CADDY_BUILDER_IMAGE=hercules-base/caddy-builder:2.11.7-alpine \
+            CADDY_IMAGE=hercules-base/caddy-index:2.11.4-alpine COREPACK_ENABLE_NETWORK=0 NODE_USE_ENV_PROXY=1; do
+            [[ $line == *"--build-arg $arg "* ]] || return 1
         done
-        [[ $line == *'--build-arg NO_PROXY= --build-arg no_proxy= '* && $line != *--network* ]] || return 1
+        [[ $line != *--network* && $line != *@sha256:* ]] || return 1
     done <<< "$calls"
     for name in web admin live; do
         grep -q -- "--build-context pnpm-verified=$dir/cache/hercules-check/pnpm-verified/$name .* -t hercules/$name:" <<< "$calls" || return 1
     done
     ! grep -E -- '-t hercules/(backend|proxy):' <<< "$calls" | grep -q pnpm-verified || return 1
+    grep -q -- "-t hercules/backend:${sha:0:12} -f $dir/out1/Dockerfile.backend .*APP_VERSION=hercules-${sha:0:12} apps/api\$" <<< "$calls" || return 1
+    [[ $(head -n1 "$dir/out1/Dockerfile.backend") == 'FROM hercules-base/backend:1e494959c150' ]] || return 1
     : > "$dir/calls.txt"
     bash "$root/hercules/existing/build.sh" --refresh HEAD "$dir/out2" > "$dir/out2.log" 2>&1 || return 1
     calls=$(<"$dir/calls.txt")
-    ! grep -q 127.0.0.1:1 <<< "$calls" || return 1
+    ! grep -Eq '127.0.0.1:1|hercules-base|COREPACK_ENABLE_NETWORK' <<< "$calls" || return 1
+    grep -q -- '-t hercules/backend:.* -f apps/api/Dockerfile.api ' <<< "$calls" || return 1
     [[ $(grep -c -- "--target pnpm-record --output type=local,dest=$dir/cache/hercules-check/pnpm-verified/" <<< "$calls") == 3 ]] || return 1
     : > "$dir/calls.txt"
     ! FAKE_FAIL=live bash "$root/hercules/existing/build.sh" HEAD "$dir/out3" > "$dir/out3.log" 2>&1 || return 1
     grep -q "error: the live image needs something BuildKit has not cached (log: $dir/out3/build-live.log).*build.sh --refresh" "$dir/out3.log" || return 1
-    : > "$dir/cache/hercules-check/pnpm-verified/live/lockfile-verified.jsonl"
+    # A missing base or another builder driver stops build.sh before any build, naming the base or the driver.
     : > "$dir/calls.txt"
+    ! FAKE_MISSING=hercules-base/caddy-index:2.11.4-alpine bash "$root/hercules/existing/build.sh" HEAD "$dir/out5" > "$dir/out5.log" 2>&1 || return 1
+    grep -q '^error: base image hercules-base/caddy-index:2.11.4-alpine (sha256:6aeddd44[0-9a-f]*) is not in the local image store; build.sh never pulls' "$dir/out5.log" || return 1
+    ! FAKE_DRIVER=docker-container bash "$root/hercules/existing/build.sh" HEAD "$dir/out6" > "$dir/out6.log" 2>&1 || return 1
+    grep -q "^error: the selected builder uses the 'docker-container' driver; build.sh needs the docker driver" "$dir/out6.log" || return 1
+    [[ ! -s $dir/calls.txt ]] || return 1
+    # The backend guards: a dependency input that differs from the base runtime's commit, or a deleted backend file.
+    git clone -q --shared "$root" "$dir/repo"
+    cp "$root/hercules/existing/build.sh" "$dir/repo/hercules/existing/build.sh"
+    git -C "$dir/repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m base
+    FAKE_REVISION=$(git -C "$dir/repo" rev-parse HEAD)
+    printf '\n' >> "$dir/repo/apps/api/pyproject.toml"
+    git -C "$dir/repo" -c user.name=t -c user.email=t@t commit -qm dependency apps/api/pyproject.toml
+    ! bash "$dir/repo/hercules/existing/build.sh" HEAD "$dir/out7" > "$dir/out7.log" 2>&1 || return 1
+    grep -q "^error: apps/api/pyproject.toml differs from the backend base's ($FAKE_REVISION); run build.sh --refresh" "$dir/out7.log" || return 1
+    git -C "$dir/repo" reset -q "$FAKE_REVISION" && git -C "$dir/repo" checkout -q -- apps/api
+    git -C "$dir/repo" rm -q apps/api/manage.py
+    git -C "$dir/repo" -c user.name=t -c user.email=t@t commit -qm deleted
+    ! bash "$dir/repo/hercules/existing/build.sh" HEAD "$dir/out8" > "$dir/out8.log" 2>&1 || return 1
+    grep -q "^error: files deleted under apps/api since the backend base ($FAKE_REVISION) would stay in the image" "$dir/out8.log" &&
+        grep -qx 'apps/api/manage.py' "$dir/out8.log" || return 1
+    [[ ! -s $dir/calls.txt ]] || return 1
+    FAKE_REVISION=$sha
+    : > "$dir/cache/hercules-check/pnpm-verified/live/lockfile-verified.jsonl"
     ! bash "$root/hercules/existing/build.sh" HEAD "$dir/out4" > "$dir/out4.log" 2>&1 || return 1
     grep -q "build-live.log).*build.sh --refresh" "$dir/out4.log" || return 1
     grep -q "missing lockfile verification record" "$dir/out4/build-live.log" || return 1
     ! grep -q -- '-t hercules/live:' "$dir/calls.txt"
 )
 if offline_build_test; then
-    pass "build.sh builds through a dead proxy with the cached verification records, refreshes only on request and names --refresh on failure"
+    pass "build.sh checks local bases and the driver first, builds offline with plain base tags and the backend recipe, guards the backend's inputs, refreshes only on request and names --refresh on failure"
 else
-    fail "build.sh builds through a dead proxy with the cached verification records, refreshes only on request and names --refresh on failure"
+    fail "build.sh checks local bases and the driver first, builds offline with plain base tags and the backend recipe, guards the backend's inputs, refreshes only on request and names --refresh on failure"
 fi
 
-# W7.4b: base images resolve without the registry (digest pins, no remote Dockerfile frontend); the package install
-# and build steps never reach the network. The offline backend wrapper supplies the existing runtime bash layer.
+# W7.4b: base images are digest-pinned registry references in the Dockerfiles' defaults (stock builds unchanged) and
+# local images of exactly those indexes in build.sh and the API lane; no remote Dockerfile frontend; no digest
+# reference to a hercules/* or hercules-base/* image anywhere, since BuildKit asks the registry about it (ruling 234
+# (3)); the package install and build steps never reach the network, and every other pnpm, Corepack or npm step either
+# gets build.sh's offline switches or is the cached builder step `pnpm add -g turbo` (ruling 240 (2)). The backend
+# recipe supplies the runtime bash layer.
 dockerfile_offline_test() {
-    local file line
+    local file line ref arg default stage armed
+    declare -A pins=()
     for file in apps/api/Dockerfile.api apps/api/Dockerfile.dev apps/proxy/Dockerfile.ce apps/web/Dockerfile.web \
         apps/admin/Dockerfile.admin apps/live/Dockerfile.live; do
         ! grep -q '^# syntax=' "$1/$file" || return 1
+        while IFS='=' read -r arg default; do
+            arg=${arg#ARG }
+            [[ $default =~ ^[a-z0-9./-]+:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}$ && $default != hercules* ]] || return 1
+            [[ -z ${pins[$arg]:-} || ${pins[$arg]} == "$default" ]] || return 1
+            pins[$arg]=$default
+        done < <(sed -n '1,/^FROM /{/^ARG [A-Z_]*_IMAGE=/p}' "$1/$file")
         while read -r _ ref _; do
-            [[ $ref == *@sha256:* || $ref == scratch ]] || grep -Eq "^FROM .* AS $ref\$" "$1/$file" || return 1
+            if [[ $ref =~ ^\$\{([A-Z_]+)\}$ ]]; then
+                [[ -n ${pins[${BASH_REMATCH[1]}]:-} ]] || return 1
+            else
+                [[ $ref == *@sha256:* || $ref == scratch ]] || grep -Eq "^FROM .* AS $ref\$" "$1/$file" || return 1
+            fi
         done < <(grep '^FROM ' "$1/$file")
         while IFS= read -r line; do
             [[ $line == 'RUN --network=none '* ]] || return 1
         done < <(grep -E '^RUN .*pnpm (install|turbo)' "$1/$file")
+        stage='' armed=0
+        while IFS= read -r line; do
+            case $line in
+                'FROM '*) armed=0 ;;
+                'ARG COREPACK_ENABLE_NETWORK') armed=$((armed | 1)) ;;
+                'ARG NODE_USE_ENV_PROXY') armed=$((armed | 2)) ;;
+                'RUN '*)
+                    [[ $line =~ (^|[[:space:]\&\;\|])(pnpm|corepack|npm|npx)[[:space:]] ]] || continue
+                    [[ $line == 'RUN --network=none '* || $armed == 3 || $line == 'RUN corepack enable' ||
+                        $line == 'RUN corepack enable pnpm' || $line == *' pnpm add -g turbo@'* ]] || return 1 ;;
+            esac
+        done < "$1/$file"
     done
-    # Keep the existing runtime bash layer until the earlier package layer can be cached.
-    local package_steps
-    package_steps=$(sed -n '/^COPY plane /,$p' "$1/apps/api/Dockerfile.api" | grep -F 'apk ' || :)
-    [[ $package_steps == 'RUN apk --no-cache add "bash~=5.3"' ]]
+    [[ ${pins[NODE_IMAGE]} == *@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 ]] || return 1
+    # Each local base's recorded ID is the index digest its argument's default pins.
+    while read -r _ id arg; do
+        [[ $arg == - || ${pins[$arg]#*@} == "$id" ]] || return 1
+    done < <(sed -n 's/^    "\(hercules-base\/[^ ]*\) \(sha256:[0-9a-f]*\) \([A-Z_-]*\)"$/\1 \2 \3/p' "$1/hercules/existing/build.sh")
+    for arg in UV_IMAGE PYTHON_IMAGE; do
+        grep -q "${pins[$arg]#*@}" "$1/hercules/checks/check.sh" || return 1
+    done
+    ! grep -rEq 'hercules(-base)?/[^[:space:]"'\'']*@sha256:' "$1/apps" "$1/hercules/existing/build.sh" "$1/hercules/checks/check.sh" || return 1
+    # The backend recipe keeps the existing runtime's bash layer (no package step after the source copy).
+    ! sed -n '/^FROM \$backend_base$/,/^DOCKERFILE$/p' "$1/hercules/existing/build.sh" | grep -q 'apk '
 }
 offline_dir=$tmp/dockerfile-offline
-for case in tag network apk; do
+for case in tag argtag network corepack digest record apk; do
     mkdir -p "$offline_dir/$case"
     git -C "$root" archive HEAD apps/api apps/proxy apps/web/Dockerfile.web apps/admin/Dockerfile.admin \
-        apps/live/Dockerfile.live | tar -x -C "$offline_dir/$case"
+        apps/live/Dockerfile.live hercules/existing/build.sh hercules/checks/check.sh | tar -x -C "$offline_dir/$case"
 done
 sed -i 's|^FROM python:3.12.12-alpine@sha256:[0-9a-f]*|FROM python:3.12.12-alpine|' "$offline_dir/tag/apps/api/Dockerfile.api"
+sed -i 's|^\(ARG NODE_IMAGE=node:22-alpine\)@sha256:[0-9a-f]*|\1|' "$offline_dir/argtag/apps/web/Dockerfile.web"
 sed -i 's|^RUN --network=none \(.*pnpm turbo\)|RUN \1|' "$offline_dir/network/apps/live/Dockerfile.live"
-printf 'RUN apk add --no-cache curl\n' >> "$offline_dir/apk/apps/api/Dockerfile.api"
-if dockerfile_offline_test "$root" && ! dockerfile_offline_test "$offline_dir/tag" &&
-    ! dockerfile_offline_test "$offline_dir/network" && ! dockerfile_offline_test "$offline_dir/apk"; then
-    pass "image Dockerfiles pin base images by digest, keep package steps off the network and retain the backend's cached bash layer"
+sed -i '/^ARG COREPACK_ENABLE_NETWORK$/d' "$offline_dir/corepack/apps/admin/Dockerfile.admin"
+sed -i 's|^FROM \$backend_base$|FROM hercules-base/backend:1e494959c150@sha256:500c338e8b8601c2662551966c96d3fab5be74796ecb2a8f510c4d477f95af38|' \
+    "$offline_dir/digest/hercules/existing/build.sh"
+sed -i 's|^\(    "hercules-base/caddy-index:2.11.4-alpine sha256:\)6aeddd44|\1040e9f74|' "$offline_dir/record/hercules/existing/build.sh"
+sed -i 's|^\(RUN --network=none mkdir -p /code/plane/logs\)|RUN apk --no-cache add curl\n\1|' "$offline_dir/apk/hercules/existing/build.sh"
+offline_ok=true
+dockerfile_offline_test "$root" || offline_ok=false
+for case in tag argtag network corepack digest record apk; do
+    ! dockerfile_offline_test "$offline_dir/$case" || { offline_ok=false; echo "mutant $case survived"; }
+done
+if $offline_ok; then
+    pass "image Dockerfiles pin bases by digest in their defaults, build.sh and the API lane name local copies of exactly those indexes by plain tag, package steps stay offline and the backend recipe keeps the runtime's bash layer"
 else
-    fail "image Dockerfiles pin base images by digest, keep package steps off the network and retain the backend's cached bash layer"
+    fail "image Dockerfiles pin bases by digest in their defaults, build.sh and the API lane name local copies of exactly those indexes by plain tag, package steps stay offline and the backend recipe keeps the runtime's bash layer"
 fi
 
 # W7.4b: the live image ships production dependencies only.

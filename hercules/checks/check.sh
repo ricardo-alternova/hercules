@@ -148,6 +148,10 @@ if [[ $1 =~ [[:space:]] || $work =~ [[:space:]] ]]; then
     echo "error: WORK path '$1' contains whitespace; pass a path without spaces" >&2
     exit 2
 fi
+if [[ $work == *[,\"]* ]]; then
+    echo "error: WORK path '$1' contains a comma or a double quote, which docker --mount cannot carry; pass a path without them" >&2
+    exit 2
+fi
 if [[ $work == / || $work == "$root" || $work == "$root/"* ]] ||
     git -C "$work_parent" rev-parse --is-inside-work-tree 2>/dev/null | grep -qx true; then
     echo "error: WORK $1 must be outside the checkout $root" >&2
@@ -266,6 +270,15 @@ api_lane() (
         if [[ $key =~ ^[A-Z][A-Z0-9_]*$ ]]; then unset "$key"; fi
     done < deployments/cli/community/variables.env
     cp apps/api/.env.example apps/api/.env
+    # The test image's bases are local images named by plain tag (BuildKit asks the registry about any digest
+    # reference), each the index digest pinned in Dockerfile.dev's default for that argument; the gate never pulls.
+    for base in "hercules-base/uv-index:0.12.21 sha256:a7aed3216253ee804de3e2d8afa5073baa1a177335345d43845cd4165e43b711" \
+        "hercules-base/python-index:3.12.5-alpine sha256:bb5d0ac04679d78a1258e7dfacdb4d9bdefe9a10480eaf9b4bb09445d076369f"; do
+        if [[ $(docker image inspect --format '{{.Id}}' "${base% *}" 2>/dev/null) != "${base#* }" ]]; then
+            status api FAIL "$((SECONDS-begin))" "compose=$docker_version" "base image ${base% *} (${base#* }) is not in the local image store"
+            exit 0
+        fi
+    done
     # The test image builds from BuildKit's cache: a dead proxy (predefined proxy arguments keep the cache keys)
     # stops any step that would download. The tests reach nothing outside the host.
     cat > "$work/api-egress.yml" <<'YML'
@@ -281,6 +294,8 @@ services:
         all_proxy: http://127.0.0.1:1
         NO_PROXY: ""
         no_proxy: ""
+        UV_IMAGE: hercules-base/uv-index:0.12.21
+        PYTHON_IMAGE: hercules-base/python-index:3.12.5-alpine
     environment:
       UV_OFFLINE: "1"
     extra_hosts:
@@ -394,7 +409,7 @@ host_lane() {
     cd "$scan"
     run trivy "trivy=$trivy_pin db=$db" "" "$trivy" fs --cache-dir "$tools/trivycache" --skip-db-update \
         --offline-scan --skip-version-check --disable-telemetry --scanners vuln,secret,license \
-        --ignorefile .trivyignore --format json --output "$rec/trivy.json" .
+        --ignorefile .trivyignore.yaml --format json --output "$rec/trivy.json" .
     if semgrep_version=$("${semgrep[@]}" --version 2>"$rec/semgrep-version.log") && [[ $semgrep_version == "$semgrep_pin" ]]; then
         # HERC-SEMGREP-001: under host load a rule can pass Semgrep's 5 s per-file default, leaving the scan unclean
         # (PENDING). 30 s absorbs load; on a quiet host every rule finishes well inside 5 s, so the findings are the same.
