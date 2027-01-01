@@ -218,8 +218,13 @@ async function guard(context) {
     }
   );
 }
-const waitForAuthBudget = (response) =>
-  new Promise((resolve) => setTimeout(resolve, ((Number(response.headers()["retry-after"]) || 60) + 1) * 1000));
+const waitForAuthBudget = (response) => {
+  const seconds = (Number(response.headers()["retry-after"]) || 60) + 1;
+  console.error(`AUTHWAIT ${new Date().toISOString()} ${new URL(response.url()).pathname} ${seconds}s`);
+  return new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+};
+// Navigations the walk itself repeats after a 429, per page, so chunkFailure does not count them as the app's reloads.
+const walkReloads = new WeakMap();
 async function submitSessionSignIn(page, submit) {
   const [csrf] = await Promise.all([
     page.waitForResponse((response) => new URL(response.url()).pathname === "/auth/get-csrf-token/", {
@@ -259,7 +264,14 @@ async function send(c, base, method, path, data) {
   return { status: r.status(), body: await r.text() };
 }
 const [base, casesArg] = process.argv.slice(2);
-const cases = casesArg?.split(",") ?? Object.keys(expected);
+const selected = casesArg?.split(",") ?? Object.keys(expected);
+const cases = {
+  includes(name) {
+    if (!selected.includes(name)) return false;
+    console.error(`CASE ${new Date().toISOString()} ${name}`);
+    return true;
+  },
+};
 if (!/^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(base)) throw new Error("A loopback origin is required");
 const browser = await launch();
 const R = { base, blocked };
@@ -1749,6 +1761,7 @@ async function load(p, url, waitUntil = "domcontentloaded") {
   const answer = await start;
   if (answer?.status() !== 429) return;
   await waitForAuthBudget(answer);
+  walkReloads.set(p, (walkReloads.get(p) ?? 0) + 1);
   await p.goto(url, { waitUntil });
 }
 // A chunk that fails to load: its error and Retry show in its own box and the rest of the screen stays. A Retry that
@@ -1765,20 +1778,21 @@ async function chunkFailure(p, chunk, open, kept) {
   const box = p.getByRole("alert").filter({ has: p.getByRole("button", { name: "Retry", exact: true }) });
   const inBox = await until(() => box.first().isVisible(), 15000);
   const pageKept = await kept();
-  // The first load is the screen's own navigation.
-  const reloadsBeforeRetry = loads - 1;
+  // The first load is the screen's own navigation; a start the walk repeated after a 429 is not the app's reload.
+  const appReloads = () => loads - 1 - (walkReloads.get(p) ?? 0);
+  const reloadsBeforeRetry = appReloads();
   const restart = p
     .waitForResponse((r) => new URL(r.url()).pathname === "/api/instances/", { timeout: 15000 })
     .catch(() => null);
   if (inBox) await box.first().getByRole("button", { name: "Retry", exact: true }).click();
-  await until(() => loads - 1 > reloadsBeforeRetry, 10000);
+  await until(() => appReloads() > reloadsBeforeRetry, 10000);
   const restarted = await restart;
   // The reload's start shares the walk's anonymous budget too (see load()).
   if (restarted?.status() === 429) {
     await waitForAuthBudget(restarted);
     await p.reload({ waitUntil: "domcontentloaded" });
   }
-  const reloadsAfterRetry = restarted?.status() === 429 ? loads - 2 : loads - 1;
+  const reloadsAfterRetry = restarted?.status() === 429 ? appReloads() - 1 : appReloads();
   const inBoxAfterReload =
     reloadsAfterRetry > reloadsBeforeRetry &&
     (await until(() => box.first().isVisible(), 15000)) &&
@@ -2208,4 +2222,5 @@ if (cases.includes("focusforward")) {
 console.log(JSON.stringify(R, null, 2));
 await browser.close();
 assert.deepEqual(blocked, []);
-for (const name of cases) assert.deepEqual(R[name], expected[name], name);
+for (const name of selected) assert.deepEqual(R[name], expected[name], name);
+console.log(`FAULTS PASS (${selected.length} cases)`);

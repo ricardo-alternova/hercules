@@ -419,6 +419,8 @@ make_state only_lint "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
 sed -i '/^check /{/^check lint-diff /!d}' "$hook_tmp/state-only_lint/.local/state/hercules/checks/$C/record.txt"
 make_state no_lanes "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
 sed -i -E '/^check (api|compat|baseline) /d' "$hook_tmp/state-no_lanes/.local/state/hercules/checks/$C/record.txt"
+make_state no_semgrep "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
+sed -i '/^check semgrep /d' "$hook_tmp/state-no_semgrep/.local/state/hercules/checks/$C/record.txt"
 # Ruling 214 (3): a record in a scratch XDG_STATE_HOME is not read, and the refusal says where it is.
 mkdir -p "$hook_tmp/scratch-xdg/hercules/checks"
 cp -R "$hook_tmp/state-valid/.local/state/hercules/checks/$C" "$hook_tmp/scratch-xdg/hercules/checks/"
@@ -500,7 +502,7 @@ incomplete_record() {
         HOME="$hook_tmp/state-$1" bash "$checker" --pre-push) > "$hook_tmp/$1.out" 2>&1 && return 1
     grep -q "lacks a passing $2 check" "$hook_tmp/$1.out"
 }
-if incomplete_record only_lint trivy && incomplete_record no_lanes baseline; then
+if incomplete_record only_lint trivy && incomplete_record no_lanes baseline && incomplete_record no_semgrep semgrep; then
     pass "a record that omits any check the gate writes is refused"
 else
     fail "a record that omits any check the gate writes is refused"
@@ -667,7 +669,6 @@ compat_build_test() (
     SI4_RESULT='SI-4 PASS: telemetry on, 10 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2'
     LIVE_RESULT='LIVE PASS (9 of 9 checks)'
     compat_build_and_run || return 1
-    [[ -e $rec/compat-images.done ]] || return 1
     for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt faults.txt live.txt compare-parity.txt; do
         cmp -s "$work/compat/$name" "$rec/compat/$name" || return 1
     done
@@ -700,6 +701,28 @@ if grep -q '^    internal: true$' "$checker" && grep -qF '$internal == true ]]' 
     pass "the API suite runs on an internal network and the gate checks it"
 else
     fail "the API suite runs on an internal network and the gate checks it"
+fi
+cpu_overlay=$(sed -n '/^x-yield: &yield$/,/^    build:$/p' "$checker")
+if [[ $cpu_overlay == 'x-yield: &yield
+  cpu_shares: 256
+services:
+  test-db: *yield
+  test-redis: *yield
+  test-mq: *yield
+  test-minio: *yield
+  api-tests:
+    <<: *yield
+    build:' ]]; then
+    pass "all five API containers yield CPU to compat"
+else
+    fail "all five API containers yield CPU to compat"
+fi
+faults=$root/hercules/agent/faults.mjs
+if grep -qF 'walkReloads.set(p, (walkReloads.get(p) ?? 0) + 1)' "$faults" &&
+    grep -qF 'loads - 1 - (walkReloads.get(p) ?? 0)' "$faults"; then
+    pass "chunk cases exclude the walk's throttled page retry from app reloads"
+else
+    fail "chunk cases exclude the walk's throttled page retry from app reloads"
 fi
 # Ship-check mutant 5 (ruling 251): the SI-4 step checks the proxy's compression with the bundle hosts.
 if grep -q '^        check_bundle_hosts hercules/{web,admin}:"\$HERCULES_TAG" && check_compression "\$base" && run_si4; }' "$root/hercules/compat/compat.sh"; then
@@ -3172,17 +3195,51 @@ schedule_test() (
     host_lane() { note host-start; sleep 0.1; note host-end; }
     eval "$(sed -n '/^step=checks$/,/^compat_pid=$/p' "$checker")"
     note verdict
-    [[ -e $rec/compat-images.done ]] && note images-marked
     cat "$log"
 )
 order=$(schedule_test | tr '\n' ' ')
 pos() { local i=0 w; for w in $order; do [[ $w == "$1" ]] && { echo "$i"; return; }; i=$((i+1)); done; echo 99; }
-if (( $(pos compat-start) < $(pos host-end) && $(pos api-end) < $(pos verdict) &&
-      $(pos compat-end) < $(pos verdict) && $(pos images-marked) < 99 )); then
+if (( $(pos compat-start) < $(pos host-end) && $(pos api-end) < $(pos verdict) && $(pos compat-end) < $(pos verdict) )); then
     pass "compat runs beside the API lane; the verdict waits for both"
 else
     fail "compat runs beside the API lane; the verdict waits for both"
     echo "$order"
+fi
+
+# The baseline shares test.sh's lock. Both background results must be ready when the host lane ends.
+host_jobs_test() (
+    local slow=$1 src=$tmp/host-jobs-$1
+    local scan=$src rec=$src/record docker_ready=true host_python=Python
+    local trivy_pin= db= trivy= tools= node_pin= pnpm_version= uv_pin= base=
+    local pnpm=(false) uv=(false)
+    mkdir -p "$rec" "$src/apps/api"
+    eval "$(sed -n '/^status() {$/,/^}/p; /^host_lane() ($/,/^)/p' "$checker")"
+    renice() { [[ $* == "-n 10 -p $BASHPID" ]] && touch "$rec/reniced"; }
+    run() {
+        [[ -f $rec/reniced ]] || return 1
+        if [[ $1 == install ]]; then
+            status "$1" PENDING 0 "stub"
+        else
+            [[ $1 != tests ]] || sleep 0.1
+            status "$1" ok 0 "stub"
+        fi
+    }
+    semgrep_job() {
+        [[ $slow != semgrep ]] || sleep 0.5
+        status semgrep ok 0 "stub"
+    }
+    baseline_job() {
+        [[ -s $rec/tests.status ]] || return 1
+        [[ $slow != baseline ]] || sleep 0.5
+        status baseline ok 0 "stub"
+    }
+    host_lane || return 1
+    grep -q '^semgrep ok ' "$rec/semgrep.status" && grep -q '^baseline ok ' "$rec/baseline.status"
+)
+if host_jobs_test semgrep && host_jobs_test baseline; then
+    pass "host checks yield CPU, start baseline after test.sh and wait for both background results"
+else
+    fail "host checks yield CPU, start baseline after test.sh and wait for both background results"
 fi
 
 # W7.4a: lint-diff lints every file added, changed or renamed in BASE..SHA (new path), never a deleted file or one
