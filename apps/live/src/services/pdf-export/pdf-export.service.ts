@@ -36,6 +36,7 @@ type TipTapNode = {
 };
 
 const isExternalUrl = (src: string) => /^https?:\/\//i.test(src);
+const hasMention = (node: TipTapNode): boolean => node.type === "mention" || !!node.content?.some(hasMention);
 
 // An uploaded asset's URL comes from the API (a presigned storage URL, which may be internal by design).
 const downloadAsset = async (url: string): Promise<Buffer> => {
@@ -339,8 +340,10 @@ export const exportToPdf = (
     // Extract image sources
     const imageSources = service.extractImageSources(content.contentJSON as TipTapNode);
 
-    // Fetch user mentions
-    let metadata = yield* service.fetchUserMentions(pageService, workspaceSlug, requestId);
+    // Fetch the names user mentions print with, only for a page that has a mention
+    let metadata: MetadataResult = hasMention(content.contentJSON as TipTapNode)
+      ? yield* service.fetchUserMentions(pageService, workspaceSlug, requestId)
+      : { userMentions: [] };
 
     // Work-item embeds print as links to the items the reader can open
     const workItemEmbeds = yield* tryAsync(
@@ -396,9 +399,18 @@ export const exportToPdf = (
       size: pdfBuffer.length,
     });
 
+    // The file takes the page's title; a binary written outside the editor has none, so the page's name then
+    const fileTitle = (
+      documentTitle ||
+      (yield* tryAsync(
+        async () => (await pageService.fetchDetails(pageId)).name,
+        () => undefined
+      ).pipe(recoverWithDefault(undefined as string | undefined)))
+    )?.trim();
+
     return {
       pdfBuffer,
-      outputFileName: input.fileName || `page-${pageId}.pdf`,
+      outputFileName: input.fileName || (fileTitle ? `${fileTitle}.pdf` : `page-${pageId}.pdf`),
       pageId,
     };
   });

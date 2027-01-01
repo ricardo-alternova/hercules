@@ -128,7 +128,7 @@
       "failed": {
         "message": "Nie udało się zarchiwizować elementu pracy. Spróbuj ponownie."
       },
-      "banner_message": "Ten element pracy został zarchiwizowany. Przejdź do sekcji Archiwa, aby go przywrócić.",
+      "banner_message": "Ten element pracy jest zarchiwizowany i tylko do odczytu. Aby go edytować, przywróć go z menu Opcje.",
       "go_to_archives": "Przejdź do archiwów"
     },
     "restore": {

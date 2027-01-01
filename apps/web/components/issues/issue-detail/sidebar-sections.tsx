@@ -18,7 +18,7 @@ import {
   UserOutline,
 } from "@makeplane/propel/icons";
 import { useTranslation } from "@plane/i18n";
-import { calculateTimeAgo, cn, renderFormattedDate } from "@plane/utils";
+import { calculateTimeAgo, renderFormattedDate } from "@plane/utils";
 // components
 import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/property-list-item";
 import { EstimateSelect } from "@/components/dropdowns/estimate/estimate-select";
@@ -112,7 +112,7 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
         )}
       </div>
 
-      <div className={cn("flex flex-col gap-5", { "opacity-60": disabled })}>
+      <div className="flex flex-col gap-5">
         <IssueDetailSidebarGroup label={t("common.details")}>
           <SidebarPropertyListItem icon={ParentOutline} label={t("common.parent")}>
             <IssueParentSelectRoot
@@ -183,7 +183,7 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
       </div>
 
       {auditRows.length > 0 && (
-        <div className={cn("flex flex-col gap-1 py-6", { "opacity-60": disabled })}>
+        <div className="flex flex-col gap-1 py-6">
           {auditRows.map((row) => (
             <div key={row.key} className="flex items-center gap-2 rounded-sm py-1">
               <row.icon className="size-3.5 shrink-0 text-placeholder" />

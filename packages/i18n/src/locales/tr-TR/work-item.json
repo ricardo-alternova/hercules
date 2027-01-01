@@ -128,7 +128,7 @@
       "failed": {
         "message": "İş öğesi arşivlenemedi. Lütfen tekrar deneyin."
       },
-      "banner_message": "Bu iş öğesi arşivlendi. Geri yüklemek için Arşivler bölümüne gidin.",
+      "banner_message": "Bu iş öğesi arşivlendi ve salt okunur. Düzenlemek için Seçenekler'den geri yükleyin.",
       "go_to_archives": "Arşivlere git"
     },
     "restore": {

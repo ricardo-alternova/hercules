@@ -128,7 +128,7 @@
       "failed": {
         "message": "Item kerja tidak dapat diarsipkan. Silakan coba lagi."
       },
-      "banner_message": "Item kerja ini telah diarsipkan. Kunjungi bagian Arsip untuk memulihkannya.",
+      "banner_message": "Item kerja ini diarsipkan dan hanya dapat dibaca. Pulihkan dari Opsi untuk mengeditnya.",
       "go_to_archives": "Buka arsip"
     },
     "restore": {

@@ -324,7 +324,7 @@ export const nodeRenderers: NodeRendererRegistry = {
     if (!resolvedSrc) {
       return (
         <View key={ctx.getKey()} style={[pdfStyles.imagePlaceholder, alignmentStyle]}>
-          <Text style={pdfStyles.imagePlaceholderText}>[Image: {assetId.slice(0, 8)}...]</Text>
+          <Text style={pdfStyles.imagePlaceholderText}>[Image not available]</Text>
         </View>
       );
     }
@@ -379,11 +379,9 @@ export const nodeRenderers: NodeRendererRegistry = {
 
     let displayText = entityName || id || entityIdentifier;
 
-    if (ctx.metadata && (entityName === "user_mention" || entityName === "user")) {
-      const userMention = ctx.metadata.userMentions?.find((u) => u.id === entityIdentifier || u.id === id);
-      if (userMention) {
-        displayText = userMention.display_name;
-      }
+    if (entityName === "user_mention" || entityName === "user") {
+      const userMention = ctx.metadata?.userMentions?.find((u) => u.id === entityIdentifier || u.id === id);
+      displayText = userMention ? userMention.display_name : "unknown member";
     }
 
     return (

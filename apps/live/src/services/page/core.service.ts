@@ -11,6 +11,8 @@ import { env } from "@/env";
 import { AppError } from "@/lib/errors";
 import { APIService } from "../api.service";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type TUserMention = {
   id: string;
   display_name: string;
@@ -160,6 +162,8 @@ export abstract class PageCoreService extends APIService {
     assetId: string,
     projectId?: string | null
   ): Promise<string | null> {
+    // The id comes from the page's content; anything but an asset id stays off the secret-bearing request
+    if (!UUID.test(assetId)) return null;
     const slug = encodeURIComponent(workspaceSlug);
     const asset = encodeURIComponent(assetId);
     const path = projectId

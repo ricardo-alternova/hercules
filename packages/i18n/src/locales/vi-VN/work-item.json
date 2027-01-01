@@ -128,7 +128,7 @@
       "failed": {
         "message": "Không thể lưu trữ mục công việc. Vui lòng thử lại."
       },
-      "banner_message": "Mục công việc này đã được lưu trữ. Truy cập mục Lưu trữ để khôi phục.",
+      "banner_message": "Mục công việc này đã được lưu trữ và chỉ có thể xem. Khôi phục mục này từ Tùy chọn để chỉnh sửa.",
       "go_to_archives": "Đi đến lưu trữ"
     },
     "restore": {

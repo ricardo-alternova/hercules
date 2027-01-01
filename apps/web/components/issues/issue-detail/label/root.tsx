@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { observer } from "mobx-react";
 import { useTranslation } from "@plane/i18n";
 import { setToast } from "@plane/blocks/toast";
@@ -14,6 +14,7 @@ import { EIssueServiceType } from "@plane/types";
 import { LabelSelect } from "@/components/dropdowns/label/label-select";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
+import { useLabel } from "@/hooks/store/use-label";
 
 // stable fallback so children aren't re-rendered by a fresh [] identity each render
 const EMPTY_LABEL_IDS: string[] = [];
@@ -46,9 +47,16 @@ export const IssueLabel = observer(function IssueLabel(props: TIssueLabel) {
     updateIssue,
     issue: { getIssueById },
   } = useIssueDetail(issueServiceType);
+  const { fetchProjectLabels } = useLabel();
 
   const issue = getIssueById(issueId);
 
+  // A disabled select never opens, so it never loads the labels it names (the archived work item)
+  useEffect(() => {
+    if (disabled && workspaceSlug && projectId) void fetchProjectLabels(workspaceSlug, projectId);
+  }, [disabled, workspaceSlug, projectId, fetchProjectLabels]);
+
+  /* oxlint-disable no-shadow -- operations receive their target independently of the open work item. */
   const labelOperations: TLabelOperations = useMemo(
     () => ({
       updateIssue: async (workspaceSlug: string, projectId: string, issueId: string, data: Partial<TIssue>) => {
@@ -66,6 +74,7 @@ export const IssueLabel = observer(function IssueLabel(props: TIssueLabel) {
     }),
     [updateIssue, onLabelUpdate, t]
   );
+  /* oxlint-enable no-shadow */
 
   const labelIds = issue?.label_ids || EMPTY_LABEL_IDS;
 

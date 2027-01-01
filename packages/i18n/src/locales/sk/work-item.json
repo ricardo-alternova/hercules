@@ -128,7 +128,7 @@
       "failed": {
         "message": "Archivácia pracovnej položky zlyhala. Skúste to prosím znova."
       },
-      "banner_message": "Táto pracovná položka bola archivovaná. Prejdite do sekcie Archívy a obnovte ju.",
+      "banner_message": "Táto pracovná položka je archivovaná a iba na čítanie. Ak ju chcete upraviť, obnovte ju v ponuke Možnosti.",
       "go_to_archives": "Prejsť do archívov"
     },
     "restore": {

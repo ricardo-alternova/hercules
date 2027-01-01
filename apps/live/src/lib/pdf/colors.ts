@@ -196,7 +196,7 @@ export const BORDER_COLORS = {
 // Code/inline code colors
 export const CODE_COLORS = {
   background: NEUTRAL_COLORS[200], // Similar to bg-layer-1
-  text: "#dc2626", // Red for inline code text (matches editor)
+  text: "#b91c1c", // Red for inline code text, darker than the editor's for AA contrast on the code background
   blockText: NEUTRAL_COLORS[1200], // Regular text for code blocks
 } as const;
 
@@ -209,7 +209,7 @@ export const LINK_COLORS = {
 // Mention colors (mention styles: bg-accent-primary/20 text-accent-primary)
 export const MENTION_COLORS = {
   background: "#e0e9ff", // accent-primary with ~20% opacity on white
-  text: BRAND_COLORS.default,
+  text: BRAND_COLORS[900],
 } as const;
 
 // Success/Green colors

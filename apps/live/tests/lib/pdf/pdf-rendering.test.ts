@@ -11,6 +11,7 @@ import { PDFParse } from "pdf-parse";
 import sharp from "sharp";
 import { renderPlaneDocToPdfBuffer } from "@/lib/pdf";
 import type { TipTapDocument, PDFExportMetadata } from "@/lib/pdf";
+import { CODE_COLORS, MENTION_COLORS } from "@/lib/pdf/colors";
 
 const PDF_HEADER = "%PDF-";
 
@@ -23,6 +24,18 @@ async function extractPdfText(buffer: Buffer): Promise<string> {
   const result = await parser.getText();
   return result.pages.map((p) => p.text).join("\n");
 }
+
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].toSorted((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
 
 describe("PDF Rendering Integration", () => {
   describe("renderPlaneDocToPdfBuffer", () => {
@@ -550,6 +563,46 @@ describe("PDF Rendering Integration", () => {
 
       expect(text).toContain("Hello");
       expect(text).toContain("John Doe");
+    });
+
+    // Ruling 270 clarity (2) and (3): what the reader sees for a mention or an image the export could not resolve.
+    it("prints an unresolved user mention as @unknown member", async () => {
+      const doc: TipTapDocument = {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [{ type: "mention", attrs: { entity_name: "user_mention", entity_identifier: "gone" } }],
+          },
+        ],
+      };
+
+      const text = await extractPdfText(await renderPlaneDocToPdfBuffer(doc, { metadata: { userMentions: [] } }));
+
+      expect(text).toContain("@unknown member");
+      expect(text).not.toContain("user_mention");
+    });
+
+    it("prints an image it could not embed as [Image not available]", async () => {
+      const doc: TipTapDocument = {
+        type: "doc",
+        content: [{ type: "imageComponent", attrs: { src: "7d3c1e2f-0000-4000-8000-000000000000" } }],
+      };
+
+      const text = await extractPdfText(await renderPlaneDocToPdfBuffer(doc, { metadata: { userMentions: [] } }));
+
+      expect(text).toContain("[Image not available]");
+      expect(text).not.toContain("7d3c1e2f");
+    });
+  });
+
+  // Ruling 270 design (4): the mention chip and inline code text meet WCAG AA (4.5:1) on their backgrounds.
+  describe("colour contrast", () => {
+    it.each([
+      ["mention", MENTION_COLORS.text, MENTION_COLORS.background],
+      ["inline code", CODE_COLORS.text, CODE_COLORS.background],
+    ])("%s text is at least 4.5:1", (_name, text, background) => {
+      expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
     });
   });
 

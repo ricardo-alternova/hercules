@@ -118,6 +118,9 @@ export const IssueDetailRoot = observer(function IssueDetailRoot(props: TIssueDe
     const handleToggleIssueDetailSidebar = () => {
       const isDocked = window.innerWidth >= 1024;
       if (isDocked === wasDocked) return;
+      // Closing the docked panel by narrowing past lg makes it inert: focus inside it goes to the toggle, not to body
+      if (wasDocked && propertiesRef.current?.contains(document.activeElement))
+        document.querySelector<HTMLElement>("[data-properties-toggle]")?.focus();
       wasDocked = isDocked;
       toggleIssueDetailSidebar(!isDocked);
     };
@@ -309,7 +312,7 @@ export const IssueDetailRoot = observer(function IssueDetailRoot(props: TIssueDe
           <div
             id="work-item-properties"
             ref={propertiesRef}
-            className="fixed right-0 z-[5] h-full w-full min-w-[300px] shrink-0 border-l border-subtle bg-surface-1 sm:w-1/2 lg:relative lg:w-80"
+            className="absolute right-0 z-[5] h-full w-full min-w-[300px] shrink-0 border-l border-subtle bg-surface-1 sm:w-1/2 lg:relative lg:w-80"
             style={issueDetailSidebarCollapsed ? { right: "-100vw" } : {}}
             inert={isOverlay && !!issueDetailSidebarCollapsed}
           >

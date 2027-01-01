@@ -128,7 +128,7 @@
       "failed": {
         "message": "L’élément de travail n’a pas pu être archivé. Veuillez réessayer."
       },
-      "banner_message": "Cet élément de travail a été archivé. Accédez à la section Archives pour le restaurer.",
+      "banner_message": "Cet élément de travail est archivé et en lecture seule. Restaurez-le depuis Options pour le modifier.",
       "go_to_archives": "Accéder aux archives"
     },
     "restore": {

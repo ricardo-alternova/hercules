@@ -128,7 +128,7 @@
       "failed": {
         "message": "Werkitem kon niet worden gearchiveerd. Probeer het opnieuw."
       },
-      "banner_message": "Dit werkitem is gearchiveerd. Ga naar Archieven om het te herstellen.",
+      "banner_message": "Dit werkitem is gearchiveerd en alleen-lezen. Herstel het via Opties om het te bewerken.",
       "go_to_archives": "Ga naar archieven"
     },
     "restore": {

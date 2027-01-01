@@ -128,7 +128,7 @@
       "failed": {
         "message": "Archivierung des Arbeitselements fehlgeschlagen. Bitte versuchen Sie es erneut."
       },
-      "banner_message": "Dieses Arbeitselement wurde archiviert. Rufen Sie den Bereich „Archive“ auf, um es wiederherzustellen.",
+      "banner_message": "Dieses Arbeitselement ist archiviert und schreibgeschützt. Stellen Sie es über „Optionen“ wieder her, um es zu bearbeiten.",
       "go_to_archives": "Zu den Archiven"
     },
     "restore": {

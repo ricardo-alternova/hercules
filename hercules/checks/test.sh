@@ -770,6 +770,8 @@ if api_base_test; then pass "API lane refuses a missing or different test-image 
 
 # Ship-check mutant 6 (ruling 251): live.py against a stub live server and API, each weakened in one way, fails.
 # W8.1: a PDF with assets that lacks the raster, one without assets that has it, or a mention without the name fails.
+# Ruling 268: a non-JSON members answer fails with its status and type while every other check still runs, and two
+# members sharing a display name each need their own printed mention.
 live_stub_test() {
     python3 -I - "$root/hercules/compat/live.py" "$tmp/live-stub" <<'PY'
 import importlib.util
@@ -830,10 +832,15 @@ def server(mode):
         if path == "/api/workspaces/north/projects/p1/pages/":
             return (201, {"id": "empty"}) if method == "POST" else (200, [{"id": "g1"}])
         if path == "/api/workspaces/north/projects/p1/pages/g1/":
+            second = '<mention-component entity_identifier="u2" entity_name="user_mention"></mention-component>'
             return 200, {"description_html": '<image-component src="a"></image-component><mention-component '
-                                             'entity_identifier="u1" entity_name="user_mention"></mention-component>'}
+                                             'entity_identifier="u1" entity_name="user_mention"></mention-component>'
+                                             + (second if mode == "samename" else "")}
         if path == "/api/workspaces/north/members/":
-            return 200, [{"id": "m1", "member": {"id": "u1", "display_name": "ab"}}]
+            if mode == "members503":
+                return 503, b"<html>unavailable</html>"
+            return 200, [{"id": "m1", "member": {"id": "u1", "display_name": "ab"}},
+                         {"id": "m2", "member": {"id": "u2", "display_name": "ab"}}]
         if path.endswith("/description/"):
             return 200, {}
         if path == "/live/pdf-export/":
@@ -842,7 +849,8 @@ def server(mode):
                 return 500, {}
             no_pages = (page, mode) in (("g1", "pages"), ("empty", "emptypages"))
             image = mode == "noassetsraster" if no_assets else mode != "raster"
-            body = pdf("" if page == "empty" else "@ba" if mode == "mention" else "@ab", page == "g1" and image)
+            text = "" if page == "empty" else "@ba" if mode == "mention" else "@ab@ba" if mode == "samename" else "@ab"
+            body = pdf(text, page == "g1" and image)
             return 200, body.replace(b"/Type /Page ", b"") if no_pages else body
         return 404, {}
 
@@ -854,7 +862,8 @@ def server(mode):
                 method, url, headers, data = request.get_method(), request.full_url, dict(request.header_items()), request.data
             code, body = answer(method, url[len(BASE):], headers, data)
             raw = body if isinstance(body, bytes) else json.dumps(body).encode()
-            hdrs = {"Content-Type": "application/pdf" if isinstance(body, bytes) else "application/json"}
+            kind = "application/json" if not isinstance(body, bytes) else "text/html" if body.startswith(b"<") else "application/pdf"
+            hdrs = {"Content-Type": kind}
             if code >= 400:
                 raise urllib.error.HTTPError(url, code, "stub", hdrs, io.BytesIO(raw))
             return Response(code, raw, hdrs)
@@ -874,23 +883,26 @@ def run(mode, base=BASE):
         print(exit_.code)
     finally:
         sys.stdout = stdout
-    return [line for line in out.getvalue().splitlines() if line.startswith("LIVE ")]
+    return [line for line in out.getvalue().splitlines() if line.startswith(("LIVE ", "FAIL "))]
 
 
-modes = ("ok", "secret", "doctype", "pages", "emptypages", "sharp", "empty", "raster", "noassetsraster", "mention")
+modes = ("ok", "secret", "doctype", "pages", "emptypages", "sharp", "empty", "raster", "noassetsraster", "mention",
+         "members503", "samename")
 results = {mode: run(mode) for mode in modes}
 results["loopback"] = run("ok", "http://127.0.0.2:8488")
 ok = results.pop("ok") == ["LIVE PASS (15 of 15 checks)"] and all(
-    lines and lines[-1].startswith("LIVE FAIL") for lines in results.values())
+    lines and lines[-1].startswith("LIVE FAIL") for lines in results.values()) and (
+    "FAIL fixture page mentions a member: HTTP 503, text/html" in results["members503"]
+    and results["members503"][-1].endswith(" of 15 checks)"))
 if not ok:
     print(results)
 sys.exit(0 if ok else 1)
 PY
 }
 if live_stub_test; then
-    pass "live.py fails on a wrong secret accepted, a non-doc conversion, an empty PDF, wrong sharp output, a page without a binary, a missing or extra raster, a mention without its name, or a non-loopback base"
+    pass "live.py fails on a wrong secret accepted, a non-doc conversion, an empty PDF, wrong sharp output, a page without a binary, a missing or extra raster, a mention without its name, a non-JSON members answer, a shared display name with one mention unresolved, or a non-loopback base"
 else
-    fail "live.py fails on a wrong secret accepted, a non-doc conversion, an empty PDF, wrong sharp output, a page without a binary, a missing or extra raster, a mention without its name, or a non-loopback base"
+    fail "live.py fails on a wrong secret accepted, a non-doc conversion, an empty PDF, wrong sharp output, a page without a binary, a missing or extra raster, a mention without its name, a non-JSON members answer, a shared display name with one mention unresolved, or a non-loopback base"
 fi
 
 exit_flow=$root/hercules/agent/exit_flow.py

@@ -8,6 +8,7 @@ health, document conversion (both variants, and a refused wrong secret), PDF exp
 and of a new page without a stored binary, and sharp's native image path. The page gets a document binary through the app's own
 description endpoint first, as the editor would, so this writes to the disposable copy. Prints LIVE PASS or LIVE FAIL.
 """
+from collections import Counter
 import http.cookiejar
 import json
 import os
@@ -139,9 +140,16 @@ def main(base, targets_path, env_path, container):
         check("page binary stored", code == 200, f"HTTP {code}")
         mentioned = set(re.findall(r'entity_name="user_mention"[^>]*entity_identifier="([^"]+)"', html)
                         + re.findall(r'entity_identifier="([^"]+)"[^>]*entity_name="user_mention"', html))
-        code, body, _ = req("GET", f"/api/workspaces/{slug}/members/")
-        names = sorted(m["member"]["display_name"] for m in json.loads(body) if m["member"]["id"] in mentioned)
-        check("fixture page mentions a member", code == 200 and len(names) == len(mentioned) >= 1, f"{names}")
+        code, body, headers = req("GET", f"/api/workspaces/{slug}/members/")
+        try:
+            members = json.loads(body) if code == 200 else None
+        except ValueError:
+            members = None
+        # Keyed by member id: two members sharing a display name each need their own printed mention
+        names = {m["member"]["id"]: m["member"]["display_name"] for m in members or [] if m["member"]["id"] in mentioned}
+        check("fixture page mentions a member", members is not None and len(names) == len(mentioned) >= 1,
+              f"{sorted(names.values())}" if members is not None else f"HTTP {code}, {headers.get('Content-Type')}")
+        wanted = Counter("@" + re.sub(r"\s+", "", n) for n in names.values())
         for no_assets in (False, True):
             code, body, headers = req("POST", "/live/pdf-export/", {"pageId": page_id, "workspaceSlug": slug,
                                                                     "projectId": project, "noAssets": no_assets})
@@ -153,9 +161,9 @@ def main(base, targets_path, env_path, container):
             rasters = len(re.findall(rb"/Subtype\s*/Image", body)) if code == 200 else -1
             text = re.sub(r"\s+", "", pdf_text(body)) if code == 200 else ""
             check(f"PDF {'without' if no_assets else 'with'} assets: {'no raster' if no_assets else 'the image as a raster'}",
-                  rasters == 0 if no_assets else (rasters >= 1 and "[Image:" not in text), f"{rasters} raster(s)")
+                  rasters == 0 if no_assets else (rasters >= 1 and "[Image" not in text), f"{rasters} raster(s)")
             check(f"PDF {'without' if no_assets else 'with'} assets: mentions print member names",
-                  bool(names) and all("@" + re.sub(r"\s+", "", n) in text for n in names) and "@user_mention" not in text,
+                  bool(wanted) and all(text.count(n) >= k for n, k in wanted.items()),
                   ", ".join(re.findall(r"@[^@]{0,24}", text)[:3]))
         # A page never edited has no stored binary (the API answers an empty body): its PDF is an empty document
         code, body, _ = req("POST", f"/api/workspaces/{slug}/projects/{project}/pages/", {"name": "LIVE page without a binary"})

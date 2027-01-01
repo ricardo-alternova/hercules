@@ -128,7 +128,7 @@
       "failed": {
         "message": "Activitatea nu a putut fi arhivată. Te rugăm să încerci din nou."
       },
-      "banner_message": "Această activitate a fost arhivată. Accesează secțiunea Arhive pentru a o restaura.",
+      "banner_message": "Această activitate este arhivată și doar pentru citire. Restaureaz-o din Opțiuni pentru a o edita.",
       "go_to_archives": "Accesează arhivele"
     },
     "restore": {

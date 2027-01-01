@@ -27,6 +27,7 @@ const exportToPdf = vi.hoisted(() => vi.fn());
 vi.mock("@/services/pdf-export", () => ({ exportToPdf, PdfExportService: { Default: Layer.empty } }));
 
 const { PdfExportController } = await import("@/controllers/pdf-export.controller");
+const { PdfContentFetchError } = await import("@/schema/pdf-export");
 
 let apiServer: Server;
 let liveServer: Server;
@@ -86,5 +87,21 @@ describe("POST /pdf-export/ against the API's answers", () => {
     exportToPdf.mockReturnValue(Effect.succeed({ pdfBuffer: Buffer.from("%PDF"), outputFileName: "p.pdf" }));
     expect((await exportAs("session-id=good", "mine")).status).toBe(200);
     expect(exportToPdf).toHaveBeenCalledOnce();
+  });
+
+  // Ruling 270 clarity (4): the page API's 403 and 404 reach the reader as such, not as a server fault.
+  it.each([
+    [403, "You don't have access to this page."],
+    [404, "Page not found."],
+    [500, "Failed to fetch page content"],
+  ])("answers the page API's %i with its own status and message", async (statusCode, message) => {
+    exportToPdf.mockReturnValue(
+      Effect.fail(new PdfContentFetchError({ message: "Failed to fetch page content", cause: { statusCode } }))
+    );
+    const response = await exportAs("session-id=good", "mine");
+    expect([response.status, ((await response.json()) as { message: string }).message]).toEqual([
+      statusCode === 500 ? 502 : statusCode,
+      message,
+    ]);
   });
 });

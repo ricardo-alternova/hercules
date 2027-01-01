@@ -128,7 +128,7 @@
       "failed": {
         "message": "无法归档工作项。请重试。"
       },
-      "banner_message": "此工作项已归档。请前往归档部分以恢复它。",
+      "banner_message": "此工作项已归档，为只读状态。请从“选项”中恢复后再编辑。",
       "go_to_archives": "前往归档"
     },
     "restore": {

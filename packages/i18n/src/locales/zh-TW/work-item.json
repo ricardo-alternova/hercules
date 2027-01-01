@@ -128,7 +128,7 @@
       "failed": {
         "message": "無法封存工作事項。請再試一次。"
       },
-      "banner_message": "此工作事項已封存。請前往封存區段以還原它。",
+      "banner_message": "此工作事項已封存，為唯讀狀態。請從「選項」還原後再編輯。",
       "go_to_archives": "前往封存"
     },
     "restore": {

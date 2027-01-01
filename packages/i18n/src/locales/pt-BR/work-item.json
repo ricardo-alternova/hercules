@@ -128,7 +128,7 @@
       "failed": {
         "message": "Não foi possível arquivar o item de trabalho. Por favor, tente novamente."
       },
-      "banner_message": "Este item de trabalho foi arquivado. Acesse a seção Arquivos para restaurá-lo.",
+      "banner_message": "Este item de trabalho está arquivado e é somente leitura. Restaure-o em Opções para editá-lo.",
       "go_to_archives": "Ir para arquivos"
     },
     "restore": {

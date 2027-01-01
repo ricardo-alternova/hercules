@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { useEffect } from "react";
 import { observer } from "mobx-react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
@@ -14,6 +15,7 @@ import { ArchiveOutline } from "@makeplane/propel/icons";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@makeplane/propel/components/button";
 import { Loader } from "@plane/blocks/skeleton";
+import { generateWorkItemLink } from "@plane/utils";
 // components
 import { PageHead } from "@/components/core/page-title";
 import { IssueDetailRoot } from "@/components/issues/issue-detail";
@@ -45,8 +47,22 @@ function ArchivedIssueDetailsPage({ params }: Route.ComponentProps) {
   const issue = getIssueById(archivedIssueId);
   const project = issue ? getProjectById(issue?.project_id ?? "") : undefined;
   const pageTitle = project && issue ? `${project?.identifier}-${issue?.sequence_id} ${issue?.name}` : undefined;
+  // A restored item (Back after Restore) is no longer archived: show it where it lives now
+  const restoredLink =
+    issue && !isLoading && !issue.archived_at && project
+      ? generateWorkItemLink({
+          workspaceSlug,
+          projectId,
+          issueId: issue.id,
+          projectIdentifier: project.identifier,
+          sequenceId: issue.sequence_id,
+        })
+      : undefined;
+  useEffect(() => {
+    if (restoredLink) router.replace(restoredLink);
+  }, [restoredLink, router]);
 
-  if (!issue) return <></>;
+  if (!issue || restoredLink) return <></>;
 
   const issueLoader = !issue || isLoading;
 

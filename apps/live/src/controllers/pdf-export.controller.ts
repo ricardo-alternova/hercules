@@ -74,11 +74,16 @@ export class PdfExportController {
           return { status: 400, error: message };
         case "PdfAuthenticationError":
           return { status: 401, error: message };
-        case "PdfContentFetchError":
+        case "PdfContentFetchError": {
+          // the API's own answer to the page request: the reader has no access, or the page does not exist
+          const apiStatus = (error as { cause?: { statusCode?: number } }).cause?.statusCode;
+          if (apiStatus === 403) return { status: 403, error: "You don't have access to this page." };
+          if (apiStatus === 404) return { status: 404, error: "Page not found." };
           return {
             status: message.includes("not found") ? 404 : 502,
             error: message,
           };
+        }
         case "PdfTimeoutError":
           return { status: 504, error: message };
         case "PdfGenerationError":
