@@ -149,7 +149,6 @@ export class ThemeStore implements IThemeStore {
     } else {
       this.issueDetailSidebarCollapsed = collapsed;
     }
-    localStorage.setItem("issue_detail_sidebar_collapsed", this.issueDetailSidebarCollapsed.toString());
   };
 
   toggleEpicDetailSidebar = (collapsed?: boolean) => {

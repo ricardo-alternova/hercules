@@ -3,6 +3,7 @@
 # See the LICENSE file for details.
 
 # Python imports
+import hmac
 import os
 import uuid
 
@@ -17,6 +18,14 @@ from urllib.parse import quote
 # Module imports
 from plane.utils.exception_logger import log_exception
 from storages.backends.s3boto3 import S3Boto3Storage
+
+
+def is_live_server(request):
+    secret = settings.LIVE_SERVER_SECRET_KEY
+    sent = request.headers.get("live-server-secret-key")
+    if not secret or not sent:
+        return False
+    return hmac.compare_digest(sent.encode(), secret.encode())
 
 
 class S3Storage(S3Boto3Storage):
@@ -59,7 +68,13 @@ class S3Storage(S3Boto3Storage):
         # Presigned URLs make no network call, and with MinIO the signed URL must carry the host the
         # browser used to reach Plane.
         request_endpoint = None
-        if os.environ.get("USE_MINIO") == "1" and request:
+        # The live server fetches objects itself from inside the deployment (PDF export), so a request carrying its
+        # secret gets URLs signed for the configured endpoint, which only that network reaches.
+        if (
+            os.environ.get("USE_MINIO") == "1"
+            and request
+            and not (self.aws_s3_endpoint_url and is_live_server(request))
+        ):
             endpoint_protocol = "https" if os.environ.get("MINIO_ENDPOINT_SSL") == "1" else request.scheme
             request_endpoint = f"{endpoint_protocol}://{request.get_host()}"
         # Calls the server makes itself (head, copy, upload, delete) use the configured endpoint, never a

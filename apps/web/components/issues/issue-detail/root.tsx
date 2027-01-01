@@ -111,6 +111,21 @@ export const IssueDetailRoot = observer(function IssueDetailRoot(props: TIssueDe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOverlayOpen]);
 
+  useEffect(() => {
+    // The sidebar docks from lg (1024 px); below that it is an overlay, closed until the header toggle opens it.
+    // Only crossing lg changes it, so a resize below lg (a soft keyboard) leaves an open overlay open.
+    let wasDocked: boolean | undefined;
+    const handleToggleIssueDetailSidebar = () => {
+      const isDocked = window.innerWidth >= 1024;
+      if (isDocked === wasDocked) return;
+      wasDocked = isDocked;
+      toggleIssueDetailSidebar(!isDocked);
+    };
+    window.addEventListener("resize", handleToggleIssueDetailSidebar);
+    handleToggleIssueDetailSidebar();
+    return () => window.removeEventListener("resize", handleToggleIssueDetailSidebar);
+  }, [toggleIssueDetailSidebar]);
+
   /* oxlint-disable no-shadow -- operations receive their target independently of the open work item. */
   const issueOperations: TIssueOperations = useMemo(
     () => ({

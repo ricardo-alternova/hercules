@@ -39,4 +39,6 @@ The unmodified source is commit `940e27cb8a31c153d9a96cc17934235c0149c9c8` of ht
 - 2026-12-29: Leaving a work item with unsaved description text or an unsent comment asks first, whether by a link, closing the peek, Back, signing out or closing the tab; text that could not be saved keeps retrying after its screen closes.
 - 2026-12-29: Work-item attachment counts and attachment lists leave out uploads that never finished.
 
+- 2026-12-31: Page PDF exports include uploaded images and show mentioned people's names; the archived work-item page has the Properties toggle below 1024 px; unfinished uploads are left out of every attachment query.
+
 Each later change is listed here with its date; the commit history has the details.

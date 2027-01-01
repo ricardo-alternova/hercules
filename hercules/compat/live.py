@@ -4,7 +4,8 @@
 
 The live image ships production dependencies only. The walks reach its collaboration socket; this reaches the rest:
 health, document conversion (both variants, and a refused wrong secret), PDF export of a fixture page with an image
-(with and without assets) and of a new page without a stored binary, and sharp's native image path. The page gets a document binary through the app's own
+(with assets the uploaded image is embedded as a raster, without assets none is; user mentions print the member's name)
+and of a new page without a stored binary, and sharp's native image path. The page gets a document binary through the app's own
 description endpoint first, as the editor would, so this writes to the disposable copy. Prints LIVE PASS or LIVE FAIL.
 """
 import http.cookiejar
@@ -14,6 +15,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import zlib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -27,6 +29,41 @@ HTML = (
     "<h1>Heading</h1><p><strong>bold</strong> <em>italic</em> <code>code</code></p><ul><li><p>one</p></li></ul>"
     '<pre><code class="language-python">print(1)</code></pre><table><tbody><tr><td><p>c</p></td></tr></tbody></table>'
 )
+
+
+def pdf_text(body):
+    """The PDF's shown text, decoded through each font's ToUnicode map (the live server's PDFs use subset fonts)."""
+    objs = {int(n): o for n, o in re.findall(rb"(\d+) 0 obj(.*?)endobj", body, re.S)}
+
+    def stream(o):
+        m = re.search(rb"stream\r?\n(.*?)\r?\nendstream", o, re.S)
+        return (zlib.decompress(m.group(1)) if b"/FlateDecode" in o else m.group(1)) if m else b""
+
+    def unicode_map(o):
+        ref = re.search(rb"/ToUnicode (\d+) 0 R", o)
+        s, codes = stream(objs[int(ref.group(1))]) if ref else b"", {}
+        for block in re.findall(rb"beginbfchar(.*?)endbfchar", s, re.S):
+            for src, dst in re.findall(rb"<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>", block):
+                codes[int(src, 16)] = bytes.fromhex(dst.decode()).decode("utf-16-be")
+        for block in re.findall(rb"beginbfrange(.*?)endbfrange", s, re.S):
+            for a, b, dst in re.findall(rb"<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(<[0-9a-fA-F]+>|\[[^\]]*\])", block):
+                targets = re.findall(rb"<([0-9a-fA-F]+)>", dst)
+                for i in range(int(b, 16) - int(a, 16) + 1):
+                    hexa = targets[i] if dst.startswith(b"[") else b"%04x" % (int(targets[0], 16) + i)
+                    codes[int(a, 16) + i] = bytes.fromhex(hexa.decode()).decode("utf-16-be")
+        return codes
+
+    fonts = {name: unicode_map(objs[int(n)]) for name, n in re.findall(rb"/(F\d+) (\d+) 0 R", body) if int(n) in objs}
+    text, font = [], {}
+    for o in objs.values():
+        for name, shown in re.findall(rb"/(F\d+) [\d.]+ Tf|(\[.*?\]\s*TJ|<[0-9a-fA-F]+>\s*Tj)", stream(o) if b"stream" in o else b"", re.S):
+            if name:
+                font = fonts.get(name, {})
+            for run in re.findall(rb"<([0-9a-fA-F]+)>", shown):
+                text.append("".join(font.get(int(run[i : i + 4], 16), "?") for i in range(0, len(run), 4)))
+            if shown:
+                text.append(" ")
+    return "".join(text)
 
 
 def main(base, targets_path, env_path, container):
@@ -100,6 +137,11 @@ def main(base, targets_path, env_path, container):
         code, _, _ = req("PATCH", f"/api/workspaces/{slug}/projects/{project}/pages/{page_id}/description/",
                          {"description_binary": binary, "description_html": html})
         check("page binary stored", code == 200, f"HTTP {code}")
+        mentioned = set(re.findall(r'entity_name="user_mention"[^>]*entity_identifier="([^"]+)"', html)
+                        + re.findall(r'entity_identifier="([^"]+)"[^>]*entity_name="user_mention"', html))
+        code, body, _ = req("GET", f"/api/workspaces/{slug}/members/")
+        names = sorted(m["member"]["display_name"] for m in json.loads(body) if m["member"]["id"] in mentioned)
+        check("fixture page mentions a member", code == 200 and len(names) == len(mentioned) >= 1, f"{names}")
         for no_assets in (False, True):
             code, body, headers = req("POST", "/live/pdf-export/", {"pageId": page_id, "workspaceSlug": slug,
                                                                     "projectId": project, "noAssets": no_assets})
@@ -107,6 +149,14 @@ def main(base, targets_path, env_path, container):
             check(f"PDF export {'without' if no_assets else 'with'} assets",
                   code == 200 and headers.get("Content-Type", "").startswith("application/pdf")
                   and body.startswith(b"%PDF-") and pages >= 1, f"HTTP {code}, {pages} page(s), {len(body)} bytes")
+            # The page's image is an uploaded asset the live server fetches from object storage (rulings 235, 250)
+            rasters = len(re.findall(rb"/Subtype\s*/Image", body)) if code == 200 else -1
+            text = re.sub(r"\s+", "", pdf_text(body)) if code == 200 else ""
+            check(f"PDF {'without' if no_assets else 'with'} assets: {'no raster' if no_assets else 'the image as a raster'}",
+                  rasters == 0 if no_assets else (rasters >= 1 and "[Image:" not in text), f"{rasters} raster(s)")
+            check(f"PDF {'without' if no_assets else 'with'} assets: mentions print member names",
+                  bool(names) and all("@" + re.sub(r"\s+", "", n) in text for n in names) and "@user_mention" not in text,
+                  ", ".join(re.findall(r"@[^@]{0,24}", text)[:3]))
         # A page never edited has no stored binary (the API answers an empty body): its PDF is an empty document
         code, body, _ = req("POST", f"/api/workspaces/{slug}/projects/{project}/pages/", {"name": "LIVE page without a binary"})
         empty_id = json.loads(body).get("id") if code == 201 else None

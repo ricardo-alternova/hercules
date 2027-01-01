@@ -130,11 +130,11 @@ export class PdfExportService extends Effect.Service<PdfExportService>()("PdfExp
       }),
 
     /**
-     * Fetches user mentions for the page
+     * Fetches the names user mentions print with
      */
     fetchUserMentions: (
       pageService: ReturnType<typeof getPageService>,
-      pageId: string,
+      workspaceSlug: string,
       requestId: string
     ): Effect.Effect<MetadataResult> =>
       Effect.gen(function* () {
@@ -143,7 +143,7 @@ export class PdfExportService extends Effect.Service<PdfExportService>()("PdfExp
         const userMentionsRaw = yield* tryAsync(
           async () => {
             if (pageService.fetchUserMentions) {
-              return await pageService.fetchUserMentions(pageId);
+              return await pageService.fetchUserMentions(workspaceSlug);
             }
             return [];
           },
@@ -340,7 +340,7 @@ export const exportToPdf = (
     const imageSources = service.extractImageSources(content.contentJSON as TipTapNode);
 
     // Fetch user mentions
-    let metadata = yield* service.fetchUserMentions(pageService, pageId, requestId);
+    let metadata = yield* service.fetchUserMentions(pageService, workspaceSlug, requestId);
 
     // Work-item embeds print as links to the items the reader can open
     const workItemEmbeds = yield* tryAsync(

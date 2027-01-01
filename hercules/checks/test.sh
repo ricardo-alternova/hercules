@@ -769,6 +769,7 @@ api_base_test() (
 if api_base_test; then pass "API lane refuses a missing or different test-image base before building"; else fail "API lane refuses a missing or different test-image base before building"; fi
 
 # Ship-check mutant 6 (ruling 251): live.py against a stub live server and API, each weakened in one way, fails.
+# W8.1: a PDF with assets that lacks the raster, one without assets that has it, or a mention without the name fails.
 live_stub_test() {
     python3 -I - "$root/hercules/compat/live.py" "$tmp/live-stub" <<'PY'
 import importlib.util
@@ -790,7 +791,18 @@ spec = importlib.util.spec_from_file_location("live", LIVE)
 live = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(live)
 BASE = "http://localhost:8488"
-PDF = b"%PDF-1.7\n1 0 obj << /Type /Page /Parent 2 0 R >> endobj\n"
+
+
+def pdf(text, image):
+    """A one-page PDF whose font maps codes 0, 1, 2 to @, a, b (as the live server's subset fonts do), with an optional raster."""
+    shown = "".join({"@": "0000", "a": "0001", "b": "0002"}[c] for c in text).encode()
+    parts = [b"%PDF-1.7", b"1 0 obj << /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R >> >> >> endobj",
+             b"3 0 obj << /Type /Font /ToUnicode 4 0 R >> endobj",
+             b"4 0 obj << >> stream\nbeginbfrange <0000> <0002> [<0040> <0061> <0062>] endbfrange\nendstream endobj",
+             b"5 0 obj << >> stream\n/F1 12 Tf [<" + shown + b">] TJ\nendstream endobj"]
+    if image:
+        parts.append(b"6 0 obj << /Type /XObject /Subtype /Image >> endobj")
+    return b"\n".join(parts) + b"\n"
 
 
 class Response:
@@ -818,15 +830,20 @@ def server(mode):
         if path == "/api/workspaces/north/projects/p1/pages/":
             return (201, {"id": "empty"}) if method == "POST" else (200, [{"id": "g1"}])
         if path == "/api/workspaces/north/projects/p1/pages/g1/":
-            return 200, {"description_html": '<image-component src="a"></image-component>'}
+            return 200, {"description_html": '<image-component src="a"></image-component><mention-component '
+                                             'entity_identifier="u1" entity_name="user_mention"></mention-component>'}
+        if path == "/api/workspaces/north/members/":
+            return 200, [{"id": "m1", "member": {"id": "u1", "display_name": "ab"}}]
         if path.endswith("/description/"):
             return 200, {}
         if path == "/live/pdf-export/":
-            page = json.loads(data)["pageId"]
+            page, no_assets = json.loads(data)["pageId"], json.loads(data)["noAssets"]
             if page == "empty" and mode == "empty":
                 return 500, {}
             no_pages = (page, mode) in (("g1", "pages"), ("empty", "emptypages"))
-            return 200, PDF.replace(b"/Type /Page ", b"") if no_pages else PDF
+            image = mode == "noassetsraster" if no_assets else mode != "raster"
+            body = pdf("" if page == "empty" else "@ba" if mode == "mention" else "@ab", page == "g1" and image)
+            return 200, body.replace(b"/Type /Page ", b"") if no_pages else body
         return 404, {}
 
     class Opener:
@@ -860,9 +877,10 @@ def run(mode, base=BASE):
     return [line for line in out.getvalue().splitlines() if line.startswith("LIVE ")]
 
 
-results = {mode: run(mode) for mode in ("ok", "secret", "doctype", "pages", "emptypages", "sharp", "empty")}
+modes = ("ok", "secret", "doctype", "pages", "emptypages", "sharp", "empty", "raster", "noassetsraster", "mention")
+results = {mode: run(mode) for mode in modes}
 results["loopback"] = run("ok", "http://127.0.0.2:8488")
-ok = results.pop("ok") == ["LIVE PASS (10 of 10 checks)"] and all(
+ok = results.pop("ok") == ["LIVE PASS (15 of 15 checks)"] and all(
     lines and lines[-1].startswith("LIVE FAIL") for lines in results.values())
 if not ok:
     print(results)
@@ -870,9 +888,9 @@ sys.exit(0 if ok else 1)
 PY
 }
 if live_stub_test; then
-    pass "live.py fails on a wrong secret accepted, a non-doc conversion, an empty PDF, wrong sharp output, a page without a binary, or a non-loopback base"
+    pass "live.py fails on a wrong secret accepted, a non-doc conversion, an empty PDF, wrong sharp output, a page without a binary, a missing or extra raster, a mention without its name, or a non-loopback base"
 else
-    fail "live.py fails on a wrong secret accepted, a non-doc conversion, an empty PDF, wrong sharp output, a page without a binary, or a non-loopback base"
+    fail "live.py fails on a wrong secret accepted, a non-doc conversion, an empty PDF, wrong sharp output, a page without a binary, a missing or extra raster, a mention without its name, or a non-loopback base"
 fi
 
 exit_flow=$root/hercules/agent/exit_flow.py
@@ -2358,6 +2376,7 @@ const context = {
       fetched(url);
       if (options?.maxRedirects !== 0) console.log("UNGUARDED REDIRECTS");
       if (url.endsWith("/modules/")) return response(200, {}, [{ id: "m" }]);
+      if (url.endsWith("/archived-issues/")) return response(200, {}, { results: [{ id: "archived-item" }] });
       if (url.startsWith("http://127.0.0.1:1/api/workspaces/")) {
         if (process.env.GUARD_CASE === "page-unread") return response(404);
         return response(200, {}, { description_html: "<p>and human words and a human edit</p>" });
@@ -2401,7 +2420,8 @@ else
 fi
 
 
-if output=$(browser_guard_test contrast) && [[ $output == *'CONTRAST dark-contrast'* && $output == *'CONTRAST custom-dark'* && $output == *EDITED* ]]; then
+if output=$(browser_guard_test contrast) && [[ $output == *'CONTRAST dark-contrast'* && $output == *'CONTRAST custom-dark'* &&
+    $output == *'PASS archived work-item Properties overlay keyboard walk'* && $output == *EDITED* ]]; then
     pass "exit browser accepts passing contrast in four themes and two custom themes"
 else
     fail "exit browser accepts passing contrast in four themes and two custom themes"
@@ -2411,7 +2431,7 @@ fi
 for spec in "restore-first:Restore is not the first Tab stop in the version panel" \
     "inert-focus:focus entered inert content" "drag-handle:the editor's drag handle is a Tab stop" \
     "phone-inert:the editor under the phone Outline pane is not inert" \
-    "properties-load:Properties is open on load at 768"; do
+    "properties-load:live Properties is open on load at 768"; do
     if output=$(browser_guard_test "${spec%%:*}") || [[ $output != *"EXIT FAIL product: ${spec#*:}"* ]]; then
         fail "exit browser fails the keyboard walk: ${spec%%:*}"
         printf '%s\n' "$output" | tail -3

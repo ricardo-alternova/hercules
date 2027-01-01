@@ -7,6 +7,7 @@
 import { logger } from "@plane/logger";
 import type { TDocumentPayload, TPage } from "@plane/types";
 // services
+import { env } from "@/env";
 import { AppError } from "@/lib/errors";
 import { APIService } from "../api.service";
 
@@ -18,10 +19,6 @@ export type TUserMention = {
 
 export abstract class PageCoreService extends APIService {
   protected abstract basePath: string;
-
-  constructor() {
-    super();
-  }
 
   async fetchDetails(pageId: string): Promise<TPage> {
     try {
@@ -131,24 +128,22 @@ export abstract class PageCoreService extends APIService {
   }
 
   /**
-   * Fetches user mentions for a page
-   * @param pageId - The page ID
-   * @returns Array of user mentions
+   * Names for user mentions: the workspace's members, as the reader may list them.
    */
-  async fetchUserMentions(pageId: string): Promise<TUserMention[]> {
+  async fetchUserMentions(workspaceSlug: string): Promise<TUserMention[]> {
     try {
-      const response = await this.get(`${this.basePath}/pages/${encodeURIComponent(pageId)}/mentions/`, {
+      const response = await this.get(`/api/workspaces/${encodeURIComponent(workspaceSlug)}/members/`, {
         headers: this.getHeader(),
-        params: {
-          mention_type: "user_mention",
-        },
       });
-      return (response?.data as TUserMention[]) ?? [];
+      const members = (response?.data ?? []) as Array<{ member?: TUserMention }>;
+      return members.flatMap(({ member }) =>
+        member ? [{ id: member.id, display_name: member.display_name, avatar_url: member.avatar_url }] : []
+      );
     } catch (error) {
       const appError = new AppError(error, {
-        context: { operation: "fetchUserMentions", pageId },
+        context: { operation: "fetchUserMentions", workspaceSlug },
       });
-      logger.error("Failed to fetch user mentions", appError);
+      logger.error("Failed to fetch workspace members for mentions", appError);
       throw appError;
     }
   }
@@ -172,8 +167,9 @@ export abstract class PageCoreService extends APIService {
       : `/api/assets/v2/workspaces/${slug}/${asset}/?disposition=inline`;
 
     try {
+      // With the secret the API signs for the storage endpoint inside the deployment, which this server can reach.
       const response = await this.get(path, {
-        headers: this.getHeader(),
+        headers: { ...this.getHeader(), "live-server-secret-key": env.LIVE_SERVER_SECRET_KEY },
         maxRedirects: 0,
         validateStatus: (status: number) => status >= 200 && status < 400,
       });

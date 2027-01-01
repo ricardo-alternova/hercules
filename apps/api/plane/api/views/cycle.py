@@ -41,7 +41,6 @@ from plane.db.models import (
     CycleIssue,
     Issue,
     Project,
-    FileAsset,
     IssueLink,
     UserFavorite,
 )
@@ -919,16 +918,6 @@ class CycleIssueListCreateAPIEndpoint(BaseAPIView):
             .order_by(order_by)
             .annotate(
                 link_count=IssueLink.objects.filter(issue=OuterRef("id"))
-                .order_by()
-                .annotate(count=Func(F("id"), function="Count"))
-                .values("count")
-            )
-            .annotate(
-                attachment_count=FileAsset.objects.filter(
-                    issue_id=OuterRef("id"),
-                    entity_type=FileAsset.EntityTypeContext.ISSUE_ATTACHMENT,
-                    is_uploaded=True,
-                )
                 .order_by()
                 .annotate(count=Func(F("id"), function="Count"))
                 .values("count")

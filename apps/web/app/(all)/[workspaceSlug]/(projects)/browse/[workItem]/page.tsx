@@ -4,7 +4,6 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
 // plane imports
@@ -16,7 +15,6 @@ import { Loader } from "@plane/blocks/skeleton";
 // components
 import { PageHead } from "@/components/core/page-title";
 // hooks
-import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -39,7 +37,6 @@ export const IssueDetailsPage = observer(function IssueDetailsPage({ params }: R
     issue: { getIssueById },
   } = useIssueDetail();
   const { getProjectById, getProjectByIdentifier } = useProject();
-  const { toggleIssueDetailSidebar } = useAppTheme();
 
   const [projectIdentifier, sequence_id] = workItem.split("-");
 
@@ -64,21 +61,6 @@ export const IssueDetailsPage = observer(function IssueDetailsPage({ params }: R
     issueId,
     issue?.is_epic ? EIssueServiceType.EPICS : EIssueServiceType.ISSUES
   );
-
-  useEffect(() => {
-    // The sidebar docks from lg (1024 px); below that it is an overlay, closed until the header toggle opens it.
-    // Only crossing lg changes it, so a resize below lg (a soft keyboard) leaves an open overlay open.
-    let wasDocked: boolean | undefined;
-    const handleToggleIssueDetailSidebar = () => {
-      const isDocked = window.innerWidth >= 1024;
-      if (isDocked === wasDocked) return;
-      wasDocked = isDocked;
-      toggleIssueDetailSidebar(!isDocked);
-    };
-    window.addEventListener("resize", handleToggleIssueDetailSidebar);
-    handleToggleIssueDetailSidebar();
-    return () => window.removeEventListener("resize", handleToggleIssueDetailSidebar);
-  }, [toggleIssueDetailSidebar]);
 
   // A failed revalidation keeps a loaded work item (and any unsaved text in it) on screen.
   if (error && !isLoading && !issue && error.status === 403) {

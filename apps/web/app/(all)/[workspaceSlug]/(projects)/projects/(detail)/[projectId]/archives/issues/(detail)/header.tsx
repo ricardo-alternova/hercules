@@ -14,6 +14,7 @@ import { Header } from "@plane/blocks/layout";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 import { IssueDetailQuickActions } from "@/components/issues/issue-detail/issue-detail-quick-actions";
+import { WorkItemPropertiesToggle } from "@/components/issues/issue-detail/properties-toggle";
 // constants
 import { ISSUE_DETAILS } from "@plane/constants";
 // hooks
@@ -81,6 +82,7 @@ export const ProjectArchivedIssueDetailsHeader = observer(function ProjectArchiv
         </Breadcrumbs>
       </Header.LeftItem>
       <Header.RightItem>
+        <WorkItemPropertiesToggle />
         <IssueDetailQuickActions
           workspaceSlug={workspaceSlug.toString()}
           projectId={projectId.toString()}

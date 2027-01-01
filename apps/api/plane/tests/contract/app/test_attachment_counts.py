@@ -1,21 +1,19 @@
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
 
-"""Every work-item list that computes attachment_count leaves out uploads that never finished.
+"""Every work-item list that returns attachment_count leaves out uploads that never finished.
 
-The v1 lists compute the count without returning it, so their cases read it through a serializer that exposes it.
-The relation list computes it and returns none; its case pins that no count is returned.
+The relation list and the v1 lists return no count, so they compute none: no query of theirs reads attachments.
 """
 
 from datetime import timedelta
-from unittest import mock
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
-from rest_framework import serializers
 
-from plane.api.serializers import IssueSerializer
-
+from plane.utils.exporters.schemas.issue import get_issue_attachments_dict
 from plane.db.models import (
     Cycle,
     CycleIssue,
@@ -108,10 +106,6 @@ def counts(data, issue_id):
     return found
 
 
-class CountingIssueSerializer(IssueSerializer):
-    attachment_count = serializers.IntegerField(read_only=True)
-
-
 @pytest.mark.parametrize("endpoint", ["cycle", "module", "archive", "sub-issue", "view", "workspace-user"])
 def test_unfinished_upload_is_not_counted(endpoint, items, session_client):
     issue = items["archived" if endpoint == "archive" else "item"]
@@ -121,18 +115,24 @@ def test_unfinished_upload_is_not_counted(endpoint, items, session_client):
 
 
 @pytest.mark.parametrize(
-    ("endpoint", "module"),
-    [("v1-issues", "issue"), ("v1-cycle", "cycle"), ("v1-module", "module")],
+    ("endpoint", "client"),
+    [
+        ("relation", "session_client"),
+        ("v1-issues", "api_key_client"),
+        ("v1-cycle", "api_key_client"),
+        ("v1-module", "api_key_client"),
+    ],
 )
-def test_unfinished_upload_is_not_counted_v1(endpoint, module, items, api_key_client):
-    with mock.patch(f"plane.api.views.{module}.IssueSerializer", CountingIssueSerializer):
-        response = api_key_client.get(items[endpoint])
+def test_lists_without_a_count_read_no_attachments(endpoint, client, items, request):
+    with CaptureQueriesContext(connection) as queries:
+        response = request.getfixturevalue(client).get(items[endpoint])
     assert response.status_code == 200, response.data
-    assert counts(response.json(), str(items["item"].id)) == [1], response.json()
+    assert str(items["item"].id) in response.content.decode()
+    assert counts(response.json(), str(items["item"].id)) == []
+    assert [q["sql"] for q in queries if '"file_assets"' in q["sql"]] == []
 
 
-def test_relation_list_returns_no_attachment_count(items, session_client):
-    response = session_client.get(items["relation"])
-    assert response.status_code == 200, response.data
-    assert [i["id"] for i in response.json()["relates_to"]] == [str(items["item"].id)]
-    assert "attachment_count" not in response.json()["relates_to"][0]
+def test_export_schema_lists_finished_uploads_only(items):
+    item = items["item"]
+    attachments = get_issue_attachments_dict(Issue.objects.filter(pk=item.pk))
+    assert attachments[item.id] == [FileAsset.objects.get(issue=item, is_uploaded=True).id]

@@ -41,3 +41,20 @@ class TestStorageEndpointHost:
         request = RequestFactory().get("/", HTTP_HOST="plane.example.com")
         storage = S3Storage(request=request)
         assert storage.s3_client.meta.endpoint_url == "http://plane.example.com"
+
+    @pytest.mark.parametrize(
+        ("sent", "host"),
+        [("live-secret", "plane-minio:9000"), ("wrong", "api:8000"), (None, "api:8000")],
+    )
+    def test_live_server_gets_urls_for_the_configured_endpoint(self, minio_env, settings, sent, host):
+        # The live server calls the API at its internal address and fetches the object itself (PDF export)
+        settings.LIVE_SERVER_SECRET_KEY = "live-secret"
+        headers = {"HTTP_LIVE_SERVER_SECRET_KEY": sent} if sent else {}
+        request = RequestFactory().get("/", HTTP_HOST="api:8000", **headers)
+        url = S3Storage(request=request).generate_presigned_url("some/key")
+        assert url.startswith(f"http://{host}/uploads/some/key")
+
+    def test_live_secret_unset_never_matches(self, minio_env, settings):
+        settings.LIVE_SERVER_SECRET_KEY = None
+        request = RequestFactory().get("/", HTTP_HOST="plane.example.com", HTTP_LIVE_SERVER_SECRET_KEY="")
+        assert S3Storage(request=request).generate_presigned_url("k").startswith("http://plane.example.com/")

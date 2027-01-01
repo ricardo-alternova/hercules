@@ -531,6 +531,14 @@ async function runExitWalk() {
   await mobile.close();
   console.error("PASS installed-app Back and Share walk");
 
+  const archivedResponse = await get(`${base}/api/workspaces/${slug}/projects/${projectId}/archived-issues/`);
+  if (archivedResponse.status() !== 200) {
+    throw new Error(`EXIT FAIL product: listing archived work items returned HTTP ${archivedResponse.status()}`);
+  }
+  const archivedId = (await archivedResponse.json()).results[0]?.id;
+  if (!archivedId) throw new Error("EXIT FAIL harness: no archived work item to open");
+  const archivedURL = new URL(`/${slug}/projects/${projectId}/archives/issues/${archivedId}`, base).href;
+
   // From 768 to 1023 px the work item's Properties panel is an overlay: the header toggle opens it by keyboard, focus
   // moves into it, the work item behind it is inert, and Escape closes it with focus back on the toggle (ruling 204).
   const tablet = await guardedContext({
@@ -538,46 +546,55 @@ async function runExitWalk() {
     storageState: { cookies: await context.cookies(), origins: [] },
   });
   const pad = await tablet.newPage();
-  await pad.goto(itemURL, { waitUntil: "domcontentloaded" });
-  const propertiesToggle = pad.getByRole("button", { name: "Properties", exact: true });
-  await propertiesToggle.waitFor();
-  // the header toggle renders before the work item's panel, and the editor loads after the page (W7.2)
-  await pad.locator("#work-item-properties").waitFor({ state: "attached" });
-  await pad.locator(".ProseMirror").first().waitFor();
-  if (await pad.evaluate(propertiesOpen)) throw new Error("EXIT FAIL product: Properties is open on load at 768");
-  await propertiesToggle.focus();
-  await pad.keyboard.press("Enter");
-  await pad.waitForFunction(propertiesOpen);
-  await pad
-    .locator("#work-item-properties :focus")
-    .waitFor()
-    .catch(() => {
-      throw new Error("EXIT FAIL product: opening Properties at 768 does not move focus into it");
-    });
-  if ((await pad.locator("[inert] .ProseMirror").count()) === 0)
-    throw new Error("EXIT FAIL product: the work item under the Properties overlay is not inert");
-  await pad.keyboard.press("Escape");
-  await propertiesToggle
-    .and(pad.locator(":focus"))
-    .waitFor()
-    .catch(() => {
-      throw new Error("EXIT FAIL product: Escape on Properties at 768 does not return focus to its toggle");
-    });
-  await pad.waitForFunction(() => document.querySelector("#work-item-properties").inert);
-  // A press on the covered work item only closes the overlay, and focus is back on the toggle.
-  await pad.keyboard.press("Enter");
-  await pad.waitForFunction(propertiesOpen);
-  const covered = await pad.locator(".ProseMirror").first().boundingBox();
-  await pad.mouse.click(covered.x + 10, covered.y + 10);
-  await propertiesToggle
-    .and(pad.locator(":focus"))
-    .waitFor()
-    .catch(() => {
-      throw new Error("EXIT FAIL product: a press outside Properties at 768 does not return focus to its toggle");
-    });
-  await pad.waitForFunction(() => document.querySelector("#work-item-properties").inert);
+  for (const [kind, url] of [
+    ["live", itemURL],
+    ["archived", archivedURL],
+  ]) {
+    await pad.goto(url, { waitUntil: "domcontentloaded" });
+    const propertiesToggle = pad.getByRole("button", { name: "Properties", exact: true });
+    // the header toggle renders before the work item's panel, and the editor loads after the page (W7.2)
+    await pad.locator("#work-item-properties").waitFor({ state: "attached" });
+    await pad.locator(".ProseMirror").first().waitFor();
+    if (await pad.evaluate(propertiesOpen))
+      throw new Error(`EXIT FAIL product: ${kind} Properties is open on load at 768`);
+    await propertiesToggle.waitFor();
+    await propertiesToggle.focus();
+    await pad.keyboard.press("Enter");
+    await pad.waitForFunction(propertiesOpen);
+    await pad
+      .locator("#work-item-properties :focus")
+      .waitFor()
+      .catch(() => {
+        throw new Error("EXIT FAIL product: opening Properties at 768 does not move focus into it");
+      });
+    if ((await pad.locator("[inert] .ProseMirror").count()) === 0)
+      throw new Error("EXIT FAIL product: the work item under the Properties overlay is not inert");
+    await pad.keyboard.press("Escape");
+    await propertiesToggle
+      .and(pad.locator(":focus"))
+      .waitFor()
+      .catch(() => {
+        throw new Error("EXIT FAIL product: Escape on Properties at 768 does not return focus to its toggle");
+      });
+    await pad.waitForFunction(() => document.querySelector("#work-item-properties").inert);
+    // A press on the covered work item only closes the overlay, and focus is back on the toggle.
+    await pad.keyboard.press("Enter");
+    await pad.waitForFunction(propertiesOpen);
+    const covered = await pad.locator(".ProseMirror").first().boundingBox();
+    await pad.mouse.click(covered.x + 10, covered.y + 10);
+    await propertiesToggle
+      .and(pad.locator(":focus"))
+      .waitFor()
+      .catch(() => {
+        throw new Error("EXIT FAIL product: a press outside Properties at 768 does not return focus to its toggle");
+      });
+    await pad.waitForFunction(() => document.querySelector("#work-item-properties").inert);
+    if ((await pad.evaluate((key) => localStorage.getItem(key), "issue_detail_sidebar_collapsed")) !== null) {
+      throw new Error(`EXIT FAIL product: the ${kind} work item stored the Properties choice`);
+    }
+    console.error(`PASS ${kind} work-item Properties overlay keyboard walk`);
+  }
   await tablet.close();
-  console.error("PASS work-item Properties overlay keyboard walk");
   if (outside.size) throw new Error("the browser requested a non-loopback URL");
   console.log("EDITED");
   const input = createInterface({ input: process.stdin });

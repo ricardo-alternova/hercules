@@ -25,7 +25,6 @@ from plane.db.models import (
     Project,
     IssueRelation,
     Issue,
-    FileAsset,
     IssueLink,
     CycleIssue,
 )
@@ -152,16 +151,6 @@ class IssueRelationViewSet(BaseViewSet):
             )
             .annotate(
                 link_count=IssueLink.objects.filter(issue=OuterRef("id"))
-                .order_by()
-                .annotate(count=Func(F("id"), function="Count"))
-                .values("count")
-            )
-            .annotate(
-                attachment_count=FileAsset.objects.filter(
-                    issue_id=OuterRef("id"),
-                    entity_type=FileAsset.EntityTypeContext.ISSUE_ATTACHMENT,
-                    is_uploaded=True,
-                )
                 .order_by()
                 .annotate(count=Func(F("id"), function="Count"))
                 .values("count")
