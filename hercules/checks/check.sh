@@ -5,7 +5,7 @@
 # WORK is reusable scratch space outside the checkout (about 3 GB per run).
 # SHA is the full commit to test. BASE is the remote head being pushed to (git rev-parse origin/main), an ancestor of SHA.
 # The diff checks (i18n-hardcoded, migration-guard, lint-diff) compare BASE..SHA, so a stale or equal BASE passes them without testing the change.
-# Supported host: Linux x86_64 with GNU tools, Docker Compose v2, git, Python 3.12+, uv, curl, tar, flock, ss, openssl, and free loopback ports 8088 and 8443 (baseline), 8488 and 8843 (compat).
+# Supported host: Linux x86_64 with GNU tools, Docker Compose v2, git, Python 3.12+, uv, curl, tar, flock, ps, ss, openssl, and free loopback ports 8088 and 8443 (baseline), 8488 and 8843 (compat).
 # Allow 6 GiB RAM for containers (the compat copy runs beside the API suite and the baseline), about 5 GB of images on
 # first use, and about 20 minutes per warm run.
 # PASS proves the exact SHA completed every check with the committed baseline; PENDING means missing evidence, never a pass.
@@ -128,6 +128,11 @@ finish() {
     fi
     if [[ -n $compat_pid ]]; then
         wait "$compat_pid" || :
+    fi
+    # On a signal the baseline's shell can be gone while run.sh is still tearing its stack down:
+    # wait for its lock so the report and exit follow the cleanup.
+    if [[ -e /tmp/hercules-baseline-$UID.lock ]]; then
+        flock "/tmp/hercules-baseline-$UID.lock" true 2>/dev/null || :
     fi
     if (( status != 0 )); then
         if [[ $step == setup ]]; then
@@ -414,9 +419,14 @@ migration_guard() {
 }
 
 host_lane() (
-    local begin=$SECONDS name turbo_version py_versions django_version semgrep_pid baseline_pid=
+    local begin=$SECONDS name turbo_version py_versions django_version semgrep_pid baseline_pid= current_nice
     # The host checks yield CPU to compat too; the API and compat lanes were started before this.
-    renice -n 10 -p "$BASHPID" > /dev/null
+    # Only raise niceness: a gate started at a higher niceness (for example by a batch scheduler) keeps it.
+    current_nice=$(ps -o ni= -p "$BASHPID" 2>/dev/null || echo 10)
+    current_nice=${current_nice//[[:space:]]/}
+    if (( current_nice < 10 )); then
+        renice -n 10 -p "$BASHPID" > /dev/null 2>&1 || :
+    fi
     cd "$scan"
     run trivy "trivy=$trivy_pin db=$db" "" "$trivy" fs --cache-dir "$tools/trivycache" --skip-db-update \
         --offline-scan --skip-version-check --disable-telemetry --scanners vuln,secret,license \
@@ -490,7 +500,8 @@ semgrep_job() {
 }
 
 baseline_job() {
-    run baseline "compose=$docker_version playwright=1.65.0 node=$node_pin" "" bash hercules/baseline/run.sh "$work/baseline" 1
+    # A background job ignores SIGINT; reset it so Ctrl-C reaches run.sh's own cleanup trap.
+    run baseline "compose=$docker_version playwright=1.65.0 node=$node_pin" "" env --default-signal=INT bash hercules/baseline/run.sh "$work/baseline" 1
     if [[ $(cut -d' ' -f2 "$rec/baseline.status") == ok ]]; then
         sed -i 's/| $/| compare=identical render=64x64/' "$rec/baseline.status"
     fi
