@@ -204,12 +204,12 @@ def turbo_details(logs, name):
 
 
 def unit_counts(logs):
-    """Turbo's task total, the skipped and todo tests, and each package's passed tests from the unit log."""
+    """The :test tasks turbo ran (not its ^build dependencies), the skipped and todo tests, and each package's passed
+    tests from the unit log."""
     log = re.sub(r"\x1b\[[0-9;]*m", "", (logs / "unit.log").read_text())
-    tasks = re.search(r"Tasks:\s+\d+ successful, (\d+) total", log)
-    if not tasks:
+    if not re.search(r"Tasks:\s+\d+ successful, \d+ total", log):
         raise ValueError("missing turbo task summary")
-    counts = Counter({"tasks": int(tasks[1])})
+    counts = Counter({"test-tasks": len(set(re.findall(r"^(\S+?):test:", log, re.M)))})
     for package, summary in re.findall(r"^(\S+?):test:\s+Tests\s+(.*)$", log, re.M):
         for count, kind in re.findall(r"(\d+) (passed|skipped|todo)", summary):
             counts[package if kind == "passed" else "skipped"] += int(count)

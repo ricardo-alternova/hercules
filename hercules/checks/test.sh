@@ -2,7 +2,7 @@
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
 # Usage: bash hercules/checks/test.sh
-# Runs the gate's own tests: compare.py fixtures, setup and hook refusals, and the unit retry predicate.
+# Runs the gate's own tests: compare.py fixtures, setup and hook refusals, and the unit lane's cleanup.
 set -uo pipefail
 # The gate holds fd 9 for its flock; close the inherited copy so nested checker runs can lock.
 exec 9>&- 2>/dev/null || true
@@ -260,7 +260,7 @@ check("failed parsed check keeps its line", rc == 1 and "check api FAIL " in out
 API_COUNTS = "api collected 12\napi passed 12\napi skipped 0\napi xfailed 0\n"
 UNIT_LOG = (" Tasks:    3 successful, 3 total\n@plane/a:test:       Tests  5 passed (5)\n"
             "live:test:       Tests  4 passed (4)\n")
-UNIT_COUNTS = "unit tasks 3\nunit skipped 0\nunit @plane/a 5\nunit live 4\n"
+UNIT_COUNTS = "unit test-tasks 2\nunit skipped 0\nunit @plane/a 5\nunit live 4\n"
 ACTION = "test count changed: fix the lost tests, or update hercules/checks/expected-counts.txt in the commit that adds or removes them"
 rc, out = run("counts-exact", [line("api"), line("unit")], {"api.log": api_log(failed=0, passed=12), "unit.log": UNIT_LOG},
               counts_text=API_COUNTS + UNIT_COUNTS)
@@ -290,7 +290,13 @@ check("skip count without a reason is refused", rc != 0 and "expected count line
 dropped = " Tasks:    2 successful, 2 total\n@plane/a:test:       Tests  5 passed (5)\n"
 rc, out = run("counts-dropped-script", [line("unit")], {"unit.log": dropped}, counts_text=UNIT_COUNTS)
 check("dropped package test script fails",
-      rc == 1 and "COUNT unit tasks expected 3 got 2" in out and "COUNT unit live expected 4 got 0" in out, out)
+      rc == 1 and "COUNT unit test-tasks expected 2 got 1" in out and "COUNT unit live expected 4 got 0" in out, out)
+# Build dependencies are not tests: a workspace dependency added or removed (one ^build task more or fewer) passes.
+more = UNIT_LOG.replace(" Tasks:    3 successful, 3 total", " Tasks:    4 successful, 4 total") + "@plane/dep:build: cache hit, replaying logs 1\n"
+fewer = UNIT_LOG.replace(" Tasks:    3 successful, 3 total", " Tasks:    2 successful, 2 total")
+for label, text in (("more", more), ("fewer", fewer)):
+    rc, out = run(f"counts-build-{label}", [line("unit")], {"unit.log": text}, counts_text=UNIT_COUNTS)
+    check(f"one build task {label} keeps the unit counts exact", rc == 0 and "counts=exact" in out, out)
 skipped = UNIT_LOG.replace("Tests  4 passed (4)", "Tests  1 passed | 3 skipped (4)")
 rc, out = run("counts-unit-skip", [line("unit")], {"unit.log": skipped}, counts_text=UNIT_COUNTS)
 check("environment-gated unit skip fails", rc == 1 and "COUNT unit skipped expected 0 got 3" in out, out)
@@ -299,9 +305,9 @@ rc, out = run("counts-new-package", [line("unit")], {"unit.log": extra}, counts_
 check("unregistered test package fails", rc == 1 and "COUNT unit new expected 0 got 2" in out, out)
 real = COUNTS.read_text()
 names = {tuple(raw.split("#")[0].split()[:2]) for raw in real.splitlines() if raw.split("#")[0].strip()}
-required = {("api", n) for n in ("collected", "passed", "skipped", "xfailed")} | {("unit", n) for n in ("tasks", "skipped")}
+required = {("api", n) for n in ("collected", "passed", "skipped", "xfailed")} | {("unit", n) for n in ("test-tasks", "skipped")}
 check("expected-counts.txt pins API and unit counts and every package",
-      required <= names and sum(1 for kind, n in names if kind == "unit" and n not in ("tasks", "skipped")) >= 7, real)
+      required <= names and sum(1 for kind, n in names if kind == "unit" and n not in ("test-tasks", "skipped")) >= 7, real)
 
 sys.exit(1 if failures else 0)
 PY
@@ -538,143 +544,47 @@ grep -qF "push $C -> refs/tags/hook-annot: tested, record" "$hook_tmp/direct-tag
 grep -qF "push $ALT -> refs/tags/alt-tag: tested, record" "$hook_tmp/direct-tag-base.out" && pass "tag updates ignore branch base" || fail "tag updates ignore branch base"
 grep -q "refused: record for $C .* tested against base $C equal to SHA" "$hook_tmp/direct-equal-base.out" && pass "hook refuses BASE equal to SHA" || fail "hook refuses BASE equal to SHA"
 
-# Unit retry predicate and guards.
+# The unit lane's valkey: removed on a normal return and when a signal reaches the gate's process group while the
+# tests run, and run() still records the step as unit (ruling 276 (2)). The HERC-UNIT-001 retry is gone (276 (3)).
 unit_tmp=$tmp/unit
-mkdir -p "$unit_tmp/run" "$unit_tmp/src"
-awk '/^unit_flake_only\(\) \{/{capture=1} capture{print} capture && /^step=checks$/{exit}' "$checker" | sed '$d' > "$unit_tmp/functions.sh"
-cat > "$unit_tmp/status.sh" <<'EOF'
-status() {
-    printf '%s %s %ss %s | %s\n' "$1" "$2" "$3" "$4" "${5:-}" > "$rec/$1.status"
+mkdir -p "$unit_tmp"
+cat > "$unit_tmp/gate.sh" <<EOF
+set -uo pipefail
+sha=0123456789abcdef0123456789abcdef01234567 rec=\$1 SLEEP=\$2 valkey_image=valkey-test
+mkdir -p "\$rec"
+echo \$\$ > "\$rec/pgid"
+docker() {
+    printf '%s\n' "\$*" >> "\$rec/docker"
+    case \$1 in port) echo 127.0.0.1:6390;; exec) echo PONG;; esac
 }
+stub_pnpm() { echo turbo-start >> "\$rec/events"; sleep "\$SLEEP"; echo turbo-end >> "\$rec/events"; }
+pnpm=(stub_pnpm)
+$(sed -n '/^status() {$/,/^}$/p; /^run() {$/,/^}$/p' "$checker")
+$(awk '/^unit_tests\(\) \($/{c=1} c{print} c && /^\)$/{exit}' "$checker")
+trap 'exit 1' INT TERM
+run unit "turbo=test" "" unit_tests
 EOF
-cat > "$unit_tmp/pnpm" <<'EOF'
-#!/usr/bin/env bash
-printf '%s\n' "$*" >> "$SCRATCH_ARGS"
-printf '%s\n' "$PWD" >> "$SCRATCH_CWD"
-if [[ ${SCRATCH_SLEEP:-0} == 1 ]]; then sleep 1; fi
-exit "${SCRATCH_RC:-0}"
-EOF
-chmod +x "$unit_tmp/pnpm"
-if ! grep -q '^unit_retry() (' "$unit_tmp/functions.sh"; then
-    fail "unit retry logic extracted"
+unit_name=hercules-check-unit-0123456789ab
+removed() { grep -qx "rm -f $unit_name" "$1/docker" && grep -qx "network rm $unit_name" "$1/docker"; }
+out=$(bash "$unit_tmp/gate.sh" "$unit_tmp/normal" 0 2>&1)
+if [[ $out == "unit ok" && $(cut -d' ' -f1-2 "$unit_tmp/normal/unit.status") == "unit ok" ]] && removed "$unit_tmp/normal" &&
+    [[ $(grep -c "^network rm $unit_name$" "$unit_tmp/normal/docker") == 1 ]]; then
+    pass "unit lane removes its valkey on return and records the step as unit"
 else
-    pass "unit retry logic extracted"
+    fail "unit lane removes its valkey on return and records the step as unit"
 fi
-cat > "$unit_tmp/timeout.log" <<'EOF'
-@plane/blocks:test:        FAIL  dom  src/select/select.test.tsx > Select on Propel combobox > selects a row the keyboard walked past the rendered window
-@plane/blocks:test: Error: Test timed out in 5000ms.
-@plane/blocks:test:  Test Files  1 failed | 35 passed (36)
-@plane/blocks:test:       Tests  1 failed | 387 passed (388)
-@plane/blocks#test:  ERROR  command (packages/blocks) pnpm run test exited (1)
-
- Tasks:    16 successful, 17 total
-Cached:    10 cached, 17 total
-  Time:    41.728s
-Failed:    @plane/blocks#test
-
- ERROR  run failed: command  exited (1)
-EOF
-cat > "$unit_tmp/normal.log" <<'EOF'
-@plane/blocks:test:  Test Files  36 passed (36)
-@plane/blocks:test:       Tests  388 passed (388)
-
- Tasks:    17 successful, 17 total
-Cached:    11 cached, 17 total
-  Time:    42.949s
-EOF
-cat > "$unit_tmp/other-task.log" <<'EOF'
-@plane/blocks:test:        FAIL  dom  src/select/select.test.tsx > Select on Propel combobox > selects a row the keyboard walked past the rendered window
-@plane/blocks:test: Error: Test timed out in 5000ms.
-@plane/blocks:test:  Test Files  1 failed | 35 passed (36)
-@plane/blocks:test:       Tests  1 failed | 387 passed (388)
-@plane/logger:test: No test files found, exiting with code 1
-
- Tasks:    15 successful, 17 total
-Failed:    @plane/logger#test
-Failed:    @plane/blocks#test
-EOF
-cat > "$unit_tmp/duplicate.log" <<'EOF'
-@plane/blocks:test:        FAIL  dom  src/select/select.test.tsx > Select on Propel combobox > selects a row the keyboard walked past the rendered window
-@plane/blocks:test: Error: Test timed out in 5000ms.
-@plane/blocks:test:  Test Files  1 failed | 35 passed (36)
-@plane/blocks:test:       Tests  1 failed | 387 passed (388)
-
- Tasks:    16 successful, 17 total
-Failed:    @plane/blocks#test
-Failed:    @plane/blocks#test
-EOF
-cat > "$unit_tmp/extra-fail.log" <<'EOF'
-@plane/blocks:test:  FAIL  dom  src/other.test.tsx > suite > other test
-@plane/blocks:test:        FAIL  dom  src/select/select.test.tsx > Select on Propel combobox > selects a row the keyboard walked past the rendered window
-@plane/blocks:test: Error: Test timed out in 5000ms.
-@plane/blocks:test:  Test Files  1 failed | 35 passed (36)
-@plane/blocks:test:       Tests  1 failed | 387 passed (388)
-
- Tasks:    16 successful, 17 total
-Failed:    @plane/blocks#test
-EOF
-cat > "$unit_tmp/no-tests.log" <<'EOF'
-@plane/blocks:test: No test files found, exiting with code 1
-@plane/blocks#test:  ERROR  command (packages/blocks) pnpm run test exited (1)
-
- Tasks:    16 successful, 17 total
-Failed:    @plane/blocks#test
-EOF
-sed 's/Test Files  1 failed/Test Files  2 failed/' "$unit_tmp/timeout.log" > "$unit_tmp/files-2.log"
-sed 's/Tests  1 failed/Tests  2 failed/' "$unit_tmp/timeout.log" > "$unit_tmp/tests-2.log"
-sed 's/Test timed out in 5000ms\./Test timed out in 6000ms./' "$unit_tmp/timeout.log" > "$unit_tmp/msg.log"
-sed 's/keyboard walked past the rendered window/keyboard walked past the rendered window2/' "$unit_tmp/timeout.log" > "$unit_tmp/name.log"
-
-unit_case() {
-    local name=$1 log=$2 rc=$3 sleep=${4:-0}
-    (
-        cd "$unit_tmp/run" || exit 1
-        rec=$unit_tmp/rec-$name
-        src=$unit_tmp/src
-        mkdir -p "$rec"
-        : > "$unit_tmp/args-$name"
-        : > "$unit_tmp/cwd-$name"
-        export SCRATCH_ARGS="$unit_tmp/args-$name" SCRATCH_CWD="$unit_tmp/cwd-$name" SCRATCH_RC=$rc SCRATCH_SLEEP=$sleep
-        pnpm=( "$unit_tmp/pnpm" )
-        source "$unit_tmp/status.sh"
-        source "$unit_tmp/functions.sh"
-        cp "$log" "$rec/unit.log"
-        printf 'unit FAIL 45s turbo=2.10.11 | \n' > "$rec/unit.status"
-        unit_retry
-        cat "$rec/unit.status"
-    )
-}
-retried() { [[ -s $unit_tmp/args-$1 ]]; }
-
-line=$(unit_case pass "$unit_tmp/timeout.log" 0 1)
-if [[ $line =~ ^unit\ ok\ ([0-9]+)s\ .*flake\ HERC-UNIT-001:\ @plane/blocks\ select\.test\.tsx\ timed\ out\ in\ 5000ms\ \(original\ failure\),\ retried\ ([0-9]+)s,\ passed$ ]] &&
-    [[ ${BASH_REMATCH[1]} == $((45 + BASH_REMATCH[2])) ]] &&
-    [[ $(cat "$unit_tmp/args-pass") == "--filter=@plane/blocks test" ]] &&
-    [[ $(cat "$unit_tmp/cwd-pass") == "$unit_tmp/src" ]]; then
-    pass "retry passes once in the source tree with retry duration added"
+setsid bash "$unit_tmp/gate.sh" "$unit_tmp/term" 30 > /dev/null 2>&1 &
+unit_gate=$!
+for _ in {1..100}; do grep -qs turbo-start "$unit_tmp/term/events" && break; sleep 0.1; done
+kill -TERM -- "-$(cat "$unit_tmp/term/pgid")" 2>/dev/null
+wait "$unit_gate"
+for _ in {1..50}; do removed "$unit_tmp/term" && break; sleep 0.1; done
+if grep -qs turbo-start "$unit_tmp/term/events" && ! grep -qs turbo-end "$unit_tmp/term/events" && removed "$unit_tmp/term"; then
+    pass "SIGTERM to the gate's process group during the unit tests removes the valkey"
 else
-    fail "retry passes once in the source tree with retry duration added"
+    fail "SIGTERM to the gate's process group during the unit tests removes the valkey"
 fi
-
-line=$(unit_case failed "$unit_tmp/timeout.log" 1 1)
-if [[ $line =~ ^unit\ FAIL\ ([0-9]+)s\ .*retried\ ([0-9]+)s,\ failed$ ]] && [[ ${BASH_REMATCH[1]} == $((45 + BASH_REMATCH[2])) ]]; then
-    pass "failed retry fails the gate with retry duration"
-else
-    fail "failed retry fails the gate with retry duration"
-fi
-
-for case_name in normal other-task duplicate extra-fail no-tests files-2 tests-2 msg name; do
-    line=$(unit_case "$case_name" "$unit_tmp/$case_name.log" 0)
-    if [[ $line == "unit FAIL 45s turbo=2.10.11 | " ]] && ! retried "$case_name"; then
-        pass "no retry for $case_name"
-    else
-        fail "no retry for $case_name"
-    fi
-done
-
-wait_line=$(grep -n '^wait "\$api_pid"' "$checker" | cut -d: -f1)
-retry_line=$(grep -n '^unit_retry$' "$checker" | cut -d: -f1)
-if [[ -n $wait_line && -n $retry_line && $wait_line -lt $retry_line ]]; then pass "unit_retry runs after the API lane finishes"; else fail "unit_retry runs after the API lane finishes"; fi
+if ! grep -qE 'unit_retry|unit_flake_only|unit-retry' "$checker"; then pass "no HERC-UNIT-001 unit retry"; else fail "no HERC-UNIT-001 unit retry"; fi
 
 compat_test() (
     local home=$tmp/compat-home out
@@ -3250,8 +3160,8 @@ else
     printf '%s\n' "$output" | head -5
 fi
 
-# W7.4a: the lane schedule. compat starts with the API lane, before the host lane ends; the HERC-UNIT-001 retry waits
-# for the API lane only; the gate waits for both background lanes before the verdict.
+# W7.4a: the lane schedule. compat starts with the API lane, before the host lane ends; the gate waits for both
+# background lanes before the verdict.
 schedule_test() (
     local log=$tmp/schedule.log
     : > "$log"
@@ -3260,7 +3170,6 @@ schedule_test() (
     compat_lane() { note compat-start; sleep 0.6; note compat-end; }
     rec=$tmp/schedule-rec; mkdir -p "$rec"
     host_lane() { note host-start; sleep 0.1; note host-end; }
-    unit_retry() { note retry; }
     eval "$(sed -n '/^step=checks$/,/^compat_pid=$/p' "$checker")"
     note verdict
     [[ -e $rec/compat-images.done ]] && note images-marked
@@ -3268,11 +3177,11 @@ schedule_test() (
 )
 order=$(schedule_test | tr '\n' ' ')
 pos() { local i=0 w; for w in $order; do [[ $w == "$1" ]] && { echo "$i"; return; }; i=$((i+1)); done; echo 99; }
-if (( $(pos compat-start) < $(pos host-end) && $(pos api-end) < $(pos retry) && $(pos retry) < $(pos compat-end) &&
+if (( $(pos compat-start) < $(pos host-end) && $(pos api-end) < $(pos verdict) &&
       $(pos compat-end) < $(pos verdict) && $(pos images-marked) < 99 )); then
-    pass "compat runs beside the API lane; the unit retry waits for the API lane; the verdict waits for both"
+    pass "compat runs beside the API lane; the verdict waits for both"
 else
-    fail "compat runs beside the API lane; the unit retry waits for the API lane; the verdict waits for both"
+    fail "compat runs beside the API lane; the verdict waits for both"
     echo "$order"
 fi
 

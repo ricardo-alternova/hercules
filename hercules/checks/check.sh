@@ -478,8 +478,11 @@ host_lane() {
 # The unit tests run with the test compose's valkey on a loopback port, so hocuspocus-v3's Redis cases run (ruling 272
 # (1)); expected-counts.txt pins unit skipped at 0.
 valkey_image=$(sed -n '/^  test-redis:$/,/^    image:/s/^    image: *//p' docker-compose-test.yml 2>/dev/null || :)
-unit_tests() {
-    local name=hercules-check-unit-${sha:0:12} port= result=0 try
+# A subshell with its own traps: the valkey container and network go on every exit, a signal to the gate's process
+# group included, and neither the trap nor the name reaches run()'s step.
+unit_tests() (
+    name=hercules-check-unit-${sha:0:12} port= result=0
+    trap 'docker rm -f "$name" > /dev/null 2>&1; docker network rm "$name" > /dev/null 2>&1' EXIT
     docker network create -o com.docker.network.bridge.enable_ip_masquerade=false "$name" > /dev/null &&
         docker run -d --rm --pull never --name "$name" --network "$name" -p 127.0.0.1::6379 "$valkey_image" > /dev/null &&
         port=$(docker port "$name" 6379/tcp | head -n1) || result=1
@@ -494,10 +497,11 @@ unit_tests() {
         echo "valkey for the unit tests did not start (image $valkey_image)" >&2
         result=1
     fi
+    trap - EXIT
     docker rm -f "$name" > /dev/null 2>&1 || :
     docker network rm "$name" > /dev/null || result=1
-    return "$result"
-}
+    exit "$result"
+)
 
 compat_build_and_run() {
     local result=0 name
@@ -557,47 +561,15 @@ compat_lane() {
     fi
 }
 
-unit_flake_only() {
-    local log=$rec/unit.log plain=$rec/unit-plain.log tasks
-    [[ -f $log ]] || return 1
-    sed -E 's/\x1b\[[0-9;]*m//g' "$log" > "$plain" || return 1
-    tasks=$(grep -E '^[[:space:]]*Tasks:[[:space:]]+[0-9]+ successful, [0-9]+ total$' "$plain" || :)
-    [[ $(grep -c '^[[:space:]]*Tasks:' "$plain" || :) == 1 ]] || return 1
-    [[ $tasks =~ ^[[:space:]]*Tasks:[[:space:]]+([0-9]+)\ successful,\ ([0-9]+)\ total$ ]] || return 1
-    (( BASH_REMATCH[2] == BASH_REMATCH[1] + 1 )) || return 1
-    [[ $(grep -c '^ *Failed: *@plane/blocks#test$' "$plain" || :) == 1 ]] || return 1
-    [[ $(grep '^ *Failed:' "$plain" | grep -vcE '^ *Failed: *@plane/blocks#test$' || :) == 0 ]] || return 1
-    [[ $(grep -cE ':[[:space:]]+FAIL[[:space:]]' "$plain" || :) == 1 ]] || return 1
-    grep -qE '^@plane/blocks:test:[[:space:]]+FAIL.*src/select/select\.test\.tsx > .* > selects a row the keyboard walked past the rendered window$' "$plain" || return 1
-    grep -qF 'Error: Test timed out in 5000ms.' "$plain" || return 1
-    grep -qE 'Test Files[[:space:]]+1 failed' "$plain" || return 1
-    grep -qE 'Tests[[:space:]]+1 failed' "$plain" || return 1
-}
-
-unit_retry() (
-    [[ $(cut -d' ' -f2 "$rec/unit.status" 2>/dev/null) == FAIL ]] || return 0
-    unit_flake_only || return 0
-    local begin=$SECONDS outcome=failed verdict=FAIL detail name old_verdict old_duration old_versions rest retry_seconds
-    cd "$src"
-    if "${pnpm[@]}" --filter=@plane/blocks test > "$rec/unit-retry.log" 2>&1; then
-        outcome=passed verdict=ok
-    fi
-    retry_seconds=$((SECONDS-begin))
-    detail="flake HERC-UNIT-001: @plane/blocks select.test.tsx timed out in 5000ms (original failure), retried ${retry_seconds}s, $outcome"
-    read -r name old_verdict old_duration old_versions rest < "$rec/unit.status"
-    status unit "$verdict" "$(( ${old_duration%s} + retry_seconds ))" "$old_versions" "$detail"
-)
-
 step=checks
 # Three lanes at once: the API suite and the compat copy (its own ports 8488/8843, its own lock) run beside the host
-# checks, whose baseline uses 8088/8443. The HERC-UNIT-001 retry still waits for the API lane only.
+# checks, whose baseline uses 8088/8443.
 api_lane & api_pid=$!
 # The lane marks its image build done on every path (skipped, PENDING, failed), so the unit check never waits forever.
 ( trap '[[ -e $rec/compat-images.done ]] || touch "$rec/compat-images.done"' EXIT; compat_lane ) & compat_pid=$!
 host_lane
 wait "$api_pid" || :
 api_pid=
-unit_retry
 wait "$compat_pid" || :
 compat_pid=
 

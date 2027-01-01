@@ -112,8 +112,9 @@ class FileAsset(BaseModel):
         comment/page assets, legacy editor uploads), the project of the bound issue,
         comment or project page. A restricted guest (a GUEST of a project with
         ``guest_view_all_features`` off) only reaches the assets of issues they created,
-        together with those issues' comments, and the project cover: the rule
-        ``issue_hidden_from_guest`` applies to the issue sub-resource endpoints.
+        together with those issues' comments, the project cover, and their own uploads
+        that are bound to no issue, comment or page yet (so they can confirm them): the
+        rule ``issue_hidden_from_guest`` applies to the issue sub-resource endpoints.
         Draft assets are only reachable by the user who created them.
 
         Callers still check workspace access (the endpoint's permission class or
