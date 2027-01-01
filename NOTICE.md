@@ -40,5 +40,6 @@ The unmodified source is commit `940e27cb8a31c153d9a96cc17934235c0149c9c8` of ht
 - 2026-12-29: Work-item attachment counts and attachment lists leave out uploads that never finished.
 
 - 2026-12-31: Page PDF exports include uploaded images and show mentioned people's names; the archived work-item page has the Properties toggle below 1024 px; the work-item export schema also leaves out uploads that never finished.
+- 2027-01-01: A project guest who cannot see all of a project's features can confirm a file they uploaded through the v1 API before it is attached to a work item; other people's unattached uploads and page images stay out of their reach.
 
 Each later change is listed here with its date; the commit history has the details.

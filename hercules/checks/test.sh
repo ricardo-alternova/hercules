@@ -21,14 +21,14 @@ result=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; result=1; }
 
-python3 - "$compare" "$known" "$tmp/compare" <<'PY'
+python3 - "$compare" "$known" "$tmp/compare" "$here/expected-counts.txt" <<'PY'
 import json
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-COMPARE, KNOWN, SCRATCH = map(Path, sys.argv[1:4])
+COMPARE, KNOWN, SCRATCH, COUNTS = map(Path, sys.argv[1:5])
 SCRATCH.mkdir(parents=True, exist_ok=True)
 failures = 0
 
@@ -42,7 +42,7 @@ def check(name, condition, output=""):
             print("\n".join(str(output).splitlines()[:12]))
 
 
-def run(name, checks, files=None, known_text="", tree_files=None, rules="/r/rules", added=()):
+def run(name, checks, files=None, known_text="", tree_files=None, rules="/r/rules", added=(), counts_text=""):
     case = SCRATCH / name
     if case.exists():
         shutil.rmtree(case)
@@ -65,16 +65,22 @@ def run(name, checks, files=None, known_text="", tree_files=None, rules="/r/rule
     (logs / "added.txt").write_text("".join(f"{rel}\0" for rel in added))
     known_file = case / "known.txt"
     known_file.write_text(known_text)
+    counts_file = case / "counts.txt"
+    counts_file.write_text(counts_text)
     proc = subprocess.run(
-        [sys.executable, str(COMPARE), str(logs), str(tree), rules, str(known_file)],
+        [sys.executable, str(COMPARE), str(logs), str(tree), rules, str(known_file), str(counts_file)],
         capture_output=True, text=True, timeout=60,
     )
     return proc.returncode, proc.stdout + proc.stderr
 
 
 def api_log(node="tests/test_x.py::TestA::test_a", failed=1, passed=10, errors="",
-            text="assert 1 == 2", blocks=1, extra_ids=(), extra_block_lines=None):
-    lines = ["api-tests-1 | =========================== FAILURES ============================"]
+            text="assert 1 == 2", blocks=1, extra_ids=(), extra_block_lines=None, collected=None, tail=""):
+    lines = [f"api-tests-1 | collected {failed + passed if collected is None else collected} items"]
+    if not failed:
+        lines.append(f"api-tests-1 | ============ {passed} passed{tail}{errors} in 1.00s ============")
+        return "\n".join(lines) + "\n"
+    lines.append("api-tests-1 | =========================== FAILURES ============================")
     for _ in range(blocks):
         lines += [
             "api-tests-1 | _ test_a _",
@@ -248,6 +254,54 @@ check("non-ok check line stays non-ok", rc == 1 and "check install PENDING " in 
 
 rc, out = run("failed-parser-stays", [line("api", "FAIL", "original")], {"api.log": api_log()})
 check("failed parsed check keeps its line", rc == 1 and "check api FAIL " in out and "| original" in out, out)
+
+# Exact test counts (expected-counts.txt): a shrinking collection, a lost conftest, a dropped package script, a new
+# skip or xfail and an unregistered package each fail; a skip with its reason listed passes.
+API_COUNTS = "api collected 12\napi passed 12\napi skipped 0\napi xfailed 0\n"
+UNIT_LOG = (" Tasks:    3 successful, 3 total\n@plane/a:test:       Tests  5 passed (5)\n"
+            "live:test:       Tests  4 passed (4)\n")
+UNIT_COUNTS = "unit tasks 3\nunit skipped 0\nunit @plane/a 5\nunit live 4\n"
+ACTION = "test count changed: fix the lost tests, or update hercules/checks/expected-counts.txt in the commit that adds or removes them"
+rc, out = run("counts-exact", [line("api"), line("unit")], {"api.log": api_log(failed=0, passed=12), "unit.log": UNIT_LOG},
+              counts_text=API_COUNTS + UNIT_COUNTS)
+check("exact API and unit counts pass, zero API failures parse", rc == 0 and "verdict PASS" in out and out.count("counts=exact") == 2, out)
+xdist = api_log(failed=0, passed=12).replace("collected 12 items", "4 workers [12 items]")
+serial = api_log(failed=0, passed=12).replace("collected 12 items", "collecting ... collected 12 items")
+for label, text in (("xdist", xdist), ("serial", serial)):
+    rc, out = run(f"counts-{label}", [line("api")], {"api.log": text}, counts_text=API_COUNTS)
+    check(f"{label} collection line is counted", rc == 0 and "counts=exact" in out, out)
+rc, out = run("counts-shrunk", [line("api")], {"api.log": api_log(failed=0, passed=11)}, counts_text=API_COUNTS)
+check("shrunk collection fails", rc == 1 and "COUNT api collected expected 12 got 11" in out and ACTION in out, out)
+rc, out = run("counts-lost-conftest", [line("api")], {"api.log": api_log(failed=0, passed=9, errors=", 3 errors")},
+              counts_text=API_COUNTS)
+check("lost conftest (collection errors) is not a pass", rc == 1 and "check api PENDING" in out, out)
+rc, out = run("counts-new-skip", [line("api")], {"api.log": api_log(failed=0, passed=11, collected=12, tail=", 1 skipped")},
+              counts_text=API_COUNTS)
+check("new API skip fails", rc == 1 and "COUNT api skipped expected 0 got 1" in out, out)
+rc, out = run("counts-new-xfail", [line("api")], {"api.log": api_log(failed=0, passed=11, collected=12, tail=", 1 xfailed")},
+              counts_text=API_COUNTS)
+check("new API xfail fails", rc == 1 and "COUNT api xfailed expected 0 got 1" in out, out)
+rc, out = run("counts-listed-skip", [line("api")], {"api.log": api_log(failed=0, passed=11, collected=12, tail=", 1 skipped")},
+              counts_text="api collected 12\napi passed 11\napi skipped 1 # needs a GPU\n")
+check("skip listed with its reason passes", rc == 0 and "verdict PASS" in out, out)
+rc, out = run("counts-skip-no-reason", [line("api")], {"api.log": api_log(failed=0, passed=11, tail=", 1 skipped")},
+              counts_text="api collected 12\napi passed 11\napi skipped 1\n")
+check("skip count without a reason is refused", rc != 0 and "expected count line without a reason" in out, out)
+dropped = " Tasks:    2 successful, 2 total\n@plane/a:test:       Tests  5 passed (5)\n"
+rc, out = run("counts-dropped-script", [line("unit")], {"unit.log": dropped}, counts_text=UNIT_COUNTS)
+check("dropped package test script fails",
+      rc == 1 and "COUNT unit tasks expected 3 got 2" in out and "COUNT unit live expected 4 got 0" in out, out)
+skipped = UNIT_LOG.replace("Tests  4 passed (4)", "Tests  1 passed | 3 skipped (4)")
+rc, out = run("counts-unit-skip", [line("unit")], {"unit.log": skipped}, counts_text=UNIT_COUNTS)
+check("environment-gated unit skip fails", rc == 1 and "COUNT unit skipped expected 0 got 3" in out, out)
+extra = UNIT_LOG.replace(" Tasks:    3 successful, 3 total", " Tasks:    4 successful, 4 total") + "new:test:       Tests  2 passed (2)\n"
+rc, out = run("counts-new-package", [line("unit")], {"unit.log": extra}, counts_text=UNIT_COUNTS)
+check("unregistered test package fails", rc == 1 and "COUNT unit new expected 0 got 2" in out, out)
+real = COUNTS.read_text()
+names = {tuple(raw.split("#")[0].split()[:2]) for raw in real.splitlines() if raw.split("#")[0].strip()}
+required = {("api", n) for n in ("collected", "passed", "skipped", "xfailed")} | {("unit", n) for n in ("tasks", "skipped")}
+check("expected-counts.txt pins API and unit counts and every package",
+      required <= names and sum(1 for kind, n in names if kind == "unit" and n not in ("tasks", "skipped")) >= 7, real)
 
 sys.exit(1 if failures else 0)
 PY
@@ -732,6 +786,11 @@ compat_build_test() (
 )
 if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP, EXIT, SI-4 and LIVE PASS and keeps them, the fault walk and the parity comparison with the record"; else fail "compat_build_and_run requires SI-1, AGENT, MCP, EXIT, SI-4 and LIVE PASS and keeps them, the fault walk and the parity comparison with the record"; fi
 
+if grep -q '^    internal: true$' "$checker" && grep -qF '$internal == true ]]' "$checker"; then
+    pass "the API suite runs on an internal network and the gate checks it"
+else
+    fail "the API suite runs on an internal network and the gate checks it"
+fi
 # Ship-check mutant 5 (ruling 251): the SI-4 step checks the proxy's compression with the bundle hosts.
 if grep -q '^        check_bundle_hosts hercules/{web,admin}:"\$HERCULES_TAG" && check_compression "\$base" && run_si4; }' "$root/hercules/compat/compat.sh"; then
     pass "compat checks the proxy's compression before SI-4"

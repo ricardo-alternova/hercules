@@ -31,6 +31,9 @@ export default defineConfig({
           include: ["src/**/*.test.tsx"],
           environment: "jsdom",
           setupFiles: ["./vitest.setup.dom.ts"],
+          // jsdom keyboard walks through virtualised lists take over 5 s at the gate's peak load (HERC-UNIT-001,
+          // HERC-UNIT-002); the time limit is not what these tests check.
+          testTimeout: 15_000,
         },
       },
     ],

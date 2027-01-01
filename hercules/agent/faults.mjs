@@ -424,7 +424,9 @@ if (cases.includes("desc")) {
   const unsavedShown = await bodyHas(p, "Unsaved");
   await c.setOffline(false);
   await p.evaluate(() => window.dispatchEvent(new Event("online")));
-  await waitSaved(M);
+  // HERC-COMPAT-010: the editor asks who is signed in (1 s bound) before sending again; when the copy's single API
+  // worker gives no answer in time (restarting or busy), the text goes out with the 30 s retry instead.
+  await until(async () => (await count(issuePath, M)) > 0, 40000);
   R.desc = {
     unsavedShownOffline: unsavedShown,
     editorKeepsText: (await descText(p)).includes(M),

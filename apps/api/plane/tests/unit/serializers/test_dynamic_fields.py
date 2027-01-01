@@ -9,6 +9,8 @@
 a no-op and ``WorkSpaceMemberSerializer`` (``__all__``) returned full records.
 """
 
+import socket
+from unittest import mock
 from uuid import uuid4
 
 import pytest
@@ -89,8 +91,10 @@ def test_fields_restricts_output_not_input(create_user, workspace):
         webhook, data={"url": "https://example.com/new"}, partial=True, fields=("id",), context={}
     )
 
-    assert serializer.is_valid(), serializer.errors
-    serializer.save()
+    public = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.215.14", 0))]
+    with mock.patch("plane.utils.ip_address.socket.getaddrinfo", return_value=public):
+        assert serializer.is_valid(), serializer.errors
+        serializer.save()
 
     webhook.refresh_from_db()
     assert webhook.url == "https://example.com/new"

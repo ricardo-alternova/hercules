@@ -1,0 +1,15 @@
+# Exact test counts the gate requires (compare.py): '<check> <name> <count>'. Change them in the commit that adds or
+# removes tests. A nonzero skipped or xfailed count needs its reason after a # on the same line.
+api collected 2323
+api passed 2323
+api skipped 0
+api xfailed 0
+unit tasks 18
+unit skipped 0
+unit @plane/blocks 385
+unit @plane/codemods 33
+unit @plane/editor 39
+unit @plane/logger 1
+unit @plane/services 42
+unit live 194
+unit web 30

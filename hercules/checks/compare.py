@@ -64,9 +64,18 @@ def api(logs):
     failed, passed = (int(value or 0) for value in summary.groups()[:2])
     if not passed or re.search(r"\b\d+ errors?\b", summary[3]):
         raise ValueError("pytest did not complete without runner errors")
+    collected = re.findall(r"^api-tests-1\s+\| (?:collecting \.\.\. )?(?:collected (\d+) items|\d+ workers \[(\d+) items\])", log, re.M)
+    if len(collected) != 1:
+        raise ValueError("missing pytest collection count")
+    counts = {"collected": int("".join(collected[0])), "passed": passed}
+    for kind in ("skipped", "xfailed", "xpassed", "deselected"):
+        found = re.search(rf"\b(\d+) {kind}\b", summary[3])
+        counts[kind] = int(found[1]) if found else 0
     ids = re.findall(r"^api-tests-1\s+\| FAILED (\S+)", log, re.M)
     if len(ids) != failed:
         raise ValueError("pytest failure count does not match its node IDs")
+    if not failed:
+        return [], f"passed={passed} failed=0 egress=none internal=true", counts
     lines = []
     for raw in log.splitlines():
         match = re.match(r"^api-tests-1\s+\|\s?(.*)$", raw)
@@ -113,7 +122,7 @@ def api(logs):
         if not signature.startswith(exception):
             signature = f"{exception}: {signature}"
         keys.append(f"api {node} | {normalize(signature)}")
-    return keys, f"passed={passed} failed={failed} egress=loopback internal=false"
+    return keys, f"passed={passed} failed={failed} egress=none internal=true", counts
 
 
 def trivy(logs):
@@ -188,14 +197,58 @@ def turbo_details(logs, name):
     if name == "unit":
         counts = Counter()
         for summary in re.findall(r":\s+Tests\s+(.*)", log):
-            for count, kind in re.findall(r"(\d+) (passed|failed|skipped)", summary):
+            for count, kind in re.findall(r"(\d+) (passed|failed|skipped|todo)", summary):
                 counts[kind] += int(count)
         details += " " + " ".join(f"{kind}={counts[kind]}" for kind in ("passed", "failed", "skipped"))
     return details
 
 
+def unit_counts(logs):
+    """Turbo's task total, the skipped and todo tests, and each package's passed tests from the unit log."""
+    log = re.sub(r"\x1b\[[0-9;]*m", "", (logs / "unit.log").read_text())
+    tasks = re.search(r"Tasks:\s+\d+ successful, (\d+) total", log)
+    if not tasks:
+        raise ValueError("missing turbo task summary")
+    counts = Counter({"tasks": int(tasks[1])})
+    for package, summary in re.findall(r"^(\S+?):test:\s+Tests\s+(.*)$", log, re.M):
+        for count, kind in re.findall(r"(\d+) (passed|skipped|todo)", summary):
+            counts[package if kind == "passed" else "skipped"] += int(count)
+    counts.setdefault("skipped", 0)
+    return counts
+
+
+def parse_expected(path):
+    """expected-counts.txt: '<check> <name> <count>' lines; a nonzero skipped or xfailed count carries its reason after #."""
+    expected = {}
+    for raw in path.read_text().splitlines():
+        text, _, reason = raw.partition("#")
+        if not text.strip():
+            continue
+        check, name, count = text.split()
+        if check not in ("api", "unit") or (check, name) in expected:
+            raise ValueError(f"bad expected count line: {raw}")
+        if name in ("skipped", "xfailed", "xpassed") and int(count) and not reason.strip():
+            raise ValueError(f"expected count line without a reason: {raw}")
+        expected[(check, name)] = int(count)
+    return expected
+
+
+def count_differences(check, actual, expected):
+    """Exact per-name differences for a check the counts file names; test.sh pins that the file names api and unit."""
+    if not any(kind == check for kind, _ in expected):
+        return []
+    names = {name for kind, name in expected if kind == check} | {name for name, value in actual.items() if value}
+    return [
+        f"COUNT {check} {name} expected {expected.get((check, name), 0)} got {actual.get(name, 0)}"
+        for name in sorted(names)
+        if actual.get(name, 0) != expected.get((check, name), 0)
+    ]
+
+
 def main():
-    logs, tree, rules, known_file = map(Path, sys.argv[1:])
+    logs, tree, rules, known_file, counts_file = map(Path, sys.argv[1:])
+    expected_counts = parse_expected(counts_file)
+    counted = {}
     parsers = {
         "api": lambda: api(logs),
         "trivy": lambda: trivy(logs),
@@ -219,7 +272,9 @@ def main():
         if verdict == "ok" and name in parsers:
             try:
                 begin = monotonic()
-                keys, details = parsers[name]()
+                keys, details, *extra = parsers[name]()
+                if extra:
+                    counted[name] = extra[0]
                 if name == "headers":
                     duration = f"{monotonic()-begin:.2f}s"
             except (OSError, ValueError, TypeError, KeyError) as error:
@@ -241,6 +296,18 @@ def main():
         if name in {"format", "lint", "types", "unit", "build"} and verdict != "PENDING":
             computed = turbo_details(logs, name)
             details = f"{computed} {details.strip()}".strip()
+        if name == "unit" and verdict == "ok":
+            try:
+                counted[name] = unit_counts(logs)
+            except (OSError, ValueError) as error:
+                verdict, details = "PENDING", str(error)
+        if name in counted and verdict != "PENDING":
+            mismatches = count_differences(name, counted[name], expected_counts)
+            if mismatches:
+                differences.extend(mismatches)
+                differences.append("test count changed: fix the lost tests, or update hercules/checks/expected-counts.txt in the commit that adds or removes them")
+                verdict = "FAIL"
+            details += f" counts={'differ' if mismatches else 'exact'}"
         verdicts.append(verdict)
         print(f"check {name} {verdict} {duration} {versions.strip()} | {details.strip()}")
 

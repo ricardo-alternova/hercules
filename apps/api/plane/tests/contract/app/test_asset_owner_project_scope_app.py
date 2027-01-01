@@ -102,6 +102,16 @@ class TestNullProjectAssets:
         assert _read(guest_client, workspace, project, own) == OK
         assert _read(guest_client, workspace, project, page_asset) == DENIED
 
+    def test_restricted_guest_reaches_only_own_unbound_upload(
+        self, guest_client, guest, workspace, project, page, create_user
+    ):
+        own = _asset(workspace, TYPES.ISSUE_ATTACHMENT, creator=guest, project_id=project.id)
+        other = _asset(workspace, TYPES.ISSUE_ATTACHMENT, creator=create_user, project_id=project.id)
+        own_page_asset = _asset(workspace, TYPES.PAGE_DESCRIPTION, creator=guest, page_id=page.id)
+        assert _read(guest_client, workspace, project, own) == OK
+        assert _read(guest_client, workspace, project, other) == DENIED
+        assert _read(guest_client, workspace, project, own_page_asset) == DENIED
+
 
 @pytest.mark.contract
 @pytest.mark.django_db

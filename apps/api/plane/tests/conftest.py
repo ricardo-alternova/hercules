@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # See the LICENSE file for details.
 
+import ipaddress
+import socket
+
 import pytest
 from rest_framework.test import APIClient
 from pytest_django.fixtures import django_db_setup
@@ -11,6 +14,31 @@ from plane.tests.conftest_external import mock_celery, mock_redis  # noqa: F401
 
 from plane.db.models import User, Workspace, WorkspaceMember
 from plane.db.models.api import APIToken
+
+
+# The suite runs on an internal network: the only names a test may resolve are the test compose's services.
+TEST_HOSTS = {"localhost", "test-db", "test-redis", "test-mq", "test-minio"}
+
+
+@pytest.fixture(autouse=True)
+def no_outbound_lookup(monkeypatch):
+    """Fail any test that resolves a name outside the test services (patch the resolver instead)."""
+    attempts = []
+    resolve = socket.getaddrinfo
+
+    def guarded(host, *args, **kwargs):
+        name = host.decode() if isinstance(host, bytes) else host
+        if name is not None and name not in TEST_HOSTS:
+            try:
+                ipaddress.ip_address(name.split("%")[0])
+            except ValueError:
+                attempts.append(name)
+                raise socket.gaierror(socket.EAI_NONAME, f"lookup of {name} refused in tests")
+        return resolve(host, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", guarded)
+    yield
+    assert not attempts, f"the test resolved names outside the test services: {attempts}"
 
 
 @pytest.fixture(scope="session")

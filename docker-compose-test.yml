@@ -149,7 +149,7 @@ services:
         mkdir -p plane/static-assets/collected-static
         exec "$@"
       - --
-    command: ["pytest"]
+    command: ["pytest", "-n", "${API_TEST_WORKERS:-4}"]
 
 networks:
   test_env:

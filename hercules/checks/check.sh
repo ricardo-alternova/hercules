@@ -303,6 +303,7 @@ services:
       - "api.github.com:127.0.0.1"
 networks:
   test_env:
+    internal: true
     driver_opts:
       com.docker.network.bridge.enable_ip_masquerade: "false"
 YML
@@ -321,7 +322,7 @@ YML
     }
     trap 'cleanup_api >> "$rec/api-cleanup.log" 2>&1' EXIT
     verdict=PENDING
-    versions="compose=$docker_version"
+    versions="compose=$docker_version workers=${API_TEST_WORKERS:-4}"
     detail="API build, versions, pytest exit or network checks did not complete"
     if "${compose[@]}" build api-tests > "$rec/api-build.log" 2>&1 &&
         "${compose[@]}" run --rm --no-deps --entrypoint sh api-tests \
@@ -334,7 +335,7 @@ YML
         internal=$(docker network inspect --format '{{.Internal}}' "${project}_test_env" 2>/dev/null || :)
         "${compose[@]}" ps -aq | xargs -r docker inspect --format '{{.Name}} {{.Image}}' > "$rec/api-images.txt"
         if [[ $api_exit -le 1 && $hosts == *telemetry.plane.so:127.0.0.1* &&
-              $hosts == *api.github.com:127.0.0.1* && $internal == false ]]; then
+              $hosts == *api.github.com:127.0.0.1* && $internal == true ]]; then
             verdict=ok
         fi
     fi
@@ -437,7 +438,7 @@ host_lane() {
         run types "turbo=$turbo_version" "" "${pnpm[@]}" turbo run check:types
         # HERC-UNIT-001: the @plane/blocks tests time out under image-build load, so unit starts once compat's images exist.
         until [[ -e $rec/compat-images.done ]]; do sleep 1; done
-        run unit "turbo=$turbo_version" "" "${pnpm[@]}" turbo run test
+        run unit "turbo=$turbo_version valkey=$valkey_image" "" unit_tests
         run build "turbo=$turbo_version" "" "${pnpm[@]}" turbo run build
         run i18n-sync "pnpm=$pnpm_version" "" "${pnpm[@]}" --filter=@plane/i18n check:sync
         run i18n-scanner "pnpm=$pnpm_version" "" "${pnpm[@]}" --filter=@plane/i18n test:hardcoded
@@ -472,6 +473,30 @@ host_lane() {
         status baseline PENDING 0 "compose=$docker_version" "Docker unavailable"
     fi
     printf '%s\n' "$((SECONDS-begin))" > "$rec/host-seconds.txt"
+}
+
+# The unit tests run with the test compose's valkey on a loopback port, so hocuspocus-v3's Redis cases run (ruling 272
+# (1)); expected-counts.txt pins unit skipped at 0.
+valkey_image=$(sed -n '/^  test-redis:$/,/^    image:/s/^    image: *//p' docker-compose-test.yml 2>/dev/null || :)
+unit_tests() {
+    local name=hercules-check-unit-${sha:0:12} port= result=0 try
+    docker network create -o com.docker.network.bridge.enable_ip_masquerade=false "$name" > /dev/null &&
+        docker run -d --rm --pull never --name "$name" --network "$name" -p 127.0.0.1::6379 "$valkey_image" > /dev/null &&
+        port=$(docker port "$name" 6379/tcp | head -n1) || result=1
+    for try in {1..60}; do
+        (( result == 0 )) || break
+        docker exec "$name" valkey-cli ping 2>/dev/null | grep -qx PONG && break
+        sleep 0.5
+    done
+    if (( result == 0 )) && docker exec "$name" valkey-cli ping 2>/dev/null | grep -qx PONG; then
+        TEST_REDIS_URL=redis://$port "${pnpm[@]}" turbo run test || result=$?
+    else
+        echo "valkey for the unit tests did not start (image $valkey_image)" >&2
+        result=1
+    fi
+    docker rm -f "$name" > /dev/null 2>&1 || :
+    docker network rm "$name" > /dev/null || result=1
+    return "$result"
 }
 
 compat_build_and_run() {
@@ -595,6 +620,7 @@ budget=
 } > "$rec/record.txt"
 result=0
 python3 "$src/hercules/checks/compare.py" "$rec" "$scan" "$rules" "$src/hercules/checks/known-failures.txt" \
+    "$src/hercules/checks/expected-counts.txt" \
     >> "$rec/record.txt" || result=$?
 verdict=$(tail -n1 "$rec/record.txt")
 case $verdict in
