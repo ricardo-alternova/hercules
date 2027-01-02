@@ -223,8 +223,6 @@ const waitForAuthBudget = (response) => {
   console.error(`AUTHWAIT ${new Date().toISOString()} ${new URL(response.url()).pathname} ${seconds}s`);
   return new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 };
-// Navigations the walk itself repeats after a 429, per page, so chunkFailure does not count them as the app's reloads.
-const walkReloads = new WeakMap();
 async function submitSessionSignIn(page, submit) {
   const [csrf] = await Promise.all([
     page.waitForResponse((response) => new URL(response.url()).pathname === "/auth/get-csrf-token/", {
@@ -1753,51 +1751,73 @@ if (cases.includes("peekoffline")) {
 }
 // Every page start asks /api/instances/ anonymously, within the walk's shared budget (30 a minute); a start refused
 // with 429 waits as long as the server says and loads once more.
-async function load(p, url, waitUntil = "domcontentloaded") {
+async function load(p, url, waitUntil = "domcontentloaded", navigate = (start) => start()) {
+  const goto = () => p.goto(url, { waitUntil });
   const start = p
     .waitForResponse((r) => new URL(r.url()).pathname === "/api/instances/", { timeout: 15000 })
     .catch(() => null);
-  await p.goto(url, { waitUntil });
+  await navigate(goto);
   const answer = await start;
   if (answer?.status() !== 429) return;
   await waitForAuthBudget(answer);
-  walkReloads.set(p, (walkReloads.get(p) ?? 0) + 1);
-  await p.goto(url, { waitUntil });
+  await navigate(goto);
 }
 // A chunk that fails to load: its error and Retry show in its own box and the rest of the screen stays. A Retry that
 // fails again with nothing unsaved reloads once; after that reload the failure stays in the box.
 async function chunkFailure(p, chunk, open, kept) {
-  let loads = 0;
+  let appReloads = 0;
   let missing = 0;
-  p.on("load", () => loads++);
+  let walkDocument = false;
+  p.on("domcontentloaded", () => {
+    walkDocument = false;
+  });
+  p.on("load", () => {
+    if (!walkDocument) appReloads++;
+  });
+  // Tag the document at DOMContentLoaded. A throttled document can be replaced before it emits load.
+  const navigate = async (start) => {
+    const markWalkDocument = () => {
+      walkDocument = true;
+    };
+    p.once("domcontentloaded", markWalkDocument);
+    try {
+      await start();
+    } finally {
+      p.off("domcontentloaded", markWalkDocument);
+    }
+  };
   await p.route(chunk, (route) => {
     missing++;
     return route.fulfill({ status: 404, body: "" });
   });
-  await open();
+  await open(navigate);
   const box = p.getByRole("alert").filter({ has: p.getByRole("button", { name: "Retry", exact: true }) });
   const inBox = await until(() => box.first().isVisible(), 15000);
   const pageKept = await kept();
-  // The first load is the screen's own navigation; a start the walk repeated after a 429 is not the app's reload.
-  const appReloads = () => loads - 1 - (walkReloads.get(p) ?? 0);
-  const reloadsBeforeRetry = appReloads();
+  const reloadsBeforeRetry = appReloads;
   const restart = p
     .waitForResponse((r) => new URL(r.url()).pathname === "/api/instances/", { timeout: 15000 })
     .catch(() => null);
   if (inBox) await box.first().getByRole("button", { name: "Retry", exact: true }).click();
-  await until(() => appReloads() > reloadsBeforeRetry, 10000);
+  await until(() => appReloads > reloadsBeforeRetry, 10000);
   const restarted = await restart;
   // The reload's start shares the walk's anonymous budget too (see load()).
   if (restarted?.status() === 429) {
     await waitForAuthBudget(restarted);
-    await p.reload({ waitUntil: "domcontentloaded" });
+    await navigate(() => p.reload({ waitUntil: "domcontentloaded" }));
   }
-  const reloadsAfterRetry = restarted?.status() === 429 ? appReloads() - 1 : appReloads();
   const inBoxAfterReload =
-    reloadsAfterRetry > reloadsBeforeRetry &&
+    appReloads > reloadsBeforeRetry &&
     (await until(() => box.first().isVisible(), 15000)) &&
     !(await p.getByRole("button", { name: "Reload", exact: true }).isVisible());
-  return { lazyRequest: missing > 0, inBox, pageKept, reloadsBeforeRetry, reloadsAfterRetry, inBoxAfterReload };
+  return {
+    lazyRequest: missing > 0,
+    inBox,
+    pageKept,
+    reloadsBeforeRetry,
+    reloadsAfterRetry: appReloads,
+    inBoxAfterReload,
+  };
 }
 if (cases.includes("editorchunk")) {
   const c = await ctx(OWNER, { width: 1440, height: 900 });
@@ -1805,8 +1825,8 @@ if (cases.includes("editorchunk")) {
   const failure = await chunkFailure(
     p,
     editorChunk,
-    async () => {
-      await load(p, `${base}/${WS}/projects/${P}/issues/${ISSUE}/`, "domcontentloaded");
+    async (navigate) => {
+      await load(p, `${base}/${WS}/projects/${P}/issues/${ISSUE}/`, "domcontentloaded", navigate);
       await p
         .getByText("Atlas item 01", { exact: true })
         .first()
@@ -1912,8 +1932,8 @@ if (cases.includes("chartchunk")) {
   R.chartchunk = await chunkFailure(
     p,
     chartChunk,
-    async () => {
-      await load(p, `${base}/${WS}/projects/${P}/cycles/${CYCLE}/`, "domcontentloaded");
+    async (navigate) => {
+      await load(p, `${base}/${WS}/projects/${P}/cycles/${CYCLE}/`, "domcontentloaded", navigate);
       await p
         .getByText("Sprint 1", { exact: true })
         .first()

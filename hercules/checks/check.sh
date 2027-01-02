@@ -225,7 +225,7 @@ cache_db=$tools/trivycache/db/trivy.db
     { echo "error: missing pinned offline Trivy database under $tools" >&2; exit 2; }
 got_db=$(sha256sum "$cache_db" | cut -d' ' -f1)
 if [[ $got_db != "$db_hash" ]]; then
-    echo "error: Trivy DB sha256 $got_db, expected $db_hash; refresh the database and update the db pin in hercules/checks/check.sh" >&2
+    echo "error: Trivy DB sha256 $got_db, expected $db_hash; restore the database matching this pin from a verified local copy" >&2
     exit 2
 fi
 trivy_version=$("$trivy" --cache-dir "$tools/trivycache" version)
@@ -275,7 +275,7 @@ api_lane() (
     for base in "hercules-base/uv-index:0.12.21 sha256:a7aed3216253ee804de3e2d8afa5073baa1a177335345d43845cd4165e43b711" \
         "hercules-base/python-index:3.12.5-alpine sha256:bb5d0ac04679d78a1258e7dfacdb4d9bdefe9a10480eaf9b4bb09445d076369f"; do
         if [[ $(docker image inspect --format '{{.Id}}' "${base% *}" 2>/dev/null) != "${base#* }" ]]; then
-            status api FAIL "$((SECONDS-begin))" "compose=$docker_version" "base image ${base% *} (${base#* }) is not in the local image store; the gate never pulls: restore it from local blobs, or run build.sh --refresh where network access is approved"
+            status api FAIL "$((SECONDS-begin))" "compose=$docker_version" "base image ${base% *} (${base#* }) is not in the local image store; the gate never pulls: restore it from verified local blobs"
             exit 0
         fi
     done
@@ -579,7 +579,7 @@ compat_lane() {
         status compat PENDING 0 "$version" "Docker unavailable"
     elif [[ ! -s $fixture/manifest.txt || ! -s $fixture/plane.env || ! -s $fixture/password ]]; then
         rm -f -- "$diff_error"
-        status compat PENDING 0 "$version" "kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify"
+        status compat PENDING 0 "$version" "kept fixture unavailable at $fixture; ask the release fixture owner to restore the stopped fixture"
     else
         rm -f -- "$diff_error"
         run compat "$version" "SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test, SI-4 collector and live checks; details in $rec/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt, faults.txt, live.txt, compare-parity.txt); run output in compat.log" compat_build_and_run
@@ -587,8 +587,8 @@ compat_lane() {
 }
 
 step=checks
-# Three lanes at once: the API suite and the compat copy (its own ports 8488/8843, its own lock) run beside the host
-# checks, whose baseline uses 8088/8443.
+# Three lanes at once: the API suite and the Go compat copy (9548/9553) run beside the host checks,
+# whose Go baseline uses 9508/9543. The compat and baseline locks are shared with release.
 api_lane & api_pid=$!
 compat_lane & compat_pid=$!
 host_lane

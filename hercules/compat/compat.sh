@@ -2,14 +2,16 @@
 # Copyright (c) 2026 the Hercules contributors
 # SPDX-License-Identifier: AGPL-3.0-only
 # Usage: compat.sh WORK plane|hercules [--record] [SOURCE_PROJECT]
-# --record (plane only): after a deliberate recorder change, write new expected-w3.txt and
+# --record (default lane, plane only): after a deliberate recorder change, write new expected-w3.txt and
 # expected-w2.provenance without comparing; refused with Hercules images. Ordinary plane compares.
 # WORK is outside the checkout and fresh: use one WORK per side (stock and Hercules runs).
 # Needs Linux, Docker Compose v2, git, python3, curl, ss, flock, openssl and free loopback ports
-# 8488/8843. The hercules side on the fixture also needs node 22 and npm; its first run downloads
-# npm packages and Chromium into ~/.cache/hercules-check. Copies a stopped fixture to disposable
-# volumes in about 2 min per side; build.sh SHA OUT adds about 5 min and makes the hercules images
-# for that SHA. Writes only copy volumes and WORK
+# 8488/8843 in the default lane or 9548/9553 with HERCULES_LANE=go. The hercules side on the
+# fixture also needs Node 22 and npm. The default lane can fetch npm packages and Chromium on
+# first use. The Go lane requires cached npm packages and a pinned Chromium. Browser caches
+# live under ${XDG_CACHE_HOME:-$HOME/.cache}/hercules-check or hercules-go-check, respectively.
+# Copies a stopped fixture to disposable volumes in about 2 min per side. build.sh SHA OUT
+# adds about 5 min and makes the hercules or hercules-go images for that SHA. Writes only copy volumes and WORK
 # (mode 700); source volumes stay read-only. Even reads write sessions and activity, so never
 # target a running installation. "plane" records stock v1.5.3 (pinned images) as expected-w2.txt;
 # Fixture runs record agent.txt after the matrix; stock reproduces the agent oracle.
@@ -166,6 +168,17 @@ mkdir -- "$state"
 chmod 700 -- "$work" "$state"
 source "$existing/copy.sh"
 source "$compat/provenance.sh"
+oracle_recovery="only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record"
+if [[ $lane_prefix == hgo ]]; then
+    oracle_recovery="verify the pinned stock inputs and request a forward-sync review"
+fi
+check_fixture_provenance() (
+    if [[ $lane_prefix == hgo ]]; then
+        # Keep the shared provenance checks and replace their release-only recovery advice.
+        die() { printf 'error: %s; %s\n' "${1%%; only after a deliberate recorder change*}" "$oracle_recovery" >&2; exit 1; }
+    fi
+    check_provenance "$@"
+)
 stack_started=
 control_planted=false
 cleanup() {
@@ -198,7 +211,7 @@ if $source_project_is_fixture; then
     agent_hash=$(sha256sum "$agent/calls.py" | awk '{print $1}')
 fi
 if $source_project_is_fixture && [[ $side == hercules || $lane_prefix == hgo ]]; then
-    check_provenance "$pin" "$compat/expected-w2.provenance" "$fixture_manifest_hash" "$matrix_hash" "$agent_hash"
+    check_fixture_provenance "$pin" "$compat/expected-w2.provenance" "$fixture_manifest_hash" "$matrix_hash" "$agent_hash"
 fi
 if $source_project_is_fixture && [[ $lane_prefix == hgo ]]; then
     derive_agent_expected "$agent_expected" "$work/expected-w3.txt"
@@ -352,7 +365,7 @@ if [[ $side == plane ]]; then
             echo "Recorded stock Plane v1.5.3 agent oracle at $agent/expected-w3.txt"
         elif [[ $lane_prefix == hgo || -e $agent_expected ]]; then
             cmp -s "$agent_expected" "$work/agent.txt" ||
-                die "stock agent recording differs from expected-w3.txt; inspect $work/agent.txt; only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record"
+                die "stock agent recording differs from expected-w3.txt; inspect $work/agent.txt; $oracle_recovery"
         fi
         if [[ $lane_prefix != hgo ]]; then
             write_provenance "$pin" "$work/stock-images.txt" "$compat/expected-w2.provenance" "$fixture_manifest_hash" "$matrix_hash" "$agent_hash"

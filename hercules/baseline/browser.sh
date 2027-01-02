@@ -19,7 +19,8 @@ PY
 }
 
 setup_browser() {
-    local browser=$1 cache browsers got_browser staging
+    local browser=$1 cache browsers got_browser staging cache_hint
+    local npm_args=(ci)
     local browser_pin=d6871e9f442f34d188aed246ae145e86d6f8f49661e3eb1ffb8a33ceedbab507
     local source_dir
     source_dir=$(dirname -- "${BASH_SOURCE[0]}")
@@ -28,7 +29,8 @@ setup_browser() {
     cache=$lane_cache
     mkdir -p -- "$browser" || return
     cp -- "$source_dir"/{package.json,package-lock.json} "$@" "$browser/" || return
-    (cd "$browser" && npm ci) || return
+    [[ $lane_prefix != hgo ]] || npm_args+=(--offline)
+    (cd "$browser" && npm "${npm_args[@]}") || return
     browsers=$cache/playwright-browsers
     mkdir -p -- "$cache" || return
     # One installer or reader at a time; a fresh install becomes visible only after its checksum matches.
@@ -55,7 +57,11 @@ setup_browser() {
             mv -T -- "$staging" "$browsers" || exit
         fi
         got_browser=$(browser_digest "$browsers") || exit
-        [[ $got_browser == "$browser_pin" ]] || { printf '%s\n' "error: Playwright browser checksum $got_browser, expected $browser_pin; the cached browser under $browsers was altered or incomplete; remove $browsers and rerun to reinstall the pinned browser" >&2; exit 1; }
+        cache_hint="remove $browsers and rerun to reinstall the pinned browser"
+        if [[ $lane_prefix == hgo ]]; then
+            cache_hint="restore the pinned browser cache from a verified local copy"
+        fi
+        [[ $got_browser == "$browser_pin" ]] || { printf '%s\n' "error: Playwright browser checksum $got_browser, expected $browser_pin; the cached browser under $browsers was altered or incomplete; $cache_hint" >&2; exit 1; }
         rm -rf -- "$browser/browsers" || exit
         cp -a -- "$browsers" "$browser/browsers" || exit
         got_browser=$(browser_digest "$browser/browsers") || exit

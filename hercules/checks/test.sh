@@ -613,9 +613,9 @@ compat_test() (
     changed=$'README.MD\nNOTICE'
     [[ $(compat_lane) == *"skipped: only docs and licence files changed since BASE" ]] || return 1
     changed=pnpm-lock.yaml
-    [[ $(compat_lane) == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
+    [[ $(compat_lane) == *'compat PENDING '*"kept fixture unavailable at $home/.local/state/hercules/fixture; ask the release fixture owner to restore the stopped fixture" ]] || return 1
     changed=hercules/baseline/pin.yml
-    [[ $(compat_lane) == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh "* ]] || return 1
+    [[ $(compat_lane) == *'compat PENDING '*"kept fixture unavailable at $home/.local/state/hercules/fixture"* ]] || return 1
     changed=$'README.md\npnpm-lock.yaml'
     [[ $(compat_lane) == *'compat PENDING '*"kept fixture unavailable"* ]] || return 1
     docker_ready=false
@@ -630,7 +630,7 @@ compat_test() (
     for name in manifest.txt plane.env password; do
         rm "$home/.local/state/hercules/fixture/$name"
         out=$(compat_lane)
-        [[ $out == *'compat PENDING '*"kept fixture unavailable; rebuild: fixture.sh ~/.local/state/hercules/fixture destroy, up, seed w2, verify" ]] || return 1
+        [[ $out == *'compat PENDING '*"kept fixture unavailable at $home/.local/state/hercules/fixture; ask the release fixture owner to restore the stopped fixture" ]] || return 1
         echo fixture > "$home/.local/state/hercules/fixture/$name"
     done
     [[ $(compat_lane) == "ran compat | SI-1 fixture matrix, agent calls, MCP workflow, W3 exit test, SI-4 collector and live checks; details in /r/compat/ (compare-matrix.txt, compare-agent.txt, mcp.txt, exit.txt, si4.txt, faults.txt, live.txt, compare-parity.txt); run output in compat.log" ]] || return 1
@@ -725,11 +725,113 @@ else
     fail "all five API containers yield CPU to compat"
 fi
 faults=$root/hercules/agent/faults.mjs
-if grep -qF 'walkReloads.set(p, (walkReloads.get(p) ?? 0) + 1)' "$faults" &&
-    grep -qF 'loads - 1 - (walkReloads.get(p) ?? 0)' "$faults"; then
-    pass "chunk cases exclude the walk's throttled page retry from app reloads"
+if node - "$faults" <<'JS'
+const assert = require("node:assert/strict");
+const { EventEmitter } = require("node:events");
+const { readFileSync } = require("node:fs");
+const { runInNewContext } = require("node:vm");
+
+const source = readFileSync(process.argv[2], "utf8");
+const helpers = source.slice(source.indexOf("async function load("), source.indexOf('if (cases.includes("editorchunk"))'));
+
+async function replay(consumer, options) {
+  const page = new EventEmitter();
+  const { throttled, firstLoad, early, appLoads, restartThrottled, recoveryLoad } = options;
+  const responses = [throttled ? 429 : 200, appLoads > 0 ? 200 : null];
+  if (restartThrottled) responses[1] = 429;
+  const budgetWaits = [];
+  const navigate = (completed) => {
+    page.emit("domcontentloaded");
+    if (completed) page.emit("load");
+  };
+  let starts = 0;
+  let recoveries = 0;
+  let chunkRoute;
+  page.goto = async (url, { waitUntil }) => {
+    assert.match(url, consumer === "editor" ? /\/issues\// : /\/cycles\//);
+    assert.equal(waitUntil, "domcontentloaded");
+    navigate(++starts > 1 || firstLoad);
+  };
+  page.reload = async ({ waitUntil }) => {
+    assert.equal(waitUntil, "domcontentloaded");
+    recoveries++;
+    navigate(recoveryLoad);
+  };
+  page.waitForResponse = async (predicate, { timeout }) => {
+    assert.equal(timeout, 15000);
+    const status = responses.shift();
+    if (status === null) return null;
+    const response = { url: () => "http://localhost/api/instances/", status: () => status };
+    assert.ok(predicate(response));
+    return response;
+  };
+  page.route = async (chunk, handler) => {
+    assert.equal(chunk, consumer);
+    chunkRoute = handler;
+  };
+  const box = {
+    filter: () => box,
+    first: () => box,
+    getByRole: () => box,
+    isVisible: async () => true,
+    waitFor: async () => {
+      await chunkRoute({ fulfill: async ({ status }) => assert.equal(status, 404) });
+      if (early) navigate(true);
+    },
+    click: async () => {
+      if (restartThrottled && appLoads === 0) navigate(false);
+      for (let i = 0; i < appLoads; i++) navigate(true);
+    },
+  };
+  page.getByText = () => box;
+  page.getByRole = (_role, { name } = {}) => name === "Reload" ? { isVisible: async () => false } : box;
+
+  // Run each actual chunkFailure call with its own opener and page-kept assertions.
+  const call = source.match(new RegExp(`await chunkFailure\\(\\n    p,\\n    ${consumer}Chunk,[\\s\\S]*?\\n  \\);`))[0];
+  const result = await runInNewContext(helpers + `\n(async () => { return ${call} })()`, {
+    p: page, URL,
+    editorChunk: "editor", chartChunk: "chart",
+    base: "http://localhost", WS: "ws", P: "project", ISSUE: "issue", CYCLE: "cycle",
+    until: async (check) => check(),
+    waitForAuthBudget: async (response) => budgetWaits.push(response.status()),
+  });
+  assert.equal(starts, throttled ? 2 : 1);
+  assert.equal(recoveries, restartThrottled ? 1 : 0);
+  assert.deepEqual(budgetWaits, Array(Number(throttled) + Number(restartThrottled)).fill(429));
+  assert.deepEqual({ ...result }, {
+    lazyRequest: true,
+    inBox: true,
+    pageKept: true,
+    reloadsBeforeRetry: Number(early),
+    reloadsAfterRetry: Number(early) + appLoads,
+    inBoxAfterReload: appLoads > 0,
+  });
+}
+
+(async () => {
+  for (const consumer of ["editor", "chart"]) {
+    for (const [throttled, firstLoad] of [[false, true], [true, true], [true, false]]) {
+      for (const [restartThrottled, recoveryLoad] of [[false, false], [true, true], [true, false]]) {
+        for (const [early, appLoads] of [[false, 0], [false, 1], [false, 2], [true, 1]]) {
+          const options = { throttled, firstLoad, early, appLoads, restartThrottled, recoveryLoad };
+          try {
+            await replay(consumer, options);
+          } catch (error) {
+            throw new Error(`${consumer} ${JSON.stringify(options)}`, { cause: error });
+          }
+        }
+      }
+    }
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
+JS
+then
+    pass "editor and chart count app reloads across both instances throttles"
 else
-    fail "chunk cases exclude the walk's throttled page retry from app reloads"
+    fail "editor and chart count app reloads across both instances throttles"
 fi
 # Ship-check mutant 5 (ruling 251): the SI-4 step checks the proxy's compression with the bundle hosts.
 if grep -q '^        check_bundle_hosts "\$lane_images"/{web,admin}:"\$HERCULES_TAG" && check_compression "\$base" && run_si4; }' "$root/hercules/compat/compat.sh"; then
@@ -763,7 +865,7 @@ api_base_test() (
     [[ $out == built ]] || return 1
     ids='sha256:a7aed3216253ee804de3e2d8afa5073baa1a177335345d43845cd4165e43b711 sha256:0000'
     out=$(eval "$loop"; echo built)
-    [[ $out == "api FAIL "[0-9]*" compose=1 base image hercules-base/python-index:3.12.5-alpine (sha256:bb5d0ac04679d78a1258e7dfacdb4d9bdefe9a10480eaf9b4bb09445d076369f) is not in the local image store; the gate never pulls: restore it from local blobs, or run build.sh --refresh where network access is approved" ]]
+    [[ $out == "api FAIL "[0-9]*" compose=1 base image hercules-base/python-index:3.12.5-alpine (sha256:bb5d0ac04679d78a1258e7dfacdb4d9bdefe9a10480eaf9b4bb09445d076369f) is not in the local image store; the gate never pulls: restore it from verified local blobs" ]]
 )
 if api_base_test; then pass "API lane refuses a missing or different test-image base before building"; else fail "API lane refuses a missing or different test-image base before building"; fi
 
@@ -1101,6 +1203,22 @@ browser_race_test() (
            -z $(find "$dir/offline/hercules-check" -maxdepth 1 -name 'playwright-browsers.tmp.*') ]]
 )
 if browser_race_test; then pass "two concurrent cold browser installs both end with the verified browser"; else fail "two concurrent cold browser installs both end with the verified browser"; fi
+browser_offline_test() (
+    source "$root/hercules/baseline/browser.sh"
+    local dir=$tmp/browser-offline
+    export XDG_CACHE_HOME=$dir/cache
+    mkdir -p "$dir"
+    npm() { echo "npm $*" >> "$dir/calls"; }
+    npx() { echo "npx $*" >> "$dir/calls"; return 1; }
+    HERCULES_LANE=go setup_browser "$dir/go" > "$dir/go.log" 2>&1 && return 1
+    grep -Fxq "error: missing pinned offline browser cache $dir/cache/hercules-go-check/playwright-browsers" "$dir/go.log" || return 1
+    [[ $(<"$dir/calls") == 'npm ci --offline' ]] || return 1
+    : > "$dir/calls"
+    setup_browser "$dir/release" > "$dir/release.log" 2>&1 && return 1
+    [[ $(<"$dir/calls") == $'npm ci\nnpx playwright-core install --only-shell chromium' ]]
+)
+if browser_offline_test; then pass "Go browser setup runs npm ci offline and release keeps the cold install"; else fail "Go browser setup runs npm ci offline and release keeps the cold install"; fi
+
 if output=$(env -u EXIT_PASSWORD python3 -I "$exit_flow" http://localhost:8488 2>&1) ||
     [[ $output != *"EXIT_PASSWORD is required"* ]]; then
     fail "exit flow requires a password"
@@ -1779,7 +1897,9 @@ else
 fi
 prov_check() {
     ( source "$root/hercules/compat/provenance.sh"; die() { printf 'error: %s\n' "$*" >&2; exit 1; }
-      check_provenance "$prov_tmp/pin.yml" "$1" "$2" "$3" "${4:-agent789}" )
+      source "$here/lane.sh"
+      source <(sed -n '/^oracle_recovery=/,/^)/p' "$root/hercules/compat/compat.sh")
+      check_fixture_provenance "$prov_tmp/pin.yml" "$1" "$2" "$3" "${4:-agent789}" )
 }
 if prov_check "$prov_tmp/expected-w2.provenance" manifest123 matrix456; then
     pass "provenance matching passes"
@@ -1812,6 +1932,13 @@ if output=$(prov_check "$prov_tmp/expected-w2.provenance" manifest123 matrix456 
 else
     pass "provenance agent mismatch refused"
 fi
+if output=$(HERCULES_LANE=go prov_check "$prov_tmp/expected-w2.provenance" manifest123 changed 2>&1) ||
+    [[ $output != 'error: expected-w2.provenance does not match matrix.py hash; verify the pinned stock inputs and request a forward-sync review' ]]; then
+    fail "Go provenance mismatch gives offline recovery advice"
+else
+    pass "Go provenance mismatch gives offline recovery advice"
+fi
+
 
 if python3 -I - "$root/hercules/agent/calls.py" <<'PY_AGENT'
 import base64
@@ -3481,7 +3608,7 @@ if [[ $1 == image ]]; then
     exit
 fi
 printf '%s\n' "$*" >> "$FAKE_LOG"
-[[ -z ${FAKE_FAIL:-} || " $* " != *" -t hercules/$FAKE_FAIL:"* ]]
+[[ -z ${FAKE_FAIL:-} || " $* " != *" -t "${FAKE_IMAGES:-hercules}"/$FAKE_FAIL:"* ]]
 FAKE
     chmod +x "$dir/bin/docker"
     export FAKE_SHA=$sha FAKE_REVISION=$sha FAKE_BASES=$dir/bases.txt FAKE_LOG=$dir/calls.txt XDG_CACHE_HOME=$dir/cache PATH=$dir/bin:$PATH
@@ -3551,7 +3678,14 @@ FAKE
     for name in web admin live; do
         grep -q -- "--build-context pnpm-verified=$dir/cache/hercules-go-check/pnpm-verified/$name .* -t hercules-go/$name:" <<< "$calls" || return 1
     done
-    ! grep -Eq ' -t hercules/|/hercules-check/' <<< "$calls"
+    ! grep -Eq ' -t hercules/|/hercules-check/' <<< "$calls" || return 1
+    ! HERCULES_LANE=go FAKE_MISSING=hercules-base/caddy-index:2.11.4-alpine \
+        bash "$root/hercules/existing/build.sh" HEAD "$dir/go-base" > "$dir/go-base.log" 2>&1 || return 1
+    ! HERCULES_LANE=go FAKE_FAIL=live FAKE_IMAGES=hercules-go \
+        bash "$root/hercules/existing/build.sh" HEAD "$dir/go-build" > "$dir/go-build.log" 2>&1 || return 1
+    grep -q 'restore it from local blobs$' "$dir/go-base.log" &&
+        grep -q 'verify the pinned local build inputs and cache for this revision' "$dir/go-build.log" &&
+        ! grep -q -- '--refresh' "$dir"/go-{base,build}.log
 )
 if offline_build_test; then
     pass "build.sh checks local bases and the driver first, builds offline with plain base tags and the backend recipe, guards the backend's inputs, refreshes only on request and names --refresh on failure"
