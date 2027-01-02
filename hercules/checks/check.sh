@@ -5,7 +5,7 @@
 # WORK is reusable scratch space outside the checkout (about 3 GB per run).
 # SHA is the full commit to test. BASE is the remote head being pushed to (git rev-parse origin/main), an ancestor of SHA.
 # The diff checks (i18n-hardcoded, migration-guard, lint-diff) compare BASE..SHA, so a stale or equal BASE passes them without testing the change.
-# Supported host: Linux x86_64 with GNU tools, Docker Compose v2, git, Python 3.12+, uv, curl, tar, flock, ss, openssl, and free loopback ports 8088 and 8443 (baseline), 8488 and 8843 (compat).
+# Supported host: Linux x86_64 with GNU tools, Docker Compose v2, git, Python 3.12+, uv, curl, tar, flock, ps, ss, openssl, and free loopback ports 8088 and 8443 (baseline), 8488 and 8843 (compat).
 # Allow 6 GiB RAM for containers (the compat copy runs beside the API suite and the baseline), about 5 GB of images on
 # first use, and about 20 minutes per warm run.
 # PASS proves the exact SHA completed every check with the committed baseline; PENDING means missing evidence, never a pass.
@@ -128,6 +128,11 @@ finish() {
     fi
     if [[ -n $compat_pid ]]; then
         wait "$compat_pid" || :
+    fi
+    # On a signal the baseline's shell can be gone while run.sh is still tearing its stack down:
+    # wait for its lock so the report and exit follow the cleanup.
+    if [[ -e /tmp/hercules-baseline-$UID.lock ]]; then
+        flock "/tmp/hercules-baseline-$UID.lock" true 2>/dev/null || :
     fi
     if (( status != 0 )); then
         if [[ $step == setup ]]; then
@@ -281,9 +286,17 @@ api_lane() (
     done
     # The test image builds from BuildKit's cache: a dead proxy (predefined proxy arguments keep the cache keys)
     # stops any step that would download. The tests reach nothing outside the host.
+    # The suite's containers yield CPU to compat's time-bounded browser checks (cpu_shares 256 against the default 1024).
     cat > "$work/api-egress.yml" <<'YML'
+x-yield: &yield
+  cpu_shares: 256
 services:
+  test-db: *yield
+  test-redis: *yield
+  test-mq: *yield
+  test-minio: *yield
   api-tests:
+    <<: *yield
     build:
       args:
         HTTP_PROXY: http://127.0.0.1:1
@@ -405,27 +418,35 @@ migration_guard() {
     [[ -z $changes ]]
 }
 
-host_lane() {
-    local begin=$SECONDS name turbo_version py_versions django_version semgrep_version
+host_lane() (
+    local begin=$SECONDS name turbo_version py_versions django_version semgrep_pid baseline_pid= current_nice
+    # The host checks yield CPU to compat too; the API and compat lanes were started before this.
+    # Only raise niceness: a gate started at a higher niceness (for example by a batch scheduler) keeps it.
+    current_nice=$(ps -o ni= -p "$BASHPID" 2>/dev/null || echo 10)
+    current_nice=${current_nice//[[:space:]]/}
+    if (( current_nice < 10 )); then
+        renice -n 10 -p "$BASHPID" > /dev/null 2>&1 || :
+    fi
     cd "$scan"
     run trivy "trivy=$trivy_pin db=$db" "" "$trivy" fs --cache-dir "$tools/trivycache" --skip-db-update \
         --offline-scan --skip-version-check --disable-telemetry --scanners vuln,secret,license \
         --ignorefile .trivyignore.yaml --format json --output "$rec/trivy.json" .
-    if semgrep_version=$("${semgrep[@]}" --version 2>"$rec/semgrep-version.log") && [[ $semgrep_version == "$semgrep_pin" ]]; then
-        # HERC-SEMGREP-001: under host load a rule can pass Semgrep's 5 s per-file default, leaving the scan unclean
-        # (PENDING). 30 s absorbs load; on a quiet host every rule finishes well inside 5 s, so the findings are the same.
-        run semgrep "semgrep=$semgrep_version rules=$rules_pin" "" "${semgrep[@]}" scan --metrics=off --disable-version-check \
-            --timeout 30 --severity ERROR --severity WARNING --exclude pnpm-lock.yaml --config "$rules/python" \
-            --config "$rules/typescript" --config "$rules/javascript" --config "$rules/dockerfile" --json --output "$rec/semgrep.json"
-    else
-        status semgrep PENDING 0 "semgrep=$semgrep_pin rules=$rules_pin" "pinned Semgrep version unavailable"
-    fi
-    for name in trivy semgrep; do
-        sed -i "s/^$name FAIL /$name PENDING /" "$rec/$name.status"
-    done
+    sed -i "s/^trivy FAIL /trivy PENDING /" "$rec/trivy.status"
+    # Semgrep and the baseline render run as jobs beside the pnpm chain; the lane waits for both before it ends.
+    semgrep_job &
+    semgrep_pid=$!
+    trap 'wait "$semgrep_pid" ${baseline_pid:+"$baseline_pid"} || :
+        printf "%s\n" "$((SECONDS-begin))" > "$rec/host-seconds.txt"' EXIT
     status headers ok 0 "python=${host_python#Python }"
     cd "$src"
     run tests "python=${host_python#Python } git=$(git version | cut -d' ' -f3)" "" bash hercules/checks/test.sh
+    # After test.sh, which runs baseline/run.sh's own refusals under the same baseline lock.
+    if $docker_ready; then
+        baseline_job &
+        baseline_pid=$!
+    else
+        status baseline PENDING 0 "compose=$docker_version" "Docker unavailable"
+    fi
     run install "node=$node_pin pnpm=$pnpm_version" "" "${pnpm[@]}" install --frozen-lockfile
     if [[ $(cut -d' ' -f2 "$rec/install.status") == ok ]]; then
         turbo_version=$("${pnpm[@]}" turbo --version)
@@ -436,8 +457,6 @@ host_lane() {
             printf '%s %s\n' "$(<"$rec/lint-diff.status")" "$(<"$rec/lint-policy.txt")" > "$rec/lint-diff.status"
         fi
         run types "turbo=$turbo_version" "" "${pnpm[@]}" turbo run check:types
-        # HERC-UNIT-001: the @plane/blocks tests time out under image-build load, so unit starts once compat's images exist.
-        until [[ -e $rec/compat-images.done ]]; do sleep 1; done
         run unit "turbo=$turbo_version valkey=$valkey_image" "" unit_tests
         run build "turbo=$turbo_version" "" "${pnpm[@]}" turbo run build
         run i18n-sync "pnpm=$pnpm_version" "" "${pnpm[@]}" --filter=@plane/i18n check:sync
@@ -464,15 +483,28 @@ host_lane() {
     fi
     cd "$src"
     run migration-guard "git=$(git version | cut -d' ' -f3)" "base=$base" migration_guard
-    if $docker_ready; then
-        run baseline "compose=$docker_version playwright=1.65.0 node=$node_pin" "" bash hercules/baseline/run.sh "$work/baseline" 1
-        if [[ $(cut -d' ' -f2 "$rec/baseline.status") == ok ]]; then
-            sed -i 's/| $/| compare=identical render=64x64/' "$rec/baseline.status"
-        fi
+)
+
+semgrep_job() {
+    local semgrep_version
+    if semgrep_version=$("${semgrep[@]}" --version 2>"$rec/semgrep-version.log") && [[ $semgrep_version == "$semgrep_pin" ]]; then
+        # HERC-SEMGREP-001: under host load a rule can pass Semgrep's 5 s per-file default, leaving the scan unclean
+        # (PENDING). 30 s absorbs load; on a quiet host every rule finishes well inside 5 s, so the findings are the same.
+        run semgrep "semgrep=$semgrep_version rules=$rules_pin" "" "${semgrep[@]}" scan --metrics=off --disable-version-check \
+            --timeout 30 --severity ERROR --severity WARNING --exclude pnpm-lock.yaml --config "$rules/python" \
+            --config "$rules/typescript" --config "$rules/javascript" --config "$rules/dockerfile" --json --output "$rec/semgrep.json"
+        sed -i "s/^semgrep FAIL /semgrep PENDING /" "$rec/semgrep.status"
     else
-        status baseline PENDING 0 "compose=$docker_version" "Docker unavailable"
+        status semgrep PENDING 0 "semgrep=$semgrep_pin rules=$rules_pin" "pinned Semgrep version unavailable"
     fi
-    printf '%s\n' "$((SECONDS-begin))" > "$rec/host-seconds.txt"
+}
+
+baseline_job() {
+    # A background job ignores SIGINT; reset it so Ctrl-C reaches run.sh's own cleanup trap.
+    run baseline "compose=$docker_version playwright=1.65.0 node=$node_pin" "" env --default-signal=INT bash hercules/baseline/run.sh "$work/baseline" 1
+    if [[ $(cut -d' ' -f2 "$rec/baseline.status") == ok ]]; then
+        sed -i 's/| $/| compare=identical render=64x64/' "$rec/baseline.status"
+    fi
 }
 
 # The unit tests run with the test compose's valkey on a loopback port, so hocuspocus-v3's Redis cases run (ruling 272
@@ -505,9 +537,7 @@ unit_tests() (
 
 compat_build_and_run() {
     local result=0 name
-    bash hercules/existing/build.sh "$sha" "$work/compat-images" || result=$?
-    touch "$rec/compat-images.done"
-    (( result == 0 )) || return "$result"
+    bash hercules/existing/build.sh "$sha" "$work/compat-images" || return
     HERCULES_TAG=${sha:0:12} bash hercules/compat/compat.sh "$work/compat" hercules || result=$?
     # The work tree is disposable; keep the results with the record, also after a failure.
     mkdir -p "$rec/compat"
@@ -565,8 +595,7 @@ step=checks
 # Three lanes at once: the API suite and the compat copy (its own ports 8488/8843, its own lock) run beside the host
 # checks, whose baseline uses 8088/8443.
 api_lane & api_pid=$!
-# The lane marks its image build done on every path (skipped, PENDING, failed), so the unit check never waits forever.
-( trap '[[ -e $rec/compat-images.done ]] || touch "$rec/compat-images.done"' EXIT; compat_lane ) & compat_pid=$!
+compat_lane & compat_pid=$!
 host_lane
 wait "$api_pid" || :
 api_pid=

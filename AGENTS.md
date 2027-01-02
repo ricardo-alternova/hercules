@@ -61,7 +61,7 @@ A bounded poll loop takes its interval as a parameter (see `hercules/fixture/see
 
 ## Backend tests (Docker)
 
-Run standalone unit suites (`pnpm turbo run test`) away from image builds. The `@plane/blocks` tests time out under build load (flake HERC-UNIT-001).
+Run standalone unit suites (`pnpm turbo run test`) in a quiet window.
 
 The Django/pytest suite for `apps/api` runs in an isolated stack defined by `docker-compose-test.yml` at the repo root.
 

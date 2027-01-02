@@ -419,6 +419,8 @@ make_state only_lint "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
 sed -i '/^check /{/^check lint-diff /!d}' "$hook_tmp/state-only_lint/.local/state/hercules/checks/$C/record.txt"
 make_state no_lanes "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
 sed -i -E '/^check (api|compat|baseline) /d' "$hook_tmp/state-no_lanes/.local/state/hercules/checks/$C/record.txt"
+make_state no_semgrep "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line"
+sed -i '/^check semgrep /d' "$hook_tmp/state-no_semgrep/.local/state/hercules/checks/$C/record.txt"
 # Ruling 214 (3): a record in a scratch XDG_STATE_HOME is not read, and the refusal says where it is.
 mkdir -p "$hook_tmp/scratch-xdg/hercules/checks"
 cp -R "$hook_tmp/state-valid/.local/state/hercules/checks/$C" "$hook_tmp/scratch-xdg/hercules/checks/"
@@ -500,7 +502,7 @@ incomplete_record() {
         HOME="$hook_tmp/state-$1" bash "$checker" --pre-push) > "$hook_tmp/$1.out" 2>&1 && return 1
     grep -q "lacks a passing $2 check" "$hook_tmp/$1.out"
 }
-if incomplete_record only_lint trivy && incomplete_record no_lanes baseline; then
+if incomplete_record only_lint trivy && incomplete_record no_lanes baseline && incomplete_record no_semgrep semgrep; then
     pass "a record that omits any check the gate writes is refused"
 else
     fail "a record that omits any check the gate writes is refused"
@@ -637,14 +639,15 @@ compat_test() (
 if compat_test; then pass "compat lane fails safe and selection"; else fail "compat lane fails safe and selection"; fi
 
 compat_build_test() (
-    local dir=$tmp/compat-build
+    local dir=$tmp/compat-build build_fail=
     mkdir -p "$dir/work" "$dir/rec"
     cd "$dir" || exit 1
     source <(sed -n '/^compat_build_and_run() {/,/^}/p' "$checker")
     bash() {
         case $1 in
-            *build.sh) return 0;;
+            *build.sh) [[ -z $build_fail ]];;
             *compat.sh)
+                touch "$work/compat-called"
                 mkdir -p "$work/compat"
                 printf '%s\n' "$COMPAT_RESULT" > "$work/compat/compare-matrix.txt"
                 printf '%s\n' "$AGENT_RESULT" > "$work/compat/compare-agent.txt"
@@ -667,7 +670,6 @@ compat_build_test() (
     SI4_RESULT='SI-4 PASS: telemetry on, 10 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2'
     LIVE_RESULT='LIVE PASS (9 of 9 checks)'
     compat_build_and_run || return 1
-    [[ -e $rec/compat-images.done ]] || return 1
     for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt faults.txt live.txt compare-parity.txt; do
         cmp -s "$work/compat/$name" "$rec/compat/$name" || return 1
     done
@@ -693,13 +695,39 @@ compat_build_test() (
     SI4_RESULT='SI-4 PASS: telemetry on, 10 scheduled tasks ran, 0 vendor connections; planted test connections received 2 of 2'
     LIVE_RESULT='LIVE FAIL (8 of 9 checks)'
     ! compat_build_and_run
+    build_fail=1
+    rm -f "$work/compat-called"
+    if compat_build_and_run; then return 1; fi
+    [[ ! -e $work/compat-called ]]
 )
-if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP, EXIT, SI-4 and LIVE PASS and keeps them, the fault walk and the parity comparison with the record"; else fail "compat_build_and_run requires SI-1, AGENT, MCP, EXIT, SI-4 and LIVE PASS and keeps them, the fault walk and the parity comparison with the record"; fi
+if compat_build_test; then pass "compat_build_and_run requires SI-1, AGENT, MCP, EXIT, SI-4 and LIVE PASS and keeps them, the fault walk and the parity comparison with the record, and does not start compat after a failed build"; else fail "compat_build_and_run requires SI-1, AGENT, MCP, EXIT, SI-4 and LIVE PASS and keeps them, the fault walk and the parity comparison with the record, and does not start compat after a failed build"; fi
 
 if grep -q '^    internal: true$' "$checker" && grep -qF '$internal == true ]]' "$checker"; then
     pass "the API suite runs on an internal network and the gate checks it"
 else
     fail "the API suite runs on an internal network and the gate checks it"
+fi
+cpu_overlay=$(sed -n '/^x-yield: &yield$/,/^    build:$/p' "$checker")
+if [[ $cpu_overlay == 'x-yield: &yield
+  cpu_shares: 256
+services:
+  test-db: *yield
+  test-redis: *yield
+  test-mq: *yield
+  test-minio: *yield
+  api-tests:
+    <<: *yield
+    build:' ]]; then
+    pass "all five API containers yield CPU to compat"
+else
+    fail "all five API containers yield CPU to compat"
+fi
+faults=$root/hercules/agent/faults.mjs
+if grep -qF 'walkReloads.set(p, (walkReloads.get(p) ?? 0) + 1)' "$faults" &&
+    grep -qF 'loads - 1 - (walkReloads.get(p) ?? 0)' "$faults"; then
+    pass "chunk cases exclude the walk's throttled page retry from app reloads"
+else
+    fail "chunk cases exclude the walk's throttled page retry from app reloads"
 fi
 # Ship-check mutant 5 (ruling 251): the SI-4 step checks the proxy's compression with the bundle hosts.
 if grep -q '^        check_bundle_hosts hercules/{web,admin}:"\$HERCULES_TAG" && check_compression "\$base" && run_si4; }' "$root/hercules/compat/compat.sh"; then
@@ -3172,17 +3200,158 @@ schedule_test() (
     host_lane() { note host-start; sleep 0.1; note host-end; }
     eval "$(sed -n '/^step=checks$/,/^compat_pid=$/p' "$checker")"
     note verdict
-    [[ -e $rec/compat-images.done ]] && note images-marked
     cat "$log"
 )
 order=$(schedule_test | tr '\n' ' ')
 pos() { local i=0 w; for w in $order; do [[ $w == "$1" ]] && { echo "$i"; return; }; i=$((i+1)); done; echo 99; }
-if (( $(pos compat-start) < $(pos host-end) && $(pos api-end) < $(pos verdict) &&
-      $(pos compat-end) < $(pos verdict) && $(pos images-marked) < 99 )); then
+if (( $(pos compat-start) < $(pos host-end) && $(pos api-end) < $(pos verdict) && $(pos compat-end) < $(pos verdict) )); then
     pass "compat runs beside the API lane; the verdict waits for both"
 else
     fail "compat runs beside the API lane; the verdict waits for both"
     echo "$order"
+fi
+
+# The baseline shares test.sh's lock. Both background results must be ready when the host lane ends.
+host_jobs_test() (
+    local slow=$1 level=${2:-0} renice_fails=${3:-0}
+    local src=$tmp/host-jobs-$slow-$level-$renice_fails
+    local scan=$src rec=$src/record docker_ready=true host_python=Python
+    local trivy_pin= db= trivy= tools= node_pin= pnpm_version= uv_pin= base=
+    local pnpm=(false) uv=(false)
+    mkdir -p "$rec" "$src/apps/api"
+    eval "$(sed -n '/^status() {$/,/^}/p; /^host_lane() ($/,/^)/p' "$checker")"
+    ps() { [[ $1 == -o && $2 == ni= && $3 == -p ]] && printf '%s\n' "$level"; }
+    renice() {
+        [[ $* == "-n 10 -p $BASHPID" ]] || return 1
+        touch "$rec/reniced"
+        (( ! renice_fails ))
+    }
+    run() {
+        if (( level < 10 )); then
+            [[ -f $rec/reniced ]] || return 1
+        else
+            [[ ! -e $rec/reniced ]] || return 1
+        fi
+        if [[ $1 == install ]]; then
+            status "$1" PENDING 0 "stub"
+        else
+            if [[ $1 == trivy ]]; then sleep 0.2; fi
+            [[ $1 != tests ]] || sleep 0.1
+            status "$1" ok 0 "stub"
+        fi
+    }
+    semgrep_job() {
+        [[ -s $rec/trivy.status ]] || return 1
+        [[ $slow != semgrep ]] || sleep 0.5
+        status semgrep ok 0 "stub"
+    }
+    baseline_job() {
+        [[ -s $rec/tests.status ]] || return 1
+        [[ $slow != baseline ]] || sleep 0.5
+        status baseline ok 0 "stub"
+    }
+    set -e
+    host_lane
+    set +e
+    grep -q '^semgrep ok ' "$rec/semgrep.status" && grep -q '^baseline ok ' "$rec/baseline.status"
+)
+host_jobs_test semgrep 0; h1=$?
+host_jobs_test baseline 0; h2=$?
+host_jobs_test semgrep 15; h3=$?
+host_jobs_test baseline 15; h4=$?
+host_jobs_test semgrep 0 1; h5=$?
+if (( h1 == 0 && h2 == 0 && h3 == 0 && h4 == 0 && h5 == 0 )); then
+    pass "host checks raise niceness to 10 when lower, keep 15, never fail on renice, run Semgrep after Trivy, start baseline after test.sh and wait for both background results"
+else
+    fail "host checks raise niceness to 10 when lower, keep 15, never fail on renice, run Semgrep after Trivy, start baseline after test.sh and wait for both background results"
+fi
+
+semgrep_demote_test() (
+    local rec=$tmp/semgrep-demote semgrep_pin=1.190.0 rules_pin=rules rules=$tmp/semgrep-rules
+    local -a semgrep=(semgrep_stub)
+    mkdir -p "$rec"
+    semgrep_stub() { printf '%s\n' "$semgrep_pin"; }
+    status() { printf '%s %s %ss %s | %s\n' "$1" "$2" "$3" "$4" "${5:-}" > "$rec/$1.status"; }
+    run() { printf 'semgrep FAIL 1s semgrep=1.190.0 | stub failure\n' > "$rec/semgrep.status"; }
+    eval "$(sed -n '/^semgrep_job() {$/,/^}$/p' "$checker")"
+    semgrep_job
+    [[ $(cut -d' ' -f1-2 "$rec/semgrep.status") == "semgrep PENDING" ]] &&
+        grep -q '| stub failure' "$rec/semgrep.status"
+)
+if semgrep_demote_test; then
+    pass "Semgrep failures are demoted to PENDING"
+else
+    fail "Semgrep failures are demoted to PENDING"
+fi
+
+baseline_interrupt_test() (
+    local sig=$1 dir=$tmp/baseline-interrupt-$1 log lock gate
+    log=$dir/log
+    lock=/tmp/hercules-baseline-$UID.lock
+    mkdir -p "$dir/rec" "$dir/hercules/baseline"
+    cat > "$dir/hercules/baseline/run.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+exec 9>>"/tmp/hercules-baseline-$UID.lock"
+flock -n 9 || exit 1
+cleanup() { trap - EXIT; echo cleanup-begin >> "$LOG"; sleep 0.4; echo cleanup-done >> "$LOG"; }
+trap cleanup EXIT
+trap 'echo runsh-INT >> "$LOG"; exit 130' INT
+trap 'echo runsh-TERM >> "$LOG"; exit 143' TERM
+echo runsh-start >> "$LOG"
+sleep 3
+echo runsh-completed >> "$LOG"
+SH
+    cat > "$dir/gate.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+dir=$1 checker=$2
+export LOG=$dir/log
+echo $$ > "$dir/pgid"
+cd "$dir"
+rec=$dir/rec work=$dir step=checks api_pid= compat_pid= docker_version=stub node_pin=stub
+status() { printf '%s %s %ss %s | %s\n' "$1" "$2" "$3" "$4" "${5:-}" > "$rec/$1.status"; }
+run() {
+    local name=$1 versions=$2 details=$3 verdict=ok
+    shift 3
+    ( "$@" ) > "$rec/$name.log" 2>&1 || verdict=FAIL
+    printf '%s %s %ss %s | %s\n' "$name" "$verdict" 0 "$versions" "$details" > "$rec/$name.status"
+}
+eval "$(sed -n '/^finish() {$/,/^}$/p; /^baseline_job() {$/,/^}$/p' "$checker")"
+trap finish EXIT
+trap 'exit 1' INT TERM
+host_lane() (
+    local baseline_pid=
+    trap 'wait ${baseline_pid:+"$baseline_pid"} || :; echo host-waited >> "$LOG"' EXIT
+    baseline_job &
+    baseline_pid=$!
+    sleep 10
+)
+host_lane
+echo main-after-host >> "$LOG"
+SH
+    setsid env --default-signal=INT --default-signal=TERM bash "$dir/gate.sh" "$dir" "$checker" 2>>"$log" &
+    gate=$!
+    for _ in {1..200}; do
+        [[ -s $dir/pgid && -s $log ]] && grep -q '^runsh-start$' "$log" && break
+        sleep 0.02
+    done
+    kill -"$sig" -- "-$(cat "$dir/pgid")" 2>/dev/null
+    wait "$gate" || :
+    grep -q '^FAILED at checks ' "$log" || return 1
+    awk '/^cleanup-done$/{c=NR} /^FAILED at checks /{r=NR} END{exit !(c && r && c < r)}' "$log" || return 1
+    if [[ $sig == INT ]]; then
+        grep -q '^runsh-INT$' "$log" && ! grep -q '^runsh-completed$' "$log" || return 1
+    else
+        grep -q '^runsh-TERM$' "$log" || return 1
+    fi
+    exec 8>>"$lock"
+    flock -n 8
+)
+if baseline_interrupt_test TERM && baseline_interrupt_test INT; then
+    pass "an interrupted gate waits for the baseline to release its lock and finish cleanup before reporting; Ctrl-C stops the baseline"
+else
+    fail "an interrupted gate waits for the baseline to release its lock and finish cleanup before reporting; Ctrl-C stops the baseline"
 fi
 
 # W7.4a: lint-diff lints every file added, changed or renamed in BASE..SHA (new path), never a deleted file or one
