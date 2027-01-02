@@ -24,10 +24,11 @@ setup_browser() {
     local source_dir
     source_dir=$(dirname -- "${BASH_SOURCE[0]}")
     shift
+    source "$source_dir/../checks/lane.sh" || return
+    cache=$lane_cache
     mkdir -p -- "$browser" || return
     cp -- "$source_dir"/{package.json,package-lock.json} "$@" "$browser/" || return
     (cd "$browser" && npm ci) || return
-    cache=${XDG_CACHE_HOME:-$HOME/.cache}/hercules-check
     browsers=$cache/playwright-browsers
     mkdir -p -- "$cache" || return
     # One installer or reader at a time; a fresh install becomes visible only after its checksum matches.
@@ -38,6 +39,7 @@ setup_browser() {
             flock 7 || exit
         fi
         if [[ ! -d $browsers ]]; then
+            [[ $lane_prefix != hgo ]] || { printf 'error: missing pinned offline browser cache %s\n' "$browsers" >&2; exit 1; }
             staging=$(mktemp -d "$browsers.tmp.XXXXXX") || exit
             if ! (cd "$browser" && PLAYWRIGHT_BROWSERS_PATH="$staging" npx playwright-core install --only-shell chromium); then
                 rm -rf -- "$staging"

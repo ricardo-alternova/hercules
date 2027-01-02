@@ -12,12 +12,14 @@ step=setup
 [[ $# -ge 1 && $# -le 2 && ${2:-2} =~ ^[1-9][0-9]*$ ]] || fail "Usage: run.sh WORK [RUNS=2]; see the header comment"
 runs=${2:-2}
 baseline=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+source "$baseline/../checks/lane.sh"
 source "$baseline/browser.sh"
 root=$(git -C "$baseline" rev-parse --show-toplevel)
 [[ -z $(git -C "$root" status --porcelain --untracked-files=all) ]] || fail "Checkout must be clean"
 work=$(realpath -m -- "$1")
 case "$work/" in "$root/"*) fail "WORK must be outside the checkout";; esac
-base=http://localhost:8088
+read -r http_port https_port <<< "${lane_baseline_ports[*]}"
+base=http://localhost:$http_port
 release=v1.5.3
 tag=r1
 commit=$(git -C "$root" rev-parse HEAD)
@@ -26,9 +28,9 @@ mkdir -p -- "$work"
 # Serialize invocations through setup, both boots, and teardown.
 exec 9>>"/tmp/hercules-baseline-$UID.lock"
 flock -n 9 || fail "A baseline invocation is already running"
-docker compose -p hercules-baseline down -v --remove-orphans >/dev/null 2>&1 || true
-listeners=$(ss -H -ltn '( sport = :8088 or sport = :8443 )')
-[[ -z "$listeners" ]] || fail "Ports 8088 and 8443 must be free"
+docker compose -p "$lane_prefix-baseline" down -v --remove-orphans >/dev/null 2>&1 || true
+listeners=$(ss -H -ltn "( sport = :$http_port or sport = :$https_port )")
+[[ -z "$listeners" ]] || fail "Ports $http_port and $https_port must be free"
 
 stack=$work/stack
 browser=$work/browser
@@ -37,13 +39,25 @@ mkdir -p -- "$stack" "$browser"
 cp -- "$root"/deployments/cli/community/{docker-compose.yml,variables.env} "$stack/"
 cp -- "$baseline/pin.yml" "$stack/"
 
+lane_files=()
+if [[ $lane_prefix == hgo ]]; then
+    cat > "$stack/lane.yml" <<YAML
+services:
+  proxy:
+    ports: !override
+      - {target: 80, published: $http_port, host_ip: 127.0.0.1, protocol: tcp, mode: host}
+      - {target: 443, published: $https_port, host_ip: 127.0.0.1, protocol: tcp, mode: host}
+YAML
+    lane_files=(-f "$stack/lane.yml")
+fi
+
 dc() (
     # Compose normally gives inherited variables precedence over --env-file.
     while IFS== read -r key _; do
         if [[ $key =~ ^[A-Z][A-Z0-9_]*$ ]]; then unset "$key"; fi
     done < "$stack/variables.env"
-    docker compose -p hercules-baseline --env-file "$env_file" \
-        -f "$stack/docker-compose.yml" -f "$stack/pin.yml" "$@"
+    docker compose -p "$lane_prefix-baseline" --env-file "$env_file" \
+        -f "$stack/docker-compose.yml" -f "$stack/pin.yml" "${lane_files[@]}" "$@"
 )
 
 sampler=
@@ -70,6 +84,10 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+lane_env=()
+if [[ $lane_prefix == hgo ]]; then
+    lane_env=(LISTEN_HTTP_PORT="$http_port" LISTEN_HTTPS_PORT="$https_port")
+fi
 secret_key=$(openssl rand -hex 32)
 live_server_secret_key=$(openssl rand -hex 32)
 aws_access_key_id=$(openssl rand -hex 8)
@@ -79,7 +97,7 @@ rabbitmq_password=$(openssl rand -hex 16)
 SECRET_KEY=$secret_key LIVE_SERVER_SECRET_KEY=$live_server_secret_key \
 AWS_ACCESS_KEY_ID=$aws_access_key_id AWS_SECRET_ACCESS_KEY=$aws_secret_access_key \
 POSTGRES_PASSWORD=$postgres_password RABBITMQ_PASSWORD=$rabbitmq_password \
-python3 -I "$baseline/env.py" "$release" "$base" "$stack/variables.env" "$env_file"
+python3 -I "$baseline/env.py" "$release" "$base" "$stack/variables.env" "$env_file" "${lane_env[@]}"
 
 setup_browser "$browser" "$baseline/render.mjs"
 
@@ -119,7 +137,11 @@ for ((n=1; n<=runs; n++)); do
     step="run $n: boot"
     dc down -v --remove-orphans
     t0=$SECONDS
-    dc up -d
+    if [[ $lane_prefix == hgo ]]; then
+        dc up -d --pull never
+    else
+        dc up -d
+    fi
     last_code=
     until [[ ${last_code:-} == 200 ]]; do
         last_code=$(curl --noproxy '*' -s --max-time 2 -o /dev/null -w '%{http_code}' "$base/api/instances/" || true)

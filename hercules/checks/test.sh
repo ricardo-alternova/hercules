@@ -4,6 +4,7 @@
 # Usage: bash hercules/checks/test.sh
 # Runs the gate's own tests: compare.py fixtures, setup and hook refusals, and the unit lane's cleanup.
 set -uo pipefail
+unset HERCULES_LANE
 # The gate holds fd 9 for its flock; close the inherited copy so nested checker runs can lock.
 exec 9>&- 2>/dev/null || true
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
@@ -552,6 +553,7 @@ unit_tmp=$tmp/unit
 mkdir -p "$unit_tmp"
 cat > "$unit_tmp/gate.sh" <<EOF
 set -uo pipefail
+lane_prefix=\${UNIT_PREFIX:-hercules}
 sha=0123456789abcdef0123456789abcdef01234567 rec=\$1 SLEEP=\$2 valkey_image=valkey-test
 mkdir -p "\$rec"
 echo \$\$ > "\$rec/pgid"
@@ -730,7 +732,7 @@ else
     fail "chunk cases exclude the walk's throttled page retry from app reloads"
 fi
 # Ship-check mutant 5 (ruling 251): the SI-4 step checks the proxy's compression with the bundle hosts.
-if grep -q '^        check_bundle_hosts hercules/{web,admin}:"\$HERCULES_TAG" && check_compression "\$base" && run_si4; }' "$root/hercules/compat/compat.sh"; then
+if grep -q '^        check_bundle_hosts "\$lane_images"/{web,admin}:"\$HERCULES_TAG" && check_compression "\$base" && run_si4; }' "$root/hercules/compat/compat.sh"; then
     pass "compat checks the proxy's compression before SI-4"
 else
     fail "compat checks the proxy's compression before SI-4"
@@ -1070,7 +1072,8 @@ browser_race_test() (
     source "$root/hercules/baseline/browser.sh"
     pin=$(browser_digest "$dir/src")
     # The same script with the pin of the fake browser, beside the real package files.
-    mkdir -p "$dir/baseline"
+    mkdir -p "$dir/baseline" "$dir/checks"
+    cp -- "$here/lane.sh" "$dir/checks/"
     cp -- "$root"/hercules/baseline/{package.json,package-lock.json} "$dir/baseline/"
     sed "s/browser_pin=[0-9a-f]*/browser_pin=$pin/" "$root/hercules/baseline/browser.sh" > "$dir/baseline/browser.sh"
     source "$dir/baseline/browser.sh"
@@ -3537,7 +3540,18 @@ FAKE
     ! bash "$root/hercules/existing/build.sh" HEAD "$dir/out4" > "$dir/out4.log" 2>&1 || return 1
     grep -q "build-live.log).*build.sh --refresh" "$dir/out4.log" || return 1
     grep -q "missing lockfile verification record" "$dir/out4/build-live.log" || return 1
-    ! grep -q -- '-t hercules/live:' "$dir/calls.txt"
+    ! grep -q -- '-t hercules/live:' "$dir/calls.txt" || return 1
+    mkdir -p "$dir/cache/hercules-go-check"
+    cp -R "$dir/cache/hercules-check/pnpm-verified" "$dir/cache/hercules-go-check/"
+    printf '{}\n' > "$dir/cache/hercules-go-check/pnpm-verified/live/lockfile-verified.jsonl"
+    : > "$dir/calls.txt"
+    HERCULES_LANE=go bash "$root/hercules/existing/build.sh" HEAD "$dir/go" > "$dir/go.log" 2>&1 || return 1
+    calls=$(<"$dir/calls.txt")
+    [[ $(grep -c -- ' -t hercules-go/' <<< "$calls") == 5 ]] || return 1
+    for name in web admin live; do
+        grep -q -- "--build-context pnpm-verified=$dir/cache/hercules-go-check/pnpm-verified/$name .* -t hercules-go/$name:" <<< "$calls" || return 1
+    done
+    ! grep -Eq ' -t hercules/|/hercules-check/' <<< "$calls"
 )
 if offline_build_test; then
     pass "build.sh checks local bases and the driver first, builds offline with plain base tags and the backend recipe, guards the backend's inputs, refreshes only on request and names --refresh on failure"
@@ -3640,5 +3654,131 @@ if grep -q 'HTTPS_PROXY: http://127.0.0.1:1' <<< "$api_overlay" && grep -q 'UV_O
 else
     fail "API test image and stacks stay offline"
 fi
+
+# N2.0 Go lane tests. The release cases above still run with the selector unset.
+lane_test() (
+    export HOME=$tmp/lane-home
+    unset XDG_CACHE_HOME
+    source "$here/lane.sh"
+    [[ $lane_prefix == hercules && $lane_images == hercules && $lane_cache == "$HOME/.cache/hercules-check" &&
+       ${lane_baseline_ports[*]} == '8088 8443' && ${lane_compat_ports[*]} == '8488 8843' ]] || return 1
+    HERCULES_LANE=go
+    source "$here/lane.sh"
+    [[ $lane_prefix == hgo && $lane_images == hercules-go && $lane_cache == "$HOME/.cache/hercules-go-check" &&
+       ${lane_baseline_ports[*]} == '9508 9543' && ${lane_compat_ports[*]} == '9548 9553' ]] || return 1
+    local code=0
+    ( HERCULES_LANE=x; source "$here/lane.sh" ) > "$tmp/unknown-lane.out" 2>&1 || code=$?
+    [[ $code == 2 ]]
+)
+if lane_test; then pass "lane selects isolated resources and refuses unknown values"; else fail "lane selects isolated resources and refuses unknown values"; fi
+
+go_hook_test() (
+    local name=$1 message=$2 head=$B ref=go-backend home=$hook_tmp/state-go-$1
+    local remote=$hook_tmp/remotes/go-$name.git record rel
+    git clone -q --bare "$repo" "$remote" || return 1
+    [[ $name != stale ]] || head=$A
+    [[ $name != branch ]] || ref=main
+    git -C "$remote" update-ref "refs/heads/$ref" "$head" || return 1
+    make_state "go-$name" "$C" "$B" "$tree_C" "$checker_C" "verdict PASS" "$ok_line" || return 1
+    rel=$home/.local/state/hercules/checks
+    record=$home/.local/state/hercules-go/checks/$C/record.txt
+    mkdir -p "${record%/*}" || return 1
+    case $name in
+        release) ;;
+        xdg)
+            export XDG_STATE_HOME=$home/xdg
+            mkdir -p "$XDG_STATE_HOME/hercules-go/checks/$C"
+            sed '1a lane go' "$rel/$C/record.txt" > "$XDG_STATE_HOME/hercules-go/checks/$C/record.txt"
+            rm "$rel/$C/record.txt" ;;
+        *)
+            mv "$rel/$C/record.txt" "$record" || return 1
+            [[ $name == lane ]] || sed -i '1a lane go' "$record"
+            case $name in
+                tree) sed -i "s/^tree .*/tree $zero/" "$record" ;;
+                checker) sed -i "s/^checker .*/checker $zero/" "$record" ;;
+                compat) sed -i '/^check compat /d' "$record" ;;
+                pending) sed -i 's/^verdict PASS$/verdict PENDING/' "$record" ;;
+            esac ;;
+    esac
+    local spec=$C:refs/heads/$ref code=0 expected=$head
+    [[ $name != delete ]] || spec=:refs/heads/$ref
+    if [[ $name == valid ]]; then expected=$C; fi
+    HOME=$home TMPDIR=$hook_tmp/tmppush git -C "$repo" push "$remote" "$spec" > "$home/push.out" 2>&1 || code=$?
+    [[ $(git -C "$remote" rev-parse "refs/heads/$ref") == "$expected" ]] || return 1
+    grep -Fq "$message" "$home/push.out" || return 1
+    if [[ $name == valid ]]; then ((code == 0)); else ((code != 0)); fi
+)
+while IFS='|' read -r name message; do
+    if go_hook_test "$name" "$message"; then pass "Go hook $name"; else fail "Go hook $name"; fi
+done <<'CASES'
+valid|-> refs/heads/go-backend: tested, record
+lane|is not a go-lane record
+release|refused: no record
+xdg|refused: no record
+branch|refused: no record
+stale|but refs/heads/go-backend is now at
+tree|has tree 0000
+checker|has checker 0000
+compat|lacks a passing compat check
+pending|ends with 'verdict PENDING'
+delete|refused: deleting refs/heads/go-backend
+CASES
+
+go_resources_test() (
+    export HERCULES_LANE=go
+    source "$root/hercules/existing/switch.sh"
+    local dir=$tmp/go-resources code=0
+    mkdir -p "$dir"
+    export BASELINE_STUB_LOG=$dir/baseline
+    docker() { printf '%s\n' "$*" >> "$BASELINE_STUB_LOG"; }
+    ss() { printf '%s\n' "$*" >> "$BASELINE_STUB_LOG"; echo occupied; }
+    git() { if [[ $* == *"status --porcelain"* ]]; then return 0; fi; command git "$@"; }
+    export -f docker ss git
+    bash "$root/hercules/baseline/run.sh" "$dir/stack" 1 > "$dir/stop" 2>&1 || code=$?
+    [[ $code != 0 && $(<"$BASELINE_STUB_LOG") == $'compose -p hgo-baseline down -v --remove-orphans\n-H -ltn ( sport = :9508 or sport = :9543 )' ]] || return 1
+    grep -Fxq 'Ports 9508 and 9543 must be free' "$dir/stop" || return 1
+    go_overlay "$dir/existing.yml" || return 1
+    [[ $(diff "$existing/existing.yml" "$dir/existing.yml" | grep -c '^> ') == 8 ]] || return 1
+    UNIT_PREFIX=hgo bash "$unit_tmp/gate.sh" "$dir/unit" 0 > "$dir/unit.log" 2>&1 || return 1
+    grep -qx 'rm -f hgo-check-unit-0123456789ab' "$dir/unit/docker" &&
+        ! grep -q 'hercules-check-unit' "$dir/unit/docker" || return 1
+
+    export HOME=$dir/home XDG_STATE_HOME=$dir/wrong
+    sha=$(git -C "$root" rev-parse HEAD)
+    lane_setup=$(sed -n '/^export HERCULES_LANE=go$/,/^exec 9>/p' "$checker" | sed '$d')
+    eval "$lane_setup" || return 1
+    [[ $state == "$HOME/.local/state/hercules-go/checks" && $lane_prefix == hgo ]]
+)
+if go_resources_test; then pass "Go baseline, switch overlay, unit and record use isolated resources"; else fail "Go baseline, switch overlay, unit and record use isolated resources"; fi
+
+go_oracle_test() (
+    local dir=$tmp/go-oracle
+    mkdir -p "$dir"
+    source <(sed -n '/^oracle() {/,/^}/p; /^derive_agent_expected() {/,/^}/p' "$root/hercules/compat/compat.sh")
+    local compat=$dir lane_prefix=hgo base=http://localhost:8488 lane_compat_ports=(9548 9553)
+    local agent_expected=$root/hercules/agent/expected-w3.txt
+    cp "$root/hercules/compat/matrix.py" "$dir/matrix.py"
+    ! oracle "$dir/matrix.py" run "$base" > "$dir/old" 2>&1 &&
+        grep -q 'requires the isolated compat origin' "$dir/old" || return 1
+    ! oracle "$root/hercules/compat/matrix.py" run "$base" > "$dir/path" 2>&1 &&
+        grep -q 'unknown stock oracle' "$dir/path" || return 1
+    base=http://localhost:9700
+    ! oracle "$dir/matrix.py" run "$base" > "$dir/outside" 2>&1 &&
+        grep -q 'requires the isolated compat origin' "$dir/outside" || return 1
+    base=http://localhost:9548
+    ! oracle "$dir/matrix.py" run http://localhost:9553 > "$dir/wrong" 2>&1 &&
+        grep -q 'requires the isolated compat origin' "$dir/wrong" || return 1
+    echo '# 8488' >> "$dir/matrix.py"
+    ! oracle "$dir/matrix.py" run "$base" > "$dir/drift" 2>&1 &&
+        grep -q 'stock oracle guard changed' "$dir/drift" || return 1
+    derive_agent_expected "$agent_expected" "$dir/expected" || return 1
+    [[ $(diff "$agent_expected" "$dir/expected" | grep -c '^> ') == 1 ]] &&
+        grep -Fxq 'image.description.v1 body.upload_data.url "http://localhost:9548/uploads"' "$dir/expected" || return 1
+    cp "$agent_expected" "$dir/drift-agent"
+    echo '8488' >> "$dir/drift-agent"
+    ! derive_agent_expected "$dir/drift-agent" "$dir/invalid" > "$dir/agent-err" 2>&1 &&
+        grep -q 'stock agent origin changed' "$dir/agent-err" && [[ ! -e $dir/invalid ]]
+)
+if go_oracle_test; then pass "Go oracle guards reject drift and adapt exactly one recorded origin"; else fail "Go oracle guards reject drift and adapt exactly one recorded origin"; fi
 
 exit $result

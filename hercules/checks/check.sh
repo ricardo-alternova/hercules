@@ -3,14 +3,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Usage: bash hercules/checks/check.sh WORK SHA BASE
 # WORK is reusable scratch space outside the checkout (about 3 GB per run).
-# SHA is the full commit to test. BASE is the remote head being pushed to (git rev-parse origin/main), an ancestor of SHA.
+# SHA is the full commit to test. BASE is the remote head being pushed to (git rev-parse origin/go-backend), an ancestor of SHA.
 # The diff checks (i18n-hardcoded, migration-guard, lint-diff) compare BASE..SHA, so a stale or equal BASE passes them without testing the change.
-# Supported host: Linux x86_64 with GNU tools, Docker Compose v2, git, Python 3.12+, uv, curl, tar, flock, ps, ss, openssl, and free loopback ports 8088 and 8443 (baseline), 8488 and 8843 (compat).
+# Supported host: Linux x86_64 with GNU tools, Docker Compose v2, git, Python 3.12+, uv, curl, tar, flock, ps, ss, openssl, and free loopback ports 9508 and 9543 (baseline), 9548 and 9553 (compat).
 # Allow 6 GiB RAM for containers (the compat copy runs beside the API suite and the baseline), about 5 GB of images on
 # first use, and about 20 minutes per warm run.
 # PASS proves the exact SHA completed every check with the committed baseline; PENDING means missing evidence, never a pass.
-# Record: ~/.local/state/hercules/checks/<SHA>/record.txt on this machine only; another machine must run the gate there.
-# The pre-push hook reads records only from that folder; a run with XDG_STATE_HOME set writes evidence elsewhere.
+# Record: ~/.local/state/hercules-go/checks/<SHA>/record.txt on this machine only.
+# The pre-push hook requires a Go lane record in that folder for go-backend.
 # To activate the hook once in a checkout without Husky's core.hooksPath, run
 # ln -s ../../.husky/pre-push .git/hooks/pre-push from the repository root.
 set -euo pipefail
@@ -38,6 +38,9 @@ if [[ ${1:-} == --pre-push ]]; then
         fi
         sha=$commit
         record=$state/$sha/record.txt
+        if [[ $remote_ref == refs/heads/go-backend ]]; then
+            record=$HOME/.local/state/hercules-go/checks/$sha/record.txt
+        fi
         hint=$remote_sha
         if [[ $remote_ref != refs/heads/* || $remote_sha =~ ^0+$ ]]; then
             hint='<remote-head-sha>'
@@ -48,6 +51,10 @@ if [[ ${1:-} == --pre-push ]]; then
                 exit 1
             fi
             echo "refused: no record for $sha at $record on this machine; run: bash hercules/checks/check.sh WORK $sha $hint" >&2
+            exit 1
+        fi
+        if [[ $remote_ref == refs/heads/go-backend ]] && ! grep -Fxq 'lane go' "$record"; then
+            echo "refused: record $record is not a go-lane record" >&2
             exit 1
         fi
         if ! grep -Fxq "sha $sha" "$record"; then
@@ -101,7 +108,6 @@ trivy_hash=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
 semgrep_pin=1.190.0
 rules_pin=bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3
 rules_hash=608db49226f57d2dc3ac0cf31ddfe1f1c7f45a2f42cf109388d8c8a6d6466ac4
-db_pin=3ee410dea8ab8075fbace72bcb86d348564ba12bc0fa7b7807fcf22ccef51b1c
 db_hash=24a731d6bb3f6f90591e8adbd2279b15ed5256466fb316421388d9320a8038ff
 uv_pin=0.12.21
 
@@ -109,6 +115,7 @@ if [[ $# != 3 || ! $2 =~ ^[0-9a-f]{40}$ || ! $3 =~ ^[0-9a-f]{40}$ ]]; then
     echo "usage: bash hercules/checks/check.sh WORK SHA BASE (see script header)" >&2
     exit 2
 fi
+case ${HERCULES_LANE-} in ''|go) ;; *) echo 'error: unsupported HERCULES_LANE' >&2; exit 2 ;; esac
 sha=$2 base=$3
 root=$(git rev-parse --show-toplevel) || exit 2
 work=$(realpath -m -- "$1")
@@ -171,6 +178,10 @@ git -C "$root" merge-base --is-ancestor "$base" "$sha" ||
     { echo "error: SHA $sha is not reachable from any branch, tag or HEAD" >&2; exit 2; }
 git -C "$root" show "$sha:hercules/checks/check.sh" 2>/dev/null | cmp -s "$0" - ||
     { echo "error: this check.sh differs from $sha; run hercules/checks/check.sh from that commit" >&2; exit 2; }
+export HERCULES_LANE=go
+state=$HOME/.local/state/hercules-go/checks
+lane_source=$(git -C "$root" show "$sha:hercules/checks/lane.sh")
+source /dev/stdin <<< "$lane_source"
 exec 9>"/tmp/hercules-check-$UID.lock"
 flock -n 9
 mkdir -p "$work" "$state/$sha"
@@ -193,20 +204,14 @@ git -C "$root" ls-tree -rz --name-only "$sha" > "$rec/tracked.txt"
 # Files Hercules added after the pinned upstream commit carry the Hercules header, never Plane's.
 git -C "$root" diff -z --no-renames --name-only --diff-filter=A 940e27cb8a31c153d9a96cc17934235c0149c9c8 "$sha" > "$rec/added.txt"
 
-tools=${XDG_CACHE_HOME:-$HOME/.cache}/hercules-check
+tools=$lane_cache
 mkdir -p "$tools"
 cd "$tools"
-fetch() {
-    if [[ ! -f $1 ]]; then
-        curl -fsSL "$2" -o "$1.download"
-        mv "$1.download" "$1"
-    fi
-}
-fetch node.tar.xz "https://nodejs.org/dist/v$node_pin/node-v$node_pin-linux-x64.tar.xz"
+for file in node.tar.xz trivy.tgz rules.tgz; do
+    [[ -f $file ]] || { echo "error: missing pinned offline tool $tools/$file" >&2; exit 2; }
+done
 echo "$node_hash  node.tar.xz" | sha256sum -c -
-fetch trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v$trivy_pin/trivy_${trivy_pin}_Linux-64bit.tar.gz"
 echo "$trivy_hash  trivy.tgz" | sha256sum -c -
-fetch rules.tgz "https://codeload.github.com/semgrep/semgrep-rules/tar.gz/$rules_pin"
 echo "$rules_hash  rules.tgz" | sha256sum -c -
 run_tools=$work/tools
 mkdir -p "$run_tools/node" "$run_tools/trivy" "$run_tools/semgrep-rules"
@@ -216,18 +221,8 @@ rules=$run_tools/semgrep-rules
 tar -xzf rules.tgz --strip-components=1 -C "$rules"
 trivy=$run_tools/trivy/trivy
 cache_db=$tools/trivycache/db/trivy.db
-if [[ ! -f $cache_db ]]; then
-    mkdir -p "$tools/trivycache/db" "$work/trivy-db"
-    curl -fsSL "https://mirror.gcr.io/v2/aquasec/trivy-db/blobs/sha256:$db_pin" -o "$work/trivy-db.tar.gz"
-    got_layer=$(sha256sum "$work/trivy-db.tar.gz" | cut -d' ' -f1)
-    if [[ $got_layer != "$db_pin" ]]; then
-        echo "error: Trivy DB layer sha256 $got_layer, expected $db_pin; update the db pin in hercules/checks/check.sh" >&2
-        exit 2
-    fi
-    tar -xzf "$work/trivy-db.tar.gz" -C "$work/trivy-db" trivy.db metadata.json
-    mv "$work/trivy-db/trivy.db" "$cache_db"
-    mv "$work/trivy-db/metadata.json" "$tools/trivycache/db/metadata.json"
-fi
+[[ -f $cache_db && -f $tools/trivycache/db/metadata.json ]] ||
+    { echo "error: missing pinned offline Trivy database under $tools" >&2; exit 2; }
 got_db=$(sha256sum "$cache_db" | cut -d' ' -f1)
 if [[ $got_db != "$db_hash" ]]; then
     echo "error: Trivy DB sha256 $got_db, expected $db_hash; refresh the database and update the db pin in hercules/checks/check.sh" >&2
@@ -320,7 +315,7 @@ networks:
     driver_opts:
       com.docker.network.bridge.enable_ip_masquerade: "false"
 YML
-    project=hercules-check-${sha:0:12}
+    project=$lane_prefix-check-${sha:0:12}
     compose=(docker compose -p "$project" -f docker-compose-test.yml -f "$work/api-egress.yml")
     image=$project-api-tests
     cleanup_api() {
@@ -338,11 +333,11 @@ YML
     versions="compose=$docker_version workers=${API_TEST_WORKERS:-4}"
     detail="API build, versions, pytest exit or network checks did not complete"
     if "${compose[@]}" build api-tests > "$rec/api-build.log" 2>&1 &&
-        "${compose[@]}" run --rm --no-deps --entrypoint sh api-tests \
+        "${compose[@]}" run --pull never --rm --no-deps --entrypoint sh api-tests \
             -c 'python --version && uv --version && pytest --version' > "$rec/api-versions.log" 2>&1; then
         versions+=" $(awk '/^(Python|uv|pytest) / {print tolower($1) "=" $2}' "$rec/api-versions.log" | paste -sd ' ')"
         api_exit=0
-        "${compose[@]}" up --build --abort-on-container-exit --exit-code-from api-tests > "$rec/api.log" 2>&1 || api_exit=$?
+        "${compose[@]}" up --pull never --build --abort-on-container-exit --exit-code-from api-tests > "$rec/api.log" 2>&1 || api_exit=$?
         container=$("${compose[@]}" ps -aq api-tests)
         hosts=$(docker inspect --format '{{.HostConfig.ExtraHosts}}' "$container" 2>/dev/null || :)
         internal=$(docker network inspect --format '{{.Internal}}' "${project}_test_env" 2>/dev/null || :)
@@ -513,7 +508,7 @@ valkey_image=$(sed -n '/^  test-redis:$/,/^    image:/s/^    image: *//p' docker
 # A subshell with its own traps: the valkey container and network go on every exit, a signal to the gate's process
 # group included, and neither the trap nor the name reaches run()'s step.
 unit_tests() (
-    name=hercules-check-unit-${sha:0:12} port= result=0
+    name=$lane_prefix-check-unit-${sha:0:12} port= result=0
     trap 'docker rm -f "$name" > /dev/null 2>&1; docker network rm "$name" > /dev/null 2>&1' EXIT
     docker network create -o com.docker.network.bridge.enable_ip_masquerade=false "$name" > /dev/null &&
         docker run -d --rm --pull never --name "$name" --network "$name" -p 127.0.0.1::6379 "$valkey_image" > /dev/null &&
@@ -541,7 +536,7 @@ compat_build_and_run() {
     HERCULES_TAG=${sha:0:12} bash hercules/compat/compat.sh "$work/compat" hercules || result=$?
     # The work tree is disposable; keep the results with the record, also after a failure.
     mkdir -p "$rec/compat"
-    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt faults.txt live.txt compare-parity.txt; do
+    for name in compare-matrix.txt compare-agent.txt mcp.txt exit.txt si4.txt faults.txt live.txt compare-parity.txt expected-w3.txt oracle-sha256.txt; do
         if [[ -f $work/compat/$name ]]; then cp -- "$work/compat/$name" "$rec/compat/$name"; fi
     done
     (( result == 0 )) || return "$result"
@@ -617,7 +612,7 @@ budget=
         "$(git rev-parse "$sha^{tree}")" "$(git rev-parse "$sha:hercules/checks/check.sh")"
     printf 'started %s finished %s host cores=%s mem=%sMiB elapsed=%ss%s\n' "$started" \
         "$(date -u +%FT%TZ)" "$(nproc)" "$(awk '/MemTotal:/ {printf "%d", $2/1024}' /proc/meminfo)" "$elapsed" "$budget"
-    printf 'logs %s\n' "$rec"
+    printf 'lane go\nlogs %s\n' "$rec"
 } > "$rec/record.txt"
 result=0
 python3 "$src/hercules/checks/compare.py" "$rec" "$scan" "$rules" "$src/hercules/checks/known-failures.txt" \

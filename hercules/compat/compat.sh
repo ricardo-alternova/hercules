@@ -54,6 +54,9 @@ for arg in "${@:3}"; do
             source_project=$arg ;;
     esac
 done
+if $record && [[ $lane_prefix == hgo ]]; then
+    die "--record is unavailable in the Go lane"
+fi
 if $record && [[ $side != plane ]]; then
     die "--record is stock plane only and is refused with Hercules images; run: bash hercules/compat/compat.sh WORK hercules"
 fi
@@ -84,6 +87,7 @@ if $record && ! $source_project_is_fixture; then
 fi
 deltas=$compat/deltas.txt
 agent=$compat/../agent
+agent_expected=$agent/expected-w3.txt
 [[ -r $targets ]] || die "missing $targets; see the header for the targets file"
 [[ -r $fixture/plane.env ]] ||
     die "missing $fixture/plane.env; export COMPAT_SOURCE_STATE to the stopped source copy state directory"
@@ -94,10 +98,64 @@ if [[ $side == hercules ]]; then
     sha=$(git -C "$root" rev-parse HEAD)
     export HERCULES_TAG=${HERCULES_TAG:-${sha:0:12}}
 fi
-http_port=8488 https_port=8843
+read -r http_port https_port <<< "${lane_compat_ports[*]}"
 base=http://localhost:$http_port
 state=$work/state
-project=hercules-compat-$$
+project=$lane_prefix-compat-$$
+oracle() {
+    local file=$1
+    shift
+    if [[ $lane_prefix != hgo ]]; then
+        python3 -I "$file" "$@"
+        return
+    fi
+    python3 -I - "$base" "${lane_compat_ports[0]}" "$compat" "$file" "$@" <<'PYTHON'
+from hashlib import sha256
+from pathlib import Path
+import sys
+
+base, port, compat, file, *args = sys.argv[1:]
+paths = {
+    str(Path(compat) / "matrix.py"): (2, "c0242c60861d6c67efc6df10f9ba288d488bc7ca6c78ed37f78f0b0c1dcb67da"),
+    str(Path(compat) / "live.py"): (3, "343c9cce6321650e1d8be25e62925a314106e3eb8a5470e3900d28d2b74e4cb4"),
+}
+if file not in paths:
+    raise SystemExit("refused: unknown stock oracle")
+origin_args = args[:2] if file.endswith("/matrix.py") else args[:1]
+wanted_args = ["run", base] if file.endswith("/matrix.py") else [base]
+if not 9500 <= int(port) <= 9699 or base != f"http://localhost:{port}" or origin_args != wanted_args:
+    raise SystemExit("refused: stock oracle requires the isolated compat origin")
+original = b"http://localhost:8488"
+src = Path(file).read_bytes()
+count, digest = paths[file]
+if src.count(original) != count or src.count(b"8488") != count or sha256(src).hexdigest() != digest:
+    raise SystemExit("stock oracle guard changed; forward-sync review needed")
+sys.argv = [file, *args]
+exec(compile(src.replace(original, base.encode("ascii")), file, "exec"), {"__name__": "__main__", "__file__": file})
+PYTHON
+}
+
+derive_agent_expected() {
+    python3 -I - "$base" "${lane_compat_ports[0]}" "$1" "$2" <<'PYTHON'
+from hashlib import sha256
+from pathlib import Path
+import sys
+
+base, port, source, target = sys.argv[1:]
+if not 9500 <= int(port) <= 9699 or base != f"http://localhost:{port}":
+    raise SystemExit("refused: agent expectation requires the isolated compat origin")
+data = Path(source).read_bytes()
+line = b'image.description.v1 body.upload_data.url "http://localhost:8488/uploads"'
+if (data.count(b"localhost") != 1 or data.count(b"8488") != 1 or line not in data.splitlines()
+        or sha256(data).hexdigest() != "b13f36946cb6b191f3645b120410b627e776d302c84f0192c6e522281370dfb4"):
+    raise SystemExit("stock agent origin changed; forward-sync review needed")
+derived = data.replace(line, line.replace(b"http://localhost:8488", base.encode("ascii")))
+if sum(old != new for old, new in zip(data.splitlines(), derived.splitlines(), strict=True)) != 1:
+    raise SystemExit("refused: expected exactly one agent origin change")
+Path(target).write_bytes(derived)
+PYTHON
+}
+
 exec 8>>"/tmp/hercules-compat-$UID.lock"
 flock -n 8 || die "another compatibility run holds the port lock"
 umask 077
@@ -139,13 +197,20 @@ matrix_hash=$(sha256sum "$compat/matrix.py" | awk '{print $1}')
 if $source_project_is_fixture; then
     agent_hash=$(sha256sum "$agent/calls.py" | awk '{print $1}')
 fi
-if $source_project_is_fixture && [[ $side == hercules ]]; then
+if $source_project_is_fixture && [[ $side == hercules || $lane_prefix == hgo ]]; then
     check_provenance "$pin" "$compat/expected-w2.provenance" "$fixture_manifest_hash" "$matrix_hash" "$agent_hash"
+fi
+if $source_project_is_fixture && [[ $lane_prefix == hgo ]]; then
+    derive_agent_expected "$agent_expected" "$work/expected-w3.txt"
+    sha256sum "$compat/matrix.py" "$compat/live.py" "$agent/calls.py" "$agent_expected" "$work/expected-w3.txt" > "$work/oracle-sha256.txt"
+    agent_expected=$work/expected-w3.txt
 fi
 check_config plane
 check_config "$side"
 stack_started=1
-dc plane up -d --no-deps "${data[@]}" > "$work/data.log" 2>&1
+pull=()
+if [[ $lane_prefix == hgo ]]; then pull=(--pull never); fi
+dc plane up -d "${pull[@]}" --no-deps "${data[@]}" > "$work/data.log" 2>&1
 deadline=$((SECONDS + 90))
 until [[ $(psql 'SELECT 1' 2>/dev/null || true) == 1 ]] &&
     dc plane exec -T plane-mq rabbitmq-diagnostics -q ping >/dev/null 2>&1; do
@@ -176,7 +241,7 @@ for service in "${apps[@]}"; do
     if [[ $side == hercules ]]; then
         name=$service
         case $service in api|worker|beat-worker) name=backend;; esac
-        [[ $ref == "hercules/$name:$HERCULES_TAG" && $revision == "$sha" ]] ||
+        [[ $ref == "$lane_images/$name:$HERCULES_TAG" && $revision == "$sha" ]] ||
             die "unexpected image for $service; run build.sh for $sha"
     fi
     printf '%s %s %s %s\n' "$service" "$ref" "$id" "$revision" >> "$work/images.txt"
@@ -194,7 +259,7 @@ if [[ $side == plane ]]; then
     LC_ALL=C sort -o "$work/stock-images.txt" "$work/stock-images.txt"
 fi
 if $source_project_is_fixture; then export COMPAT_PASSWORD=$(<"$state/password"); fi
-python3 -I "$compat/matrix.py" run "$base" "$targets" "$work/matrix.txt"
+oracle "$compat/matrix.py" run "$base" "$targets" "$work/matrix.txt"
 if $source_project_is_fixture; then
     storage_key=$(sed -n 's/^AWS_ACCESS_KEY_ID=//p' "$state/plane.env")
     [[ -n $storage_key ]] || die "missing storage access key for the agent credential check"
@@ -209,7 +274,7 @@ if [[ $side == hercules ]] && ! $control_planted; then
         compare_result=$?
     cat "$work/compare-matrix.txt"
     if $source_project_is_fixture; then
-        python3 -I "$agent/calls.py" compare "$agent/expected-w3.txt" "$work/agent.txt" "$agent/deltas.txt" \
+        python3 -I "$agent/calls.py" compare "$agent_expected" "$work/agent.txt" "$agent/deltas.txt" \
             > "$work/compare-agent.txt" || { agent_result=$?; ((compare_result)) || compare_result=$agent_result; }
         cat "$work/compare-agent.txt"
     fi
@@ -244,8 +309,8 @@ checkpoint c1 > "$work/checkpoint-c1.txt"
 if [[ $side == hercules ]] && ! $control_planted; then
     bash "$existing/switch.sh" "$state" hercules > "$work/switch-si4.txt" 2>&1
     api_ready
-    { check_vendor_hosts hercules/{backend,web,admin,live}:"$HERCULES_TAG" &&
-        check_bundle_hosts hercules/{web,admin}:"$HERCULES_TAG" && check_compression "$base" && run_si4; } > "$work/si4.txt" 2>&1 ||
+    { check_vendor_hosts "$lane_images"/{backend,web,admin,live}:"$HERCULES_TAG" &&
+        check_bundle_hosts "$lane_images"/{web,admin}:"$HERCULES_TAG" && check_compression "$base" && run_si4; } > "$work/si4.txt" 2>&1 ||
         { cat "$work/si4.txt"; die "SI-4 FAIL; cause above, details in $work/si4.txt"; }
     cat "$work/si4.txt"
     # The fault walk writes synthetic text and attachments after the parity checkpoint.
@@ -255,7 +320,7 @@ if [[ $side == hercules ]] && ! $control_planted; then
             die "browser fault walk failed; inspect $work/faults.txt"
         cat "$work/faults.txt"
         # The live server's conversion, PDF and image paths, which no walk reaches (production-only image).
-        COMPAT_PASSWORD=$(<"$state/password") python3 -I "$compat/live.py" "$base" "$targets" "$state/plane.env" \
+        COMPAT_PASSWORD=$(<"$state/password") oracle "$compat/live.py" "$base" "$targets" "$state/plane.env" \
             "$(dc plane ps -q live)" > "$work/live.txt" 2>&1 ||
             { cat "$work/live.txt"; die "LIVE FAIL; cause above, details in $work/live.txt"; }
         cat "$work/live.txt"
@@ -285,11 +350,13 @@ if [[ $side == plane ]]; then
         if $record; then
             cp -- "$work/agent.txt" "$agent/expected-w3.txt"
             echo "Recorded stock Plane v1.5.3 agent oracle at $agent/expected-w3.txt"
-        elif [[ -e $agent/expected-w3.txt ]]; then
-            cmp -s "$agent/expected-w3.txt" "$work/agent.txt" ||
+        elif [[ $lane_prefix == hgo || -e $agent_expected ]]; then
+            cmp -s "$agent_expected" "$work/agent.txt" ||
                 die "stock agent recording differs from expected-w3.txt; inspect $work/agent.txt; only after a deliberate recorder change re-record: bash hercules/compat/compat.sh WORK plane --record"
         fi
-        write_provenance "$pin" "$work/stock-images.txt" "$compat/expected-w2.provenance" "$fixture_manifest_hash" "$matrix_hash" "$agent_hash"
+        if [[ $lane_prefix != hgo ]]; then
+            write_provenance "$pin" "$work/stock-images.txt" "$compat/expected-w2.provenance" "$fixture_manifest_hash" "$matrix_hash" "$agent_hash"
+        fi
     fi
 else
     ((compare_result == 0)) || exit "$compare_result"

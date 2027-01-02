@@ -13,11 +13,22 @@
 set -euo pipefail
 
 existing=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+source "$existing/../checks/lane.sh"
 apps=(api worker beat-worker live web admin proxy)
 # Stock Plane also runs the public Spaces app, which Hercules does not have; stop, fence and start it for Plane only.
 stock_only=(space)
 data=(plane-db plane-redis plane-mq plane-minio)
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+go_overlay() {
+    local original=$existing/existing.yml rendered
+    rendered=$(sed 's|"hercules/|"hercules-go/|' "$original") || return
+    [[ $(grep -c '"hercules/' "$original") == 8 &&
+       $(grep -c '"hercules-go/' <<< "$rendered") == 8 ]] &&
+        sed 's|"hercules-go/|"hercules/|' <<< "$rendered" | cmp -s "$original" - ||
+        die "expected exactly eight image namespace changes in $original"
+    printf '%s\n' "$rendered" > "$1"
+}
 
 dc() (
     local mode=$1 key
@@ -27,7 +38,14 @@ dc() (
     done < "$state/variables.env"
     unset COMPOSE_PROFILES
     local files=(-f "$state/docker-compose.yml" -f "$state/copy.yml")
-    if [[ $mode == hercules ]]; then files+=(-f "$existing/existing.yml"); fi
+    if [[ $mode == hercules ]]; then
+        local overlay=$existing/existing.yml
+        if [[ $lane_prefix == hgo ]]; then
+            overlay=$state/existing.yml
+            go_overlay "$overlay" || exit
+        fi
+        files+=(-f "$overlay")
+    fi
     docker compose -p "$project" --env-file "$state/plane.env" "${files[@]}" "$@"
 )
 
@@ -103,24 +121,27 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     [[ $# == 2 ]] || die "Usage: switch.sh STATE stop|plane|hercules"
     state=$(realpath -- "$1")
     project=$(<"$state/project")
-    [[ $project =~ ^[a-z0-9][a-z0-9_-]+$ && $project != hercules-fixture && $project != hercules-baseline ]] ||
+    [[ $project =~ ^[a-z0-9][a-z0-9_-]+$ && $project != hercules-fixture && $project != hercules-baseline && $project != hgo-baseline ]] ||
         die "project name '$project' in $state/project is invalid or reserved (hercules-fixture and hercules-baseline belong to the fixture tools)"
+    [[ $lane_prefix != hgo || $project == hgo-* ]] || die "the Go lane requires an hgo project"
     lock=/tmp/hercules-switch-$project-$UID.lock
     exec 9>>"$lock"
     flock -n 9 || die "another switch holds the lock for project $project ($lock); wait for it to finish"
+    pull=()
+    if [[ $lane_prefix == hgo ]]; then pull=(--pull never); fi
     case $2 in
         stop) stop_apps ;;
         plane)
             fenced || die "writers are still running; run: switch.sh $state stop"
             python3 "$existing/preflight.py" "$project" "$existing/v1.5.3.txt"
-            dc plane up -d --no-deps migrator
+            dc plane up -d "${pull[@]}" --no-deps migrator
             migrator=$(dc plane ps -a -q migrator)
             [[ $(docker wait "$migrator") == 0 ]] || die "stock Plane migrator failed; logs: docker logs ${project}-migrator-1"
-            dc plane up -d --no-deps "${apps[@]}" "${stock_only[@]}"
+            dc plane up -d "${pull[@]}" --no-deps "${apps[@]}" "${stock_only[@]}"
             ;;
         hercules)
             : "${HERCULES_TAG:?run build.sh for this commit and set HERCULES_TAG to the <sha12> tag it printed}"
-            python3 "$existing/preflight.py" "$project" "$existing/v1.5.3.txt" "hercules/backend:$HERCULES_TAG"
+            python3 "$existing/preflight.py" "$project" "$existing/v1.5.3.txt" "$lane_images/backend:$HERCULES_TAG"
             dc hercules up -d --pull never --no-deps "${apps[@]}"
             ;;
         *) die "Usage: switch.sh STATE stop|plane|hercules" ;;

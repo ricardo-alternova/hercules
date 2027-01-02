@@ -19,6 +19,7 @@
 # base references, fills the caches and writes new verification records. Use it only after a lockfile, base image or
 # package-step change, and only where network access is approved.
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/../checks/lane.sh"
 network=()
 for name in HTTP_PROXY http_proxy HTTPS_PROXY https_proxy ALL_PROXY all_proxy; do
     network+=(--build-arg "$name=http://127.0.0.1:1")
@@ -26,6 +27,7 @@ done
 network+=(--build-arg NO_PROXY= --build-arg no_proxy=)
 refresh=false
 if [[ ${1:-} == --refresh ]]; then
+    [[ $lane_prefix != hgo ]] || { echo "error: --refresh is unavailable in the offline Go lane" >&2; exit 2; }
     refresh=true network=()
     shift
 fi
@@ -34,7 +36,7 @@ root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 sha=$(git -C "$root" rev-parse --verify "$1^{commit}")
 tag=${sha:0:12}
 out=$(realpath -m -- "$2")
-records=${XDG_CACHE_HOME:-$HOME/.cache}/hercules-check/pnpm-verified
+records=$lane_cache/pnpm-verified
 [[ $out != *[[:space:]]* ]] || { echo "error: OUT path '$2' contains whitespace; pass a path without spaces" >&2; exit 1; }
 [[ $out != / && $out != "$root" && $out/ != "$root/"* && $root/ != "$out/"* ]] || { echo "error: OUT $2 must be outside the checkout $root" >&2; exit 1; }
 mkdir -p -- "$out" "$records"/{web,admin,live}
@@ -97,7 +99,7 @@ build() {
             exit 1
         fi
         docker build "${network[@]}" "${verified[@]}" --load --label "org.opencontainers.image.revision=$sha" \
-            -t "hercules/$name:$tag" -f "$dockerfile" "$@" "$context"
+            -t "$lane_images/$name:$tag" -f "$dockerfile" "$@" "$context"
     ) > "$out/build-$name.log" 2>&1; then
         if ! $refresh; then
             echo "error: the $name image needs something BuildKit has not cached (log: $out/build-$name.log); after a lockfile, base image or package-step change $refresh_hint" >&2
@@ -130,7 +132,7 @@ web=$!
 build admin . apps/admin/Dockerfile.admin &
 join "$web" "$!"
 for name in backend proxy live web admin; do
-    ref=hercules/$name:$tag
+    ref=$lane_images/$name:$tag
     read -r id revision < <(docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$ref")
     [[ $revision == "$sha" ]]
     printf '%s %s %s %s\n' "$name" "$ref" "$id" "$revision"
