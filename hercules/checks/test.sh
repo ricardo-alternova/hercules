@@ -3754,7 +3754,8 @@ if go_resources_test; then pass "Go baseline, switch overlay, unit and record us
 go_oracle_test() (
     local dir=$tmp/go-oracle
     mkdir -p "$dir"
-    source <(sed -n '/^oracle() {/,/^}$/p; /^derive_agent_expected() {/,/^}$/p' "$root/hercules/compat/compat.sh")
+    # The Python heredoc also contains a closing brace at column one.
+    source <(sed -n '/^oracle() {/,/^exec 8>/{ /^exec 8>/!p; }' "$root/hercules/compat/compat.sh")
     local compat=$dir lane_prefix=hgo base=http://localhost:8488 lane_compat_ports=(9548 9553)
     local agent_expected=$root/hercules/agent/expected-w3.txt
     cp "$root/hercules/compat/matrix.py" "$dir/matrix.py"
