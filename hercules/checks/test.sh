@@ -3705,7 +3705,7 @@ go_hook_test() (
     if [[ $name == valid ]]; then expected=$C; fi
     HOME=$home TMPDIR=$hook_tmp/tmppush git -C "$repo" push "$remote" "$spec" > "$home/push.out" 2>&1 || code=$?
     [[ $(git -C "$remote" rev-parse "refs/heads/$ref") == "$expected" ]] || return 1
-    grep -Fq "$message" "$home/push.out" || return 1
+    grep -Fq -- "$message" "$home/push.out" || return 1
     if [[ $name == valid ]]; then ((code == 0)); else ((code != 0)); fi
 )
 while IFS='|' read -r name message; do
@@ -3754,7 +3754,7 @@ if go_resources_test; then pass "Go baseline, switch overlay, unit and record us
 go_oracle_test() (
     local dir=$tmp/go-oracle
     mkdir -p "$dir"
-    source <(sed -n '/^oracle() {/,/^}/p; /^derive_agent_expected() {/,/^}/p' "$root/hercules/compat/compat.sh")
+    source <(sed -n '/^oracle() {/,/^}$/p; /^derive_agent_expected() {/,/^}$/p' "$root/hercules/compat/compat.sh")
     local compat=$dir lane_prefix=hgo base=http://localhost:8488 lane_compat_ports=(9548 9553)
     local agent_expected=$root/hercules/agent/expected-w3.txt
     cp "$root/hercules/compat/matrix.py" "$dir/matrix.py"
